@@ -53,8 +53,8 @@ for (const name of ['nod', 'jump']) {
   })
   assert(page.BloomTests.phone && !page.BloomTests.share && monitor.active && !monitor.live)
   const portrait = monitor.fit
-  assert.deepEqual([portrait.width, portrait.height], [.36, .74])
-  assert(portrait.y > portrait.height * .55 && portrait.y + portrait.height / 2 < 1)
+  assert.equal(portrait.mount, 'mic')
+  assert(portrait.width < .10 && portrait.height > portrait.width && portrait.height < .20)
   function connect(extra = []) {
     const track = Object.assign(new EventTarget(), {stop() { this.stopped = true }})
     receiver.onStream({getTracks: () => [track, ...extra], getVideoTracks: () => [track]})
@@ -73,12 +73,13 @@ for (const name of ['nod', 'jump']) {
   assert.equal(monitor.fit, portrait)
   Object.assign(video, {videoWidth: 2532, videoHeight: 1170})
   video.onresize()
-  assert.deepEqual([monitor.fit.width, monitor.fit.height], [.65, .37])
-  for (const key of ['x', 'y', 'z', 'tilt', 'yaw']) assert.equal(monitor.fit[key], portrait[key])
+  assert.equal(monitor.fit.mount, 'mic')
+  assert.deepEqual([monitor.fit.width, monitor.fit.height], [portrait.height, portrait.width])
   Object.assign(video, {videoWidth: 900, videoHeight: 1600})
   monitor.tick()
   assert.equal(monitor.fit, portrait)
   receiver.onStop()
+  assert.equal(monitor.fit, portrait)
   assert(first.stopped && !video.srcObject && !monitor.live && monitor.active && !monitor.source)
   assert.match(ui.mirrorReport.textContent, /Phone disconnected/)
   assert.equal(stops.length, 1, 'a remote stop cannot recurse into transport teardown')
@@ -111,6 +112,7 @@ const {page, ui, monitor} = load('share', {
   }
 })
 assert.deepEqual([monitor.fit.width, monitor.fit.height], [1.30, .74])
+assert.notEqual(monitor.fit.mount, 'mic')
 const choose = ui.shareButton.onclick
 function fakeStream(displaySurface = 'browser') {
   const track = Object.assign(new EventTarget(), {

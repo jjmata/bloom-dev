@@ -216,6 +216,7 @@ let cueHeld=false;
 function choose(n){
  resetCrowd();stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
+ if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39,C.mic.z],cam.fov);
  if(!monitor?.active&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){

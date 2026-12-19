@@ -39,7 +39,7 @@ window.createPhoneReceiver = function({onStream, onStop}) {
     number.textContent = value;
     caption.hidden = number.hidden = !value;
     tools.classList.toggle('sharing',active);
-    if (!monitor.live) slate(title || 'Phone monitor', value);
+    if (!monitor.live) slate(title || 'Mirror phone', value);
   }
   function reset(message='') {
     generation++; active = false;

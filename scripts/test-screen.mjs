@@ -12,6 +12,7 @@ for (const filename of ['camera.js', 'scene.js']) {
 }
 
 let unit, aspect, probes = 0, error = 0, mipmaps = 0
+let mesh, builds = 0, draws = 0
 const copies = [], uploads = []
 function copy(kind, source) {
   assert.equal(unit, 4)
@@ -21,6 +22,11 @@ function copy(kind, source) {
 }
 const gl = new Proxy({
   TEXTURE0: 0,
+  bufferData(target, data) { mesh = data; builds++ },
+  drawArrays(mode, first, count) {
+    assert.equal(count * 11, mesh.length, 'draw exactly the current display')
+    draws++
+  },
   getParameter: () => 4096,
   getShaderParameter: () => true, getProgramParameter: () => true,
   activeTexture(n) { unit = n },
@@ -92,4 +98,35 @@ pair(null, 'clear')
 pair(video, 'allocate')
 pair(card, 'allocate', null)
 assert.equal(mipmaps, 2, 'only static cue cards get mipmaps')
-console.log('Passed stereo mirror uploads, frame retention, fallback and texture cleanup')
+
+// Switching display must remove the previous cabinet, feet and cable in both eyes.
+const minY = () => Math.min(...mesh.filter((v, i) => i % 11 === 1))
+assert(minY() < .02, 'manual lyrics use the floor monitor')
+for (const [width, height] of [[.084, .18], [.18, .084]]) {
+  const before = builds, firstEye = draws
+  const phone = {mount: 'mic', width, height}
+  pair({displayWidth: width * 10000, displayHeight: height * 10000}, 'allocate', phone)
+  assert.equal(builds, before + 1, 'one mesh for both eyes')
+  assert.equal(draws, firstEye + 2)
+  assert(minY() > 1.1, 'no floor hardware in phone mode')
+  const glass = []
+  let collar = false
+  for (let i = 0; i < mesh.length; i += 11) {
+    const [x, y, z] = mesh.subarray(i, i + 3)
+    assert(Math.abs(x) < .11 && y < 1.389 && Math.abs(z - page.BloomCam.mic.z) < .17,
+      'phone and grip stay on the shaft below the mic light')
+    if (z > page.BloomCam.mic.z) collar = true
+    if (mesh[i+8] < 0) glass.push([x, y, z])
+  }
+  assert(collar, 'the clamp wraps around the pole')
+  assert.equal(glass.length, 6, 'one screen')
+  const edge = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
+  assert(Math.abs(edge(glass[0], glass[1]) - height) < 1e-5)
+  assert(Math.abs(edge(glass[1], glass[2]) - width) < 1e-5)
+}
+pair(video, 'allocate')
+assert(minY() < .02, 'a shared lyric tab uses the floor monitor')
+const lastDraw = draws
+pair(null, 'clear')
+assert.equal(draws, lastDraw, 'no empty cabinet before or after sharing')
+console.log('Passed stereo uploads, frame retention, phone mount, rotation, floor lyrics and cleanup')

@@ -52,8 +52,10 @@ Crowd jumps run separately from head nods. Nearby groups tend to respond first, 
 1. Put both devices on the same Wi-Fi. In Quest Browser, open [Mirror phone](https://jjmata.github.io/bloom-dev/?test=phone) and select **Get pairing code** before entering VR.
 2. On iOS 27 or later, open [the phone page](https://jjmata.github.io/bloom-dev/phone/) directly in Safari. Enter the six digits within three minutes. Select **Pair with stage**.
 3. Check that both devices show the same four digits. If they differ, cancel. Turn on Focus to hide notifications. The headset can see everything on the shared screen.
-4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Confirm that the clock moves on the stage monitor. Leave Safari open, switch to Spotify or Apple Music and open the lyrics. Keep the phone unlocked.
-5. Play the music through the phone or its speakers. Enter VR on Quest. The monitor adapts to portrait or landscape. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
+4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves on the phone clipped below the microphone. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
+5. Play the music through the phone or its speakers. Enter VR on Quest. The virtual phone rotates with yours. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
+
+The floor monitor stays off in **Mirror phone**. Use **Original** for lyrics you paste or import, or **Tab mirror** for lyrics displayed by a music service in another window.
 
 Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails, check that the Wi-Fi allows direct connections between devices and start with a fresh code.
 

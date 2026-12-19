@@ -1,4 +1,4 @@
-// The stage monitor can show a single local tab/window or a paired phone.
+// The mic stand holds a paired phone. A shared lyric tab uses the floor monitor.
 (() => {
   'use strict';
   const phone=!!window.BloomTests?.phone;
@@ -10,11 +10,10 @@
   tools.addEventListener('keydown',e=>{
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
   });
-  // Keep the phone low and angled toward the singer, even when it rotates.
-  const phoneStand={x:-.80,y:.56,z:-8.55,tilt:37,yaw:35};
-  const portrait={...phoneStand,width:.36,height:.74};
+  // Rotate the same handset in its cradle. Dimensions are in metres.
+  const portrait={mount:'mic',width:.084,height:.18};
   const landscape=phone
-    ? {...phoneStand,width:.65,height:.37}
+    ? {mount:'mic',width:portrait.height,height:portrait.width}
     : {x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
   const monitor=window.BloomMonitor={fit:phone?portrait:landscape,live:false,get active(){return dedicated||this.live}};
   $('monitorHelp').hidden=false;
@@ -107,7 +106,7 @@
       updateKeys();monitor.changed?.();monitor.invalidate?.();
     }
     if(phone){
-      $('monitorHelp').textContent='Pair your phone before entering VR. Keep its screen unlocked. Squeeze the left grip to try the alternate picture. Exit VR to end sharing.';
+      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Squeeze the left grip to try the alternate picture. Exit VR to end sharing.';
       receiver=window.createPhoneReceiver({
         onStream(chosen){
           if(stream){if(chosen!==stream)release(chosen);return}

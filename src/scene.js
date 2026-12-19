@@ -642,21 +642,17 @@ return {render,moods,setMic,setRhythm,jumpCrowd};
 };
 
 
-// Confidence monitor. A single opaque draw for the glass, cabinet, yoke and loom.
+// Draw one complete display per eye, either the mounted phone or the floor monitor.
 window.createCueScreen=function(gl){
  'use strict';
  const {cross,norm}=BloomCam;
  const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
  const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
- // Manual lyrics and Tab mirror have different monitor sizes. Both eyes share the mesh.
- let data=null,cursor=0;
+ let data=null;
  function quad(a,b,c,d,col){
   const normal=norm(cross(sub(b,a),sub(d,a)));
   const v=(p,x,y)=>{
-   data[cursor++]=p[0];data[cursor++]=p[1];data[cursor++]=p[2];
-   data[cursor++]=normal[0];data[cursor++]=normal[1];data[cursor++]=normal[2];
-   data[cursor++]=x;data[cursor++]=y;
-   data[cursor++]=col[0];data[cursor++]=col[1];data[cursor++]=col[2];
+   data.push(...p,...normal,x,y,...col);
   };
   v(a,0,0);v(b,0,1);v(c,1,1);v(c,1,1);v(d,1,0);v(a,0,0);
  }
@@ -675,8 +671,53 @@ window.createCueScreen=function(gl){
    p=u;q=v;
   }
  }
- function geometry(fit){
-  cursor=0;
+ // Each profile row gives half-width, half-height, depth and corner radius.
+ function housing(at,profile,colors){
+  const rings=profile.map(([w,h,z,rr=.012])=>
+   Array.from({length:24},(_,k)=>{
+    const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
+    return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
+      (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
+   }));
+  const back=rings.at(-1),p=at(0,0,profile.at(-1)[2]);
+  for(let i=0;i<24;i++){
+   const k=(i+1)%24;
+   for(let m=0;m<colors.length;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],colors[m]);
+   quad(back[k],back[i],p,p,dark);
+  }
+ }
+ function handset({width,height}){
+  // Clamp to the same shaft as the microphone, just below its LED ring.
+  const z=BloomCam.mic.z,y=1.285,angle=38*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const at=(u,v,d=0)=>[-u,y+v*c+d*s,z-.096+v*s-d*c];
+  const pivot=at(0,0,-.032),collar=y-.041;
+  const band=(a,b,r,col)=>rod([0,collar+a,z],[0,collar+b,z],r,col,18);
+  band(-.019,.019,.015,alloy);
+  band(-.016,.016,.018,caseColor);
+  rod([0,collar,z-.012],pivot,.009,rim,12);
+  rod([-.019,pivot[1],pivot[2]],[.019,pivot[1],pivot[2]],.012,dark,16);
+  rod([.019,pivot[1],pivot[2]],[.024,pivot[1],pivot[2]],.007,alloy,10);
+  rod(pivot,at(0,0,-.012),.012,caseColor,16);
+
+  // The jaws, side keys and speaker rotate with the handset about the hub.
+  const body=width>height?(u,v,d)=>at(v,-u,d):at;
+  const w=Math.min(width,height)/2,h=Math.max(width,height)/2;
+  const metal=[.47,.45,.48],black=[.028,.026,.035];
+  box(body,0,0,-.017,2*w+.013,.026,.009,dark);
+  for(const side of [-1,1]){
+   box(body,side*(w+.006),0,-.006,.005,.026,.021,rim);
+   box(body,side*(w+.004),0,.002,.005,.026,.004,dark);
+   box(body,side*(w+.0045),.04,-.005,.0015,.018,.003,metal);
+  }
+  housing(body,[[w-.0002,h-.0002,.00015,.008],[w+.003,h+.003,.0003,.011],
+    [w+.0045,h+.0045,-.001,.012],[w+.0045,h+.0045,-.010,.012],
+    [w+.003,h+.003,-.012,.011]],[black,metal,alloy,rim]);
+  box(body,0,h+.0017,.0004,.018,.0011,.0004,dark);
+  // The texture stays upright in both orientations and the rim masks its corners.
+  const a=width/2,b=height/2;
+  quad(at(-a,b),at(-a,-b),at(a,-b),at(a,b),[-1,0,0]);
+ }
+ function floorMonitor(fit){
   const hub=fit?[fit.x,fit.y,fit.z]:[-.88,.57,-8.48];
   const yaw=(fit?.yaw||0)*Math.PI/180,tilt=(fit?.tilt||0)*Math.PI/180;
   const facing=[Math.sin(yaw),0,-Math.cos(yaw)];
@@ -684,22 +725,8 @@ window.createCueScreen=function(gl){
   const right=norm(cross([0,1,0],fit?facing:front)),up=cross(front,right);
   const sx=fit?fit.width/1.15:1,sy=fit?fit.height/.575:1;
   const at=(x,y,z=0)=>add(add(add(hub,right,x*sx),up,y*sy),front,z);
-  // Rounded folded-metal bezel, bevel and rubber case.
-  function contour(w,h,z){
-   const rr=.012;
-   return Array.from({length:24},(_,k)=>{
-    const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
-    return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
-      (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
-   });
-  }
-  const rings=[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
-    [.601,.3135,-.044],[.593,.3055,-.052]].map(args=>contour(...args));
-  for(let i=0;i<24;i++){
-   const k=(i+1)%24;
-   for(let m=0;m<5;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],[rim,dark,alloy,caseColor,rim][m]);
-   const p=at(0,0,-.052);quad(rings[5][k],rings[5][i],p,p,dark);
-  }
+  housing(at,[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
+    [.601,.3135,-.044],[.593,.3055,-.052]],[rim,dark,alloy,caseColor,rim]);
   quad(at(-.575,.2875),at(-.575,-.2875),at(.575,-.2875),at(.575,.2875),[-1,0,0]);
   box(at,0,-.008,-.072,.744,.335,.052,caseColor);
   for(let k=-9;k<=9;k++)box(at,k*.033,.104,-.099,.01,.05,.004,dark);
@@ -780,9 +807,7 @@ window.createCueScreen=function(gl){
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- data=[];geometry(null);data=new Float32Array(data);
- gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
- const count=data.length/11;
+ let count=0,pose;
  let off=0,previous=null;
  [3,3,2,3].forEach((n,i)=>{
    gl.enableVertexAttribArray(i);
@@ -795,7 +820,7 @@ window.createCueScreen=function(gl){
  gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const black=new Uint8Array([5,4,8,255]);
- let pose=null,stamp=-1,width=0,height=0,kind='',probeUpdate=false,rejected=null;
+ let stamp=-1,width=0,height=0,kind='',probeUpdate=false,rejected=null;
  function blank(){
    gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,black);
    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -851,10 +876,16 @@ window.createCueScreen=function(gl){
  function render(vp,eye,source,fit=null,onUpload){
    if(!fit&&!source)return;
    if(pose!==fit){
-     geometry(fit);pose=fit;
-     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
+     // Both eyes reuse this buffer until the display or its orientation changes.
+     data=[];
+     if(fit?.mount==='mic')handset(fit);
+     else floorMonitor(fit);
+     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+     count=data.length/11;data=null;pose=fit;
    }
    const ok=upload(source,fit,onUpload);
+   if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
