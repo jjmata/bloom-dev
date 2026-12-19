@@ -36,7 +36,7 @@
  <h1><svg><use href="#iris"/></svg>Bloom</h1>
  <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Bloom tests" title="Bloom tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
  <div class="icons">
-  <button id="vr" class="disc" hidden aria-label="Enter VR" title="Enter VR"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR</span></button>
+  <button id="vr" class="disc" hidden aria-label="Enter VR with microphone" title="Enter VR with microphone"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR + mic</span></button>
   <button class="disc" id="deskBtn" title="Mixing desk (B)" aria-label="Mixing desk" aria-haspopup="dialog" aria-controls="desk"><svg><use href="#controlsIcon"/></svg><span>Desk</span></button>
   <div id="voiceGroup">
    <button id="voice" title="Stage mic (V)" aria-haspopup="dialog" aria-controls="mix"><svg><use href="#micIcon"/></svg><span id="micName">Mic</span><span id="micMini" hidden><i id="miniFill"></i></span><span id="micRange"></span></button>
@@ -80,7 +80,7 @@
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
- <p>Enable the mic before entering VR. Squeeze the right grip to switch between LIVE and MUTE.</p>
+ <p>The mic starts automatically in VR. Squeeze the right grip to switch between LIVE and MUTE.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -112,7 +112,7 @@
    </div>
    <div id="playerHost" hidden></div>
    <button id="deskMirror" hidden>Tab mirror</button>
-   <p id="playNote">For the performance, start your song in the music app, then return to Bloom and enable your mic.</p>
+   <p id="playNote">Play your song in the music app, then return to Bloom. The mic starts when you enter VR. On desktop, select Mic to enable it.</p>
   </div>
  </section>
  <section id="lyricView" hidden>
@@ -150,8 +150,8 @@
  <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
- <p id="micState" role="status">Enable the mic to step up to the stand.</p>
- <p class="xrMic">On Quest, enable the mic before entering VR. Squeeze the right grip with your middle finger to mute. Release and squeeze again to go live.</p>
+ <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
+ <p class="xrMic">On Quest, allow mic access if asked when you enter VR. Squeeze the right grip with your middle finger to mute. Release and squeeze again to go live.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>

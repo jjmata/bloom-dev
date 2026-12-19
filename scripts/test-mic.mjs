@@ -8,8 +8,12 @@ const scripts = ['camera.js', 'walk.js'].map(filename =>
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
-async function enterVR(arm = true, monitor) {
-  let now = 0, nextFrame, requests = 0, monitoring = true
+const settle = () => new Promise(resolve => setImmediate(resolve))
+
+async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic, delayTracking} = {}) {
+  let now = 0, nextFrame, requests = 0, monitoring = false
+  const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
+  const contexts = new Set()
   let lamp = 0
   const timers = new Map()
   function advance(ms) {
@@ -49,22 +53,44 @@ async function enterVR(arm = true, monitor) {
       }
     }),
     navigator: {
-      xr: {isSessionSupported: async () => true, requestSession: async () => session},
-      mediaDevices: {async getUserMedia() { requests++; return stream }}
+      xr: {
+        isSessionSupported: async () => true,
+        async requestSession() {
+          if (denyXR) throw Object.assign(new Error(), {name: 'NotAllowedError'})
+          return session
+        }
+      },
+      mediaDevices: {async getUserMedia() {
+        requests++
+        if (micError) throw Object.assign(new Error(), {name: micError})
+        if (waitForMic) await waitForMic
+        return stream
+      }}
     },
     Image: class { set src(url) { this.onload() } },
-    AudioContext: class { async resume() {} async close() {} },
+    AudioContext: class {
+      constructor() { contexts.add(this); this.state = 'suspended' }
+      async resume() { this.state = 'running' }
+      async close() { contexts.delete(this); this.state = 'closed' }
+    },
     XRWebGLLayer: class { getViewport() { return {x: 0, y: 0, width: 100, height: 100} } },
     createBloom: () => ({moods: [Array(3).fill([0, 0, 0])], render() {}, setMic(value) { lamp = value }}),
     hall: {},
-    BloomPA: {pickup: () => ({d: 0}), mixGraph: () => graph},
+    BloomPA: {pickup: () => ({d: 0}), mixGraph() { monitoring = true; return graph }},
+    BloomStats: {
+      micEnabled() { stats.micEnabled++ },
+      vrEntered() { stats.vrEntered++ },
+      vrWithMic() { stats.vrWithMic++ }
+    },
     BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
   })
   if (monitor) page.BloomMonitor = monitor
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
+  assert.equal(requests, 0, 'page load never opens the mic')
   if (arm) await ui.micToggle.onclick()
+  if (muted) ui.micMute.onclick()
   await ui.vr.onclick()
 
   const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,1.63,0,1]
@@ -90,9 +116,35 @@ async function enterVR(arm = true, monitor) {
     assert.equal(lamp, 0, 'unpowered mic has no indicator')
     assert.equal(requests, 1, 'no automatic mic reacquisition')
   }
-  draw()
-  if (arm) check(true)
-  return {draw, visible, check, stopped, session, track, page, ui, requests: () => requests}
+  if (delayTracking) {
+    await settle()
+    assert.equal(requests, 0, 'no mic before the first XR frame')
+    visible('visible-blurred')
+    draw()
+    await settle()
+    assert.equal(requests, 0, 'wait for XR focus')
+    visible('visible')
+    draw(false)
+    await settle()
+    assert.equal(requests, 0, 'wait for valid tracking')
+  }
+  if (!denyXR) {
+    draw()
+    if (arm) check(!muted)
+    else {
+      // A permission prompt must not hold up the XR render loop.
+      await settle()
+      draw()
+      await settle()
+    }
+  }
+  function off() {
+    assert.equal(monitoring, false)
+    assert.equal(lamp, 0)
+    assert.equal(stats.micEnabled, 0)
+    assert.equal(stats.vrWithMic, 0)
+  }
+  return {draw, visible, check, stopped, off, session, track, page, ui, stats, contexts, requests: () => requests}
 }
 
 const right = {handedness: 'right'}
@@ -197,21 +249,113 @@ const end = (session, inputSource = right) => emit(session, 'squeezeend', {input
   assert.match(ui.focusReport.textContent, /Right grip toggles 6/)
 }
 {
-  const {session, requests} = await enterVR(false)
+  const {session, check, stopped, draw, requests, stats} = await enterVR({arm: false})
+  assert.equal(requests(), 1, 'entering VR starts the mic automatically')
+  check(true)
   start(session)
   end(session)
-  assert.equal(requests(), 0, 'grip never requests unarmed mic access')
+  draw()
+  check(false)
+  start(session)
+  end(session)
+  draw()
+  check(true)
+  assert.equal(requests(), 1, 'right grip toggles without opening a second stream')
+  assert.deepEqual(stats, {vrEntered: 1, micEnabled: 1, vrWithMic: 1})
+  emit(session, 'end')
+  stopped()
+}
+{
+  const {session, check, draw, requests, stats} = await enterVR({muted: true})
+  check(false)
+  assert.equal(stats.vrWithMic, 0, 'a pre-muted mic stays muted on entry')
+  start(session)
+  end(session)
+  draw()
+  check(true)
+  assert.equal(requests(), 1, 'reuse the manually enabled microphone')
+  assert.deepEqual(stats, {vrEntered: 1, micEnabled: 1, vrWithMic: 1})
+  emit(session, 'end')
+}
+{
+  const {check, requests, session} = await enterVR({arm: false, delayTracking: true})
+  assert.equal(requests(), 1, 'capture starts with focused tracking')
+  check(true)
+  emit(session, 'end')
+}
+{
+  const {requests, off, stats, contexts} = await enterVR({arm: false, denyXR: true})
+  await settle()
+  assert.equal(requests(), 0, 'no capture when VR entry fails')
+  assert.equal(contexts.size, 0, 'failed VR entry releases any prepared audio context')
+  assert.equal(stats.vrEntered, 0)
+  off()
+}
+for (const micError of ['NotAllowedError', 'NotFoundError']) {
+  const {draw, visible, requests, session, stats, off, contexts} = await enterVR({arm: false, micError})
+  assert.equal(stats.vrEntered, 1, 'VR still works without a microphone')
+  visible('visible-blurred')
+  visible('visible')
+  draw()
+  start(session)
+  end(session)
+  draw()
+  await settle()
+  assert.equal(requests(), 1, 'refocusing and squeezing do not retry a failed request')
+  off()
+  assert.equal(contexts.size, 0, 'a failed microphone request releases the audio context')
+  emit(session, 'end')
+}
+for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
+  let grant
+  const waitForMic = new Promise(resolve => { grant = resolve })
+  const {session, off, visible, draw, check, stopped, requests, stats, contexts} =
+    await enterVR({arm: false, waitForMic})
+  assert.equal(requests(), 1)
+  assert.equal(stats.vrEntered, 1, 'VR renders while permission is pending')
+  off()
+  if (action === 'end') emit(session, 'end')
+  else if (action === 'grip') {
+    start(session)
+    end(session)
+  } else visible(action)
+  grant()
+  await settle()
+  if (action === 'end' || action === 'hidden') {
+    off()
+  } else {
+    // A late grant cannot undo a grip mute or bypass the focus gate.
+    check(false)
+    draw()
+    check(false)
+    assert.equal(stats.vrWithMic, 0)
+    if (action === 'grip') {
+      start(session)
+      end(session)
+    } else {
+      visible('visible')
+      draw(false)
+      check(false)
+    }
+    draw()
+    check(true)
+    assert.equal(stats.vrWithMic, 1)
+    emit(session, 'end')
+  }
+  stopped()
+  assert.equal(contexts.size, 0)
 }
 {
   // Quest can change XR visibility without delivering a frame in between.
   const events = []
-  const {draw, session, visible, check, stopped} = await enterVR(true, {
+  const monitor = {
     active: true, live: true,
     xrState(state) { events.push(state) },
     tick() { events.push('tick') },
     toggleCopy() { events.push('copy') },
     stop() { events.push('stop') }
-  })
+  }
+  const {draw, session, visible, check, stopped} = await enterVR({monitor})
   assert.deepEqual(events.splice(0), ['visible', 'tick'])
   start(session, {handedness:'left'})
   assert.deepEqual(events.splice(0), ['copy'])
@@ -241,4 +385,4 @@ for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track
   emit(test[source], event)
   test.stopped()
 }
-console.log('Passed right-grip toggles, lamp state, mic gating and XR mirror lifecycle tests')
+console.log('Passed VR mic startup, permission failures, right-grip toggles, lamp state, mic gating and XR mirror lifecycle tests')

@@ -106,7 +106,7 @@
    host.hidden=true;$('playerEmpty').hidden=false;$('launchSong').hidden=true;
    $('playerTitle').textContent='Player';
    $('linkMessage').textContent='Listening turns off the mic and audience. The player closes when you leave Listen.';
-   $('playNote').textContent='For the performance, start your song in the music app, then return to Bloom and enable your mic.';
+   $('playNote').textContent='Play your song in the music app, then return to Bloom. The mic starts when you enter VR. On desktop, select Mic to enable it.';
   }
   function load(){
    const item=parseLink(link.value);

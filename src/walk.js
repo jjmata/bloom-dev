@@ -25,7 +25,7 @@ function stop(){
  pointers.clear();keys.clear();stick=null;stickX=stickY=vx=vz=0;
  $('joystick').firstElementChild.style.transform='';
 }
-// The mic is armed only from the sound check, before entering VR.
+// Manual sound check and VR entry share one microphone and one PA graph.
 const mix=$('mix'),micButton=$('voice'),power=$('micToggle'),level=$('level'),echo=$('echo');
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
 let voice=null,waiting=null,muted=false,meter=0,lastText='',lastMeterAt=-1,blocked=false;
@@ -74,8 +74,9 @@ function setAudible(){
  voice.graph.audible(listen);meter=0;
 }
 function muteMic(){
- if(!voice)return;
+ if(!voice&&!waiting?.forVR)return;
  muted=!muted;setAudible();voiceDisplay();
+ if(!voice)return; // A grip press during startup applies when permission arrives.
  micState.textContent=muted?'Mic muted. Unmute to hear yourself again.':'Live monitoring is on.';
 }
 function sampleVoice(now,eye,pitch,head,heading){
@@ -109,17 +110,32 @@ function openMix(){
  stop();if(box.open)box.close();
  if(!mix.open)mix.showModal();
 }
-async function toggleMic(){
- if(voice||waiting){micOff();return}
+// Unlock Web Audio on the click. Do not await anything before requestSession.
+function prepareMic(forVR){
+ if(voice||waiting)return;
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!navigator.mediaDevices?.getUserMedia||!Audio){
    micState.textContent='Microphone access is unavailable in this view. Try a full browser with mic permission or open this file over HTTPS.';
    return;
  }
- const task={};waiting=task;voiceDisplay();micState.textContent='Allow the microphone when your browser asks.';
+ const task={forVR};
  try{
-   const ac=task.ac=new Audio({latencyHint:'interactive'});
-   const resumed=ac.resume().then(()=>true,()=>false);
+   task.ac=new Audio({latencyHint:'interactive'});
+   task.resumed=task.ac.resume().then(()=>true,()=>false);
+ }catch(e){
+   release(task);micState.textContent=micMessage(e);return;
+ }
+ waiting=task;voiceDisplay();
+ return task;
+}
+function toggleMic(){
+ if(voice||waiting){micOff();return}
+ return startMic(prepareMic(false));
+}
+async function startMic(task){
+ if(!task||waiting!==task)return;
+ micState.textContent='Allow the microphone when your browser asks.';
+ try{
    const capture=await navigator.mediaDevices.getUserMedia({
      video:false,audio:{channelCount:{ideal:1},echoCancellation:{ideal:true},autoGainControl:{ideal:false},
      noiseSuppression:{ideal:false},latency:{ideal:.01}}
@@ -128,6 +144,7 @@ async function toggleMic(){
    task.stream=capture;
    const track=capture.getAudioTracks()[0];
    if(!track||track.readyState==='ended')throw new Error('Capture ended');
+   if(task.forVR)track.enabled=false;
    track.addEventListener('ended',()=>{
      if(voice===task||waiting===task){micOff('Microphone disconnected.');tell('Microphone disconnected')}
    });
@@ -137,15 +154,22 @@ async function toggleMic(){
      voiceDisplay();
    });
    track.addEventListener('unmute',()=>{if(voice===task)voiceDisplay()});
-   if(!await resumed)throw new Error('Audio suspended');
+   if(!await task.resumed)throw new Error('Audio suspended');
    if(waiting!==task)return;
-   if(document.hidden&&!session){micOff();return}
+   if(session?session.visibilityState==='hidden':document.hidden){micOff();return}
    task.track=track;
-   task.graph=BloomPA.mixGraph(ac,capture);
-   voice=task;waiting=null;muted=blocked=false;meter=0;
-   choose(1);setMix();voiceDisplay();sampleVoice(performance.now(),cam.eye,cam.pitch);
-   micState.textContent='Live monitoring is on. Step away to hear the change.';
-   closeMix();tell('Mic live · Step back to fade out');
+   task.graph=BloomPA.mixGraph(task.ac,capture);
+   voice=task;waiting=null;meter=0;
+   // A prompt may return after focus or tracking is lost. Only a focused,
+   // tracked XR frame can open the PA, using the performer's current pose.
+   blocked=!!session;
+   if(blocked)setAudible();
+   setMix();voiceDisplay();
+   micState.textContent=muted?'Mic muted. Unmute to hear yourself again.':'Live monitoring is on. Step away to hear the change.';
+   if(!session){
+     choose(1);sampleVoice(performance.now(),cam.eye,cam.pitch);
+     closeMix();tell('Mic live · Step back to fade out');
+   }
    window.BloomStats?.micEnabled();
  }catch(e){
    if(waiting===task||voice===task)micOff(micMessage(e));
@@ -424,7 +448,7 @@ function rightGrip(s,source,event){
   grips.set(source,'down');
   if(prior!=='ready')return;
  }
- if(voice){muteMic();xrAudio.toggles++}
+ if(voice||waiting?.forVR){muteMic();xrAudio.toggles++}
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -432,7 +456,7 @@ function showState(label,description,ok=false){
  vr.hidden=false;
  vr.disabled=false;
  entry.textContent=label;
- vr.title=ok?'Enter immersive VR':'View VR compatibility';
+ vr.title=ok?'Enter VR with microphone':'View VR compatibility';
  vr.setAttribute('aria-label',vr.title);
  info.textContent=description;
 }
@@ -444,7 +468,7 @@ async function checkVR(){
  if(!navigator.xr||typeof XRWebGLLayer==='undefined')return flat('This browser view does not expose WebXR. Try opening the page directly in Quest Browser.');
  try{
   if(!await navigator.xr.isSessionSupported('immersive-vr'))return flat('This browser view does not offer immersive VR. Check WebXR permissions in the headset.');
-  showState('Enter VR','Immersive VR is available. Select Enter VR to start at the microphone, or choose Runway first.',true);
+  showState('Enter VR + mic','VR starts the mic automatically. Allow access if asked. Choose Runway first to start there, or enter at the mic.',true);
  }catch(e){flat('The browser blocked the VR check. Check site permissions or try HTTPS.')}
 }
 function resetTracking(){cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
@@ -477,6 +501,7 @@ vr.onclick=async()=>{
  if(busy||session)return;
  if(!canEnter){toggleHelp();return}
  busy=true;vr.disabled=true;issue='';
+ prepareMic(true);
  let s;
  try{
   s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
@@ -515,6 +540,7 @@ vr.onclick=async()=>{
   s.updateRenderState({baseLayer:layer,depthNear:.05,depthFar:115});
   last=0;s.requestAnimationFrame(xrFrame);
  }catch(e){
+  if(waiting?.forVR)micOff();
   const denied=e.name==='NotAllowedError'||e.name==='SecurityError';
   issue=denied?'VR permission was declined. Allow VR for this page, then try Enter VR again.':
    'Could not start VR ('+(e.name||'startup error')+'). Try opening the file in Quest Browser over HTTPS.';
@@ -595,7 +621,13 @@ function paintXR(now,frame){
   }
  }finally{gl.disable(gl.SCISSOR_TEST)}
  if(drewView&&s.visibilityState==='visible'){
-  if(!xrCount){xrFirst=now;window.BloomStats?.vrEntered()}
+  if(!xrCount){
+   xrFirst=now;
+   // Request once, only after a successful VR launch. Keep rendering while
+   // the browser prompts and leave the stage usable if permission is denied.
+   if(waiting?.forVR)startMic(waiting);
+   window.BloomStats?.vrEntered();
+  }
   if(!xrMicSeen&&voice&&!muted&&!blocked&&voice.track.enabled&&
      !voice.track.muted&&voice.track.readyState==='live'){
    xrMicSeen=true;window.BloomStats?.vrWithMic();

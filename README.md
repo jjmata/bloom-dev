@@ -17,7 +17,9 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 
 On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
 
-Before entering VR, select **Mic → Enable mic**. While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The stand reads green **LIVE** or red **MUTE** and goes dark when powered off. The grip never requests microphone access. The right index trigger still changes lighting.
+On bloom-dev, choose **Enter VR + mic**. Bloom requests microphone access when the first visible VR frame renders. Allow access if prompted. The stage still works without permission. If the headset doesn't show the prompt in VR, exit and use **Mic → Enable mic** before entering again. A mic you already enabled is reused, including its mute setting.
+
+While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The stand reads green **LIVE** or red **MUTE** and goes dark when powered off. The grip never requests microphone access. The right index trigger still changes lighting.
 
 Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. To see the number of grip toggles, open **?** after VR.
 
@@ -68,7 +70,7 @@ Downloads, local previews and forks skip the tag. If you move the public site, u
 | Previous or next line | [ or ] | Right stick up or down |
 | Microphone | V opens settings or turns off an active mic | Right middle-finger grip toggles mute |
 
-For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and enable the mic before selecting **Enter VR**. If the button is missing, open **?** for the browser's VR status.
+For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and select **Enter VR + mic** on bloom-dev. The regular desktop stage starts with the mic off. If the button is missing, open **?** for the browser's VR status.
 
 ## Revisions
 
