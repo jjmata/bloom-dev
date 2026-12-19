@@ -230,6 +230,31 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #visitSettings p{font-size:14px}
 @media(max-width:850px),(max-height:540px){#visits{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 57px)}}
 @media(max-width:540px){#visits{flex-wrap:wrap;justify-content:center;text-align:center;padding:10px 12px;max-width:min(94vw,360px);font-size:13px}#visits span{width:100%;margin:0}#visits button{flex:1}}
+
+/* Soundcheck is available only on the development site. */
+#labBtn{width:auto;min-height:42px;padding:0 17px;border-radius:30px;gap:8px;margin-left:22px;margin-right:auto;color:#ffe0ee;font-size:15px;font-weight:570;white-space:nowrap;background:#2d192dea;border-color:#ffcee654}
+#labBtn svg{width:18px;height:18px}
+#labBtn:hover{background:#57384d}
+#testMenu{color:#fff7fb;max-width:none;width:min(496px,94vw);max-height:92vh;padding:26px 28px 19px;border:1px solid #ffe6f53b;border-radius:26px;background:radial-gradient(110% 100% at 0 0,#382133,#211924 51%,#15131c);box-shadow:0 30px 120px #0008;margin:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#testMenu::backdrop{background:#070411a6;backdrop-filter:blur(7px)}
+#testMenu h2{font-size:36px}
+#labClose{height:36px;width:36px;font-size:24px}
+#testMenu p{font-size:14px;color:#cec1ce;line-height:1.45;margin:13px 0 17px}
+#testMenu p:last-child{margin-bottom:0;font-size:13px}
+#testMenu nav{display:grid;gap:8px}
+#testMenu a{display:grid;grid-template-columns:1fr 22px;align-items:center;border-radius:15px;text-decoration:none;color:#fff;border:1px solid #fff2;background:#ffffff07;padding:12px 15px;gap:3px 14px}
+#testMenu a strong{font-size:16px;font-weight:620}
+#testMenu a span{grid-row:2;line-height:1.4;font-size:14px;color:#d0c6d3}
+#testMenu a::after{content:'›';grid-area:1/2/3/3;text-align:center;color:var(--pink);font-size:23px}
+#testMenu a[aria-current]{background:#ffadd21a;border-color:#ffa8c982}
+#testMenu a[aria-current]::after{content:'✓';font-size:18px}
+#testMenu a:hover{background:#ffbad022}
+#testMenu a:focus-visible{outline:2px solid #ffe4ef;outline-offset:2px}
+#testNote,#focusReport{color:var(--pink);border-left:2px solid #eeaec8;padding-left:12px}
+@media(max-width:960px){#labBtn{padding:0 12px;margin-left:12px;min-height:38px;font-size:14px}#labBtn svg{display:none}.top:has(#labBtn:not([hidden])) #micRange{display:none}}
+@media(max-width:800px){.top:has(#labBtn:not([hidden])) h1{display:none}#labBtn{margin-left:0}}
+@media(max-width:650px){#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px;padding:0 14px}.top:has(#labBtn:not([hidden])) h1{display:flex}#testMenu{padding:20px}}
+@media(max-width:570px){.top:has(#labBtn:not([hidden])) h1{display:none}}
 </style>
 </head>
 <body>
@@ -257,6 +282,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 </defs></svg>
 <div class="top hud">
  <h1><svg><use href="#iris"/></svg>Bloom</h1>
+ <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Bloom tests" title="Bloom tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
  <div class="icons">
   <button id="vr" class="disc" hidden aria-label="Enter VR" title="Enter VR"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR</span></button>
   <button class="disc" id="deskBtn" title="Mixing desk (B)" aria-label="Mixing desk" aria-haspopup="dialog" aria-controls="desk"><svg><use href="#controlsIcon"/></svg><span>Desk</span></button>
@@ -290,6 +316,16 @@ dd{margin:0;text-align:right;color:var(--pink)}
 </aside>
 <div id="loading" role="status"><svg><use href="#iris"/></svg><span>Lighting the stage…</span></div>
 <div id="msg" role="status" hidden></div>
+<dialog id="testMenu" aria-labelledby="testTitle">
+ <header class="row"><h2 id="testTitle">Soundcheck</h2><button class="disc" id="labClose" aria-label="Close tests">×</button></header>
+ <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
+ <nav aria-label="Bloom tests">
+  <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
+  <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
+  <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
+ </nav>
+ <p>Enable the mic before entering VR. All test results stay on this device.</p>
+</dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
   <h2 id="deskTitle">Mixing desk</h2>
@@ -347,14 +383,15 @@ dd{margin:0;text-align:right;color:var(--pink)}
 </dialog>
 <dialog id="mix" aria-labelledby="mixTitle">
  <div class="row"><h2 id="mixTitle">Stage mic</h2><button id="mixClose" aria-label="Close sound controls" class="disc">×</button></div>
+ <p id="testNote" hidden></p>
  <p>Use headphones and start with the volume low. Your voice plays back on this device. Bloom never records or uploads your voice.</p>
  <div class="mixStrip">
   <div class="row"><span><i id="mixLight"></i>Vocal output</span><span id="micDistance">Off</span></div>
   <div id="meter"><i id="meterFill"></i></div>
  </div>
- <label for="level" class="row">PA level <output id="levelVal">62%</output></label>
+ <label for="level" class="row"><span id="levelLabel">PA level</span> <output id="levelVal">62%</output></label>
  <input id="level" type="range" min="0" max="100" value="62">
- <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
+ <label for="echo" class="row"><span id="echoLabel">Arena echo</span> <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic to step up to the stand.</p>
@@ -366,6 +403,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <h3>Quest Browser</h3>
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
+ <p id="focusReport" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
@@ -499,6 +537,43 @@ dd{margin:0;text-align:right;color:var(--pink)}
   let choice;
   try { choice = localStorage.getItem(key); } catch {}
   apply(choice);
+})();
+
+</script>
+<script>
+// Each soundcheck starts from a fresh page. No experiment carries into the next.
+(() => {
+  'use strict';
+  const dev = location.origin === 'https://jjmata.github.io' &&
+    (location.pathname === '/bloom-dev/' || location.pathname === '/bloom-dev/index.html');
+  if (!dev && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
+  const $ = id => document.getElementById(id);
+  const menu = $('testMenu');
+  const selected = new URLSearchParams(location.search).get('test');
+  const choice = ['focus','singer'].includes(selected) ? selected : 'original';
+  const tests = window.BloomTests = {
+    choice, focus: choice === 'focus', singer: choice === 'singer',
+    get shown() { return menu.open; }
+  };
+  const link = $('try-' + choice);
+  link.setAttribute('aria-current','page');
+  $('testName').textContent = choice === 'original' ? 'Tests' : link.querySelector('strong').textContent;
+  $('labBtn').hidden = false;
+  $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
+  $('labClose').onclick = () => menu.close();
+  menu.addEventListener('keydown', e => e.stopPropagation());
+
+  if (tests.focus || tests.singer) {
+    $('testNote').hidden = false;
+    $('mixTitle').textContent = tests.focus ? 'Mic continuity' : 'Singer monitor';
+    $('testNote').textContent = tests.focus
+      ? 'Your mic stays live while a Quest panel has focus. Hiding Bloom or leaving VR turns it off. Check ? after VR for a session report.'
+      : 'Hear your voice naturally, with a short room tail. At zero echo, there is no vocal playback.';
+    if (tests.singer) {
+      $('levelLabel').textContent = 'Room level';
+      $('echoLabel').textContent = 'Room echo';
+    }
+  }
 })();
 
 </script>
@@ -1742,8 +1817,12 @@ window.createCueScreen=function(gl){
  const rig=BloomCam.mic;
  // Split the first reflections, then diffuse the decay into the upper stands.
  // Keeping delay taps in the impulse response avoids a recirculating delay line.
- function arena(ac){
-   const rate=ac.sampleRate, b=ac.createBuffer(2,Math.ceil(1.55*rate),rate);
+ function arena(ac,singer=false){
+   // The singer hears their voice directly in the room. Add only a soft,
+   // diffuse stereo tail, without the arena's distinct delayed syllables.
+   const duration=singer ? .39 : 1.55, onset=singer ? .003 : .045;
+   const attack=singer ? .012 : .045, decay=singer ? 18 : 4.75;
+   const rate=ac.sampleRate, b=ac.createBuffer(2,Math.ceil(duration*rate),rate);
    let state=5932;
    const noise=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/2147483648-1};
    const arrivals=[
@@ -1752,13 +1831,13 @@ window.createCueScreen=function(gl){
    ];
    for(let c=0;c<2;c++){
      const a=b.getChannelData(c);let power=0;
-     for(let i=Math.floor(.045*rate);i<a.length;i++){
-       const t=i/rate-.045, n=noise()*min(1,t/.045)*exp(-4.75*t);
+     for(let i=Math.floor(onset*rate);i<a.length;i++){
+       const t=i/rate-onset, n=noise()*min(1,t/attack)*exp(-decay*t);
        a[i]=n;power+=n*n;
      }
-     const k=.168/sqrt(power);
+     const k=(singer ? .075 : .168)/sqrt(power);
      for(let i=0;i<a.length;i++)a[i]*=k;
-     for(const [t,g] of arrivals[c])a[Math.round(t*rate)]+=g;
+     if(!singer)for(const [t,g] of arrivals[c])a[Math.round(t*rate)]+=g;
    }
    return b;
  }
@@ -1787,6 +1866,7 @@ window.createCueScreen=function(gl){
      warmth:3.5*exp(-d/.37),air:1.4-4.5*off-3.2*min(1,d/3)};
  }
  function mixGraph(ac,stream){
+   const singer=window.BloomTests?.singer===true;
    const input=ac.createMediaStreamSource(stream);
    function gain(amount){const n=ac.createGain();n.gain.value=amount;return n}
    function eq(type,hz,db=0,q=.8){
@@ -1799,11 +1879,11 @@ window.createCueScreen=function(gl){
    compressor.threshold.value=-25;compressor.knee.value=13;compressor.ratio.value=3.5;
    compressor.attack.value=.004;compressor.release.value=.145;
    const distance=gain(0),send=gain(0),sum=gain(1),master=gain(0);
-   const room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac);
+   const room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac,singer);
    // Dynamics ahead of the distance fader keep the compressor from undoing a step back.
    input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
      .connect(eq('peaking',3050,2.65,.8)).connect(compressor).connect(lo).connect(hi).connect(distance);
-   distance.connect(sum);
+   if(!singer)distance.connect(sum);
    distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3)).connect(room).connect(send).connect(sum);
    // Bounded, near-linear soft knee for unexpected peaks. No delay on the direct path.
    const ceiling=ac.createWaveShaper(),curve=new Float32Array(4097);
@@ -2164,6 +2244,9 @@ async function toggleMic(){
    track.addEventListener('ended',()=>{
      if(voice===task||waiting===task){micOff('Microphone disconnected.');tell('Microphone disconnected')}
    });
+   track.addEventListener('mute',()=>{
+     if(voice===task&&xrAudio&&!muted&&!blocked)xrAudio.deviceMutes++;
+   });
    if(!await resumed)throw new Error('Audio suspended');
    if(waiting!==task)return;
    if(document.hidden&&!session){micOff();return}
@@ -2262,7 +2345,7 @@ let pageFrame=0;
 function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
- if(!alive||document.hidden||box.open||desk.shown){last=now;return}
+ if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
  const dx=held('ArrowRight')-held('ArrowLeft'),dy=held('ArrowUp')-held('ArrowDown');
@@ -2356,7 +2439,7 @@ $('full').onclick=full;
 viewButtons.forEach((b,n)=>b.onclick=()=>choose(n));
 lights.forEach((b,i)=>b.onclick=()=>cue(i));
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.BloomTests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
   if(desk.enabled&&(e.code==='BracketLeft'||e.code==='BracketRight')){
@@ -2386,6 +2469,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',stop);
+$('labBtn').addEventListener('click',stop);
 document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=performance.now();if(sound)hall.set(!document.hidden||!!session)});
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
@@ -2399,6 +2483,43 @@ const vr=$('vr'),info=$('xrDetails'),entry=$('xrLabel'),report=$('xrReport');
 let busy=false,snap=false,heading=0,previous=null,lift=0,useFloor=true;
 let anchor=true,xrCount=0,xrFirst=0,xrLast=0,seenEyes=0,seenPads=0,issue='';
 let xrMicSeen=false;
+// Local diagnostics count state transitions, never samples or sound levels.
+let xrAudio=null;
+const gapGrace=250;
+function gateMic(suspend){
+ if(!voice||blocked===suspend)return;
+ if(suspend&&!muted)xrAudio.pauses++;
+ blocked=suspend;setAudible();
+}
+function clearGap(){
+ if(xrAudio.gapStart===null)return;
+ clearTimeout(xrAudio.timer);xrAudio.gapStart=null;
+}
+function lostPose(s,now){
+ if(s.visibilityState==='visible-blurred')return; // The focus policy already applies.
+ if(xrAudio.gapStart===null){
+  xrAudio.gaps++;xrAudio.gapStart=now;
+  // Frames may stop altogether after tracking drops.
+  if(xrAudio.hold&&voice)xrAudio.timer=setTimeout(()=>{
+   if(session===s&&s.visibilityState==='visible'&&xrAudio.gapStart!==null)gateMic(true);
+  },gapGrace);
+ }
+ if(!xrAudio.hold||now-xrAudio.gapStart>=gapGrace)gateMic(true);
+}
+function visibilityXR(s){
+ if(s!==session||xrAudio.state===s.visibilityState)return;
+ clearGap();
+ xrAudio.state=s.visibilityState;
+ if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
+ if(s.visibilityState==='hidden'){
+  if(voice&&!muted&&!blocked)xrAudio.pauses++;
+  if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
+ }else if(!xrAudio.hold){
+  gateMic(s.visibilityState!=='visible');
+ }
+ // In continuity mode a prior tracking mute is lifted only on a good visible pose.
+ last=0;previous=null;vx=vz=0;snap=false;
+}
 let canEnter=false;
 function showState(label,description,ok=false){
  canEnter=ok;
@@ -2423,6 +2544,16 @@ async function checkVR(){
 function resetTracking(){cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
 function endVR(s){
  if(session!==s)return;
+ clearGap();
+ const details=$('focusReport');
+ if(details&&xrCount){
+  const {hold,blurs,gaps,pauses,deviceMutes,stopped}=xrAudio;
+  details.textContent=(hold?'Mic continuity':'Standard mic')+' · Focus losses '+blurs+
+   ' · Tracking gaps '+gaps+' · Bloom mic pauses '+pauses+' · Device mutes '+deviceMutes+
+   (stopped?' · Headset hidden, mic turned off':'');
+  details.hidden=false;
+ }
+ xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
  session=null;space=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -2447,7 +2578,11 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
+  xrAudio={hold:window.BloomTests?.focus===true,state:'visible',gapStart:null,
+    blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
+  s.addEventListener('visibilitychange',()=>visibilityXR(s));
+  visibilityXR(s);
   stop();if(!walking)choose(1);resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
@@ -2460,10 +2595,6 @@ vr.onclick=async()=>{
   s.addEventListener('squeezestart',e=>{
    if(session===s&&s.visibilityState==='visible'&&e.inputSource.handedness==='right')muteMic();
   });
-  s.addEventListener('visibilitychange',()=>{if(session===s){
-    if(s.visibilityState==='hidden'&&voice)micOff('Mic off while the headset is inactive.');
-    if(voice){blocked=s.visibilityState!=='visible';setAudible()}
-    last=0;previous=null;vx=vz=0;snap=false}});
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState==='hidden'||s.visibilityState==='visible-blurred')return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -2484,6 +2615,7 @@ vr.onclick=async()=>{
 function xrFrame(now,frame){
  const s=frame.session;if(s!==session)return;
  try{
+  visibilityXR(s);
   if(alive&&s.visibilityState!=='hidden')paintXR(now,frame);
   if(session===s)s.requestAnimationFrame(xrFrame);
  }catch(e){
@@ -2494,7 +2626,9 @@ function xrFrame(now,frame){
 function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
- if(!pose||!layer){if(voice&&!blocked){blocked=true;setAudible()}previous=null;last=0;vx=vz=0;return}
+ if(!pose||!layer){lostPose(s,now);previous=null;last=0;vx=vz=0;return}
+ clearGap();
+ const holding=xrAudio.hold&&s.visibilityState==='visible-blurred';
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
  lightTick(dt);
  const h=pose.transform.matrix,px=h[12],py=h[13],pz=h[14];
@@ -2507,7 +2641,7 @@ function paintXR(now,frame){
    const x=px-previous[0],z=pz-previous[1];
    if(hypot(x,z)<.6)C.step(cam.eye,x*cos(heading)-z*sin(heading),x*sin(heading)+z*cos(heading));
  }
- previous=[px,pz];
+ previous=holding?null:[px,pz];
  let turn=0,pager=0,dx=0,dy=0,pads=0;
  if(s.visibilityState!=='visible-blurred')for(const c of s.inputSources){
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
@@ -2522,10 +2656,9 @@ function paintXR(now,frame){
  if(Math.abs(turn)>.72&&!snap&&!cueHeld){heading+=Math.sign(turn)*PI/6;snap=true;vx=vz=0}
  if(Math.abs(turn)<.28)snap=false;
  cam.yaw=heading+localYaw;
- move(dt,Math.abs(dx)>.15?dx:0,Math.abs(dy)>.15?dy:0,cam.yaw,true);
- if(voice){
-  const suspend=s.visibilityState==='visible-blurred';
-  if(suspend!==blocked){blocked=suspend;setAudible()}
+ if(!holding)move(dt,Math.abs(dx)>.15?dx:0,Math.abs(dy)>.15?dy:0,cam.yaw,true);
+ if(voice&&!holding){
+  gateMic(s.visibilityState==='visible-blurred');
   sampleVoice(now,[cam.eye[0],py+lift,cam.eye[2]],0,h,heading);
  }
  const cs=cos(heading),sn=sin(heading);

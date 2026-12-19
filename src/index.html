@@ -34,6 +34,7 @@
 </defs></svg>
 <div class="top hud">
  <h1><svg><use href="#iris"/></svg>Bloom</h1>
+ <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Bloom tests" title="Bloom tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
  <div class="icons">
   <button id="vr" class="disc" hidden aria-label="Enter VR" title="Enter VR"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR</span></button>
   <button class="disc" id="deskBtn" title="Mixing desk (B)" aria-label="Mixing desk" aria-haspopup="dialog" aria-controls="desk"><svg><use href="#controlsIcon"/></svg><span>Desk</span></button>
@@ -67,6 +68,16 @@
 </aside>
 <div id="loading" role="status"><svg><use href="#iris"/></svg><span>Lighting the stage…</span></div>
 <div id="msg" role="status" hidden></div>
+<dialog id="testMenu" aria-labelledby="testTitle">
+ <header class="row"><h2 id="testTitle">Soundcheck</h2><button class="disc" id="labClose" aria-label="Close tests">×</button></header>
+ <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
+ <nav aria-label="Bloom tests">
+  <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
+  <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
+  <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
+ </nav>
+ <p>Enable the mic before entering VR. All test results stay on this device.</p>
+</dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
   <h2 id="deskTitle">Mixing desk</h2>
@@ -124,14 +135,15 @@
 </dialog>
 <dialog id="mix" aria-labelledby="mixTitle">
  <div class="row"><h2 id="mixTitle">Stage mic</h2><button id="mixClose" aria-label="Close sound controls" class="disc">×</button></div>
+ <p id="testNote" hidden></p>
  <p>Use headphones and start with the volume low. Your voice plays back on this device. Bloom never records or uploads your voice.</p>
  <div class="mixStrip">
   <div class="row"><span><i id="mixLight"></i>Vocal output</span><span id="micDistance">Off</span></div>
   <div id="meter"><i id="meterFill"></i></div>
  </div>
- <label for="level" class="row">PA level <output id="levelVal">62%</output></label>
+ <label for="level" class="row"><span id="levelLabel">PA level</span> <output id="levelVal">62%</output></label>
  <input id="level" type="range" min="0" max="100" value="62">
- <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
+ <label for="echo" class="row"><span id="echoLabel">Arena echo</span> <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic to step up to the stand.</p>
@@ -143,6 +155,7 @@
  <h3>Quest Browser</h3>
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
+ <p id="focusReport" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
@@ -168,6 +181,7 @@
 </dialog>
 </main>
 <script src="analytics.js"></script>
+<script src="lab.js"></script>
 <script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="walk.js"></script>
 </body>
 </html>

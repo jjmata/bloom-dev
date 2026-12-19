@@ -221,3 +221,28 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #visitSettings p{font-size:14px}
 @media(max-width:850px),(max-height:540px){#visits{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 57px)}}
 @media(max-width:540px){#visits{flex-wrap:wrap;justify-content:center;text-align:center;padding:10px 12px;max-width:min(94vw,360px);font-size:13px}#visits span{width:100%;margin:0}#visits button{flex:1}}
+
+/* Soundcheck is available only on the development site. */
+#labBtn{width:auto;min-height:42px;padding:0 17px;border-radius:30px;gap:8px;margin-left:22px;margin-right:auto;color:#ffe0ee;font-size:15px;font-weight:570;white-space:nowrap;background:#2d192dea;border-color:#ffcee654}
+#labBtn svg{width:18px;height:18px}
+#labBtn:hover{background:#57384d}
+#testMenu{color:#fff7fb;max-width:none;width:min(496px,94vw);max-height:92vh;padding:26px 28px 19px;border:1px solid #ffe6f53b;border-radius:26px;background:radial-gradient(110% 100% at 0 0,#382133,#211924 51%,#15131c);box-shadow:0 30px 120px #0008;margin:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#testMenu::backdrop{background:#070411a6;backdrop-filter:blur(7px)}
+#testMenu h2{font-size:36px}
+#labClose{height:36px;width:36px;font-size:24px}
+#testMenu p{font-size:14px;color:#cec1ce;line-height:1.45;margin:13px 0 17px}
+#testMenu p:last-child{margin-bottom:0;font-size:13px}
+#testMenu nav{display:grid;gap:8px}
+#testMenu a{display:grid;grid-template-columns:1fr 22px;align-items:center;border-radius:15px;text-decoration:none;color:#fff;border:1px solid #fff2;background:#ffffff07;padding:12px 15px;gap:3px 14px}
+#testMenu a strong{font-size:16px;font-weight:620}
+#testMenu a span{grid-row:2;line-height:1.4;font-size:14px;color:#d0c6d3}
+#testMenu a::after{content:'›';grid-area:1/2/3/3;text-align:center;color:var(--pink);font-size:23px}
+#testMenu a[aria-current]{background:#ffadd21a;border-color:#ffa8c982}
+#testMenu a[aria-current]::after{content:'✓';font-size:18px}
+#testMenu a:hover{background:#ffbad022}
+#testMenu a:focus-visible{outline:2px solid #ffe4ef;outline-offset:2px}
+#testNote,#focusReport{color:var(--pink);border-left:2px solid #eeaec8;padding-left:12px}
+@media(max-width:960px){#labBtn{padding:0 12px;margin-left:12px;min-height:38px;font-size:14px}#labBtn svg{display:none}.top:has(#labBtn:not([hidden])) #micRange{display:none}}
+@media(max-width:800px){.top:has(#labBtn:not([hidden])) h1{display:none}#labBtn{margin-left:0}}
+@media(max-width:650px){#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px;padding:0 14px}.top:has(#labBtn:not([hidden])) h1{display:flex}#testMenu{padding:20px}}
+@media(max-width:570px){.top:has(#labBtn:not([hidden])) h1{display:none}}

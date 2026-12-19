@@ -201,8 +201,12 @@
  const rig=BloomCam.mic;
  // Split the first reflections, then diffuse the decay into the upper stands.
  // Keeping delay taps in the impulse response avoids a recirculating delay line.
- function arena(ac){
-   const rate=ac.sampleRate, b=ac.createBuffer(2,Math.ceil(1.55*rate),rate);
+ function arena(ac,singer=false){
+   // The singer hears their voice directly in the room. Add only a soft,
+   // diffuse stereo tail, without the arena's distinct delayed syllables.
+   const duration=singer ? .39 : 1.55, onset=singer ? .003 : .045;
+   const attack=singer ? .012 : .045, decay=singer ? 18 : 4.75;
+   const rate=ac.sampleRate, b=ac.createBuffer(2,Math.ceil(duration*rate),rate);
    let state=5932;
    const noise=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/2147483648-1};
    const arrivals=[
@@ -211,13 +215,13 @@
    ];
    for(let c=0;c<2;c++){
      const a=b.getChannelData(c);let power=0;
-     for(let i=Math.floor(.045*rate);i<a.length;i++){
-       const t=i/rate-.045, n=noise()*min(1,t/.045)*exp(-4.75*t);
+     for(let i=Math.floor(onset*rate);i<a.length;i++){
+       const t=i/rate-onset, n=noise()*min(1,t/attack)*exp(-decay*t);
        a[i]=n;power+=n*n;
      }
-     const k=.168/sqrt(power);
+     const k=(singer ? .075 : .168)/sqrt(power);
      for(let i=0;i<a.length;i++)a[i]*=k;
-     for(const [t,g] of arrivals[c])a[Math.round(t*rate)]+=g;
+     if(!singer)for(const [t,g] of arrivals[c])a[Math.round(t*rate)]+=g;
    }
    return b;
  }
@@ -246,6 +250,7 @@
      warmth:3.5*exp(-d/.37),air:1.4-4.5*off-3.2*min(1,d/3)};
  }
  function mixGraph(ac,stream){
+   const singer=window.BloomTests?.singer===true;
    const input=ac.createMediaStreamSource(stream);
    function gain(amount){const n=ac.createGain();n.gain.value=amount;return n}
    function eq(type,hz,db=0,q=.8){
@@ -258,11 +263,11 @@
    compressor.threshold.value=-25;compressor.knee.value=13;compressor.ratio.value=3.5;
    compressor.attack.value=.004;compressor.release.value=.145;
    const distance=gain(0),send=gain(0),sum=gain(1),master=gain(0);
-   const room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac);
+   const room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac,singer);
    // Dynamics ahead of the distance fader keep the compressor from undoing a step back.
    input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
      .connect(eq('peaking',3050,2.65,.8)).connect(compressor).connect(lo).connect(hi).connect(distance);
-   distance.connect(sum);
+   if(!singer)distance.connect(sum);
    distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3)).connect(room).connect(send).connect(sum);
    // Bounded, near-linear soft knee for unexpected peaks. No delay on the direct path.
    const ceiling=ac.createWaveShaper(),curve=new Float32Array(4097);
