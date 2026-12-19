@@ -216,7 +216,7 @@ let cueHeld=false;
 function choose(n){
  resetCrowd();stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
- if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39,C.mic.z],cam.fov);
+ if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
  if(!monitor?.active&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
@@ -399,6 +399,7 @@ window.addEventListener('keydown',e=>{
  }
  keys.add(k);
  if(k==='Space')pause();
+ if(k==='KeyG'){C.mic.cycleHeight();dirty=true}
  if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
@@ -448,8 +449,9 @@ function visibilityXR(s){
 }
 // WebXR squeeze events and xr-standard button 1 can describe the same grip.
 // Latch each input until release. A held grip at entry or refocus is ignored.
-function rightGrip(s,source,event){
- if(session!==s||s.visibilityState!=='visible'||source.handedness!=='right'||source.hand)return;
+function grip(s,source,event){
+ if(session!==s||s.visibilityState!=='visible'||source.hand)return;
+ if(source.handedness!=='left'&&source.handedness!=='right')return;
  const pad=source.gamepad;
  const button=pad?.mapping==='xr-standard'&&pad.buttons?.[1];
  const grips=xrAudio.grips,prior=grips.get(source);
@@ -471,7 +473,8 @@ function rightGrip(s,source,event){
   grips.set(source,'down');
   if(prior!=='ready')return;
  }
- if(voice||waiting?.forVR){muteMic();xrAudio.toggles++}
+ if(source.handedness==='left')C.mic.cycleHeight();
+ else if(voice||waiting?.forVR){muteMic();xrAudio.toggles++}
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -533,7 +536,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;lastNodBpm=jumpCount=0;
-  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
+  xrAudio={state:null,inGap:false,toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -549,12 +552,8 @@ vr.onclick=async()=>{
   space.addEventListener('reset',()=>{
    if(session===s)resetTracking();
   });
-  s.addEventListener('squeezestart',e=>{
-   if(session!==s||s.visibilityState!=='visible')return;
-   if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
-   else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
-  });
-  s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
+  s.addEventListener('squeezestart',e=>grip(s,e.inputSource,'start'));
+  s.addEventListener('squeezeend',e=>grip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -619,7 +618,7 @@ function paintXR(now,frame){
  previous=visible?[px,pz]:null;
  let turn=0,pager=0,dx=0,dy=0,pads=0;
  if(visible)for(const c of s.inputSources){
-  if(c.handedness==='right')rightGrip(s,c);
+  grip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
   if(c.handedness==='right'){

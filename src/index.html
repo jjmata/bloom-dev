@@ -89,7 +89,7 @@
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
- <p>The mic starts automatically in VR. Squeeze the right grip to mute or unmute. The ring glows green when live and red when muted.</p>
+ <p>The mic starts automatically in VR. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -160,7 +160,7 @@
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
- <p class="xrMic">On Quest, allow mic access if asked when you enter VR. Squeeze the right grip with your middle finger to mute. Release and squeeze again to go live.</p>
+ <p class="xrMic">On Quest, allow mic access when prompted. Squeeze the left grip to lower the mic one foot at a time. The third squeeze returns it to full height. Use the right grip to mute or unmute.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
@@ -173,7 +173,7 @@
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle mic height (high, middle, low)</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
  <dl>
@@ -184,6 +184,7 @@
  <dt>Cycle lighting</dt><dd>L</dd>
  <dt>Pause the lights</dt><dd>Space</dd>
  <dt>Mixing desk</dt><dd>B</dd><dt class="lyricKey">Previous / next line</dt><dd class="lyricKey">[ &nbsp; ]</dd>
+ <dt>Cycle mic height</dt><dd>G</dd>
  <dt>Mic settings / turn off</dt><dd>V</dd>
  <dt>Audience sound</dt><dd>M</dd>
  <dt>Hide controls</dt><dd>H</dd>

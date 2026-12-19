@@ -49,7 +49,16 @@ function step(pos,dx,dz){
  }
  return pos;
 }
-const mic={z:-9.16,slope:.35,ball:.105};
-mic.center=[0,1.5+mic.ball*sin(mic.slope),mic.z-mic.ball*cos(mic.slope)];
+// The stand, phone and PA share one setting. Leave the viewer's height alone.
+const mic={
+ z:-9.16,slope:.35,ball:.105,drops:[0,.3048,.6096],level:0,
+ get drop(){return this.drops[this.level]},
+ cycleHeight(){
+  this.level=(this.level+1)%this.drops.length;
+  this.center[1]=topY-this.drop;
+ }
+};
+const topY=1.5+mic.ball*sin(mic.slope);
+mic.center=[0,topY,mic.z-mic.ball*cos(mic.slope)];
 G.BloomCam={mic,norm,cross,view,multiply,projection,startCamera,onStage,step,look};
 })(globalThis);

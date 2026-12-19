@@ -6,13 +6,13 @@ import { Script, createContext } from 'node:vm'
 const page = {}
 page.window = page
 const context = createContext(page)
-for (const filename of ['camera.js', 'scene.js']) {
+for (const filename of ['camera.js', 'rig.js', 'scene.js']) {
   const source = readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8')
   new Script(source, {filename}).runInContext(context)
 }
 
 let unit, aspect, probes = 0, error = 0, mipmaps = 0
-let mesh, builds = 0, draws = 0
+let mesh, standDrop, builds = 0, draws = 0
 const copies = [], uploads = []
 function copy(kind, source) {
   assert.equal(unit, 4)
@@ -29,6 +29,8 @@ const gl = new Proxy({
   },
   getParameter: () => 4096,
   getShaderParameter: () => true, getProgramParameter: () => true,
+  getUniformLocation: (_, name) => name,
+  uniform1f(location, value) { if (location === 'standDrop') standDrop = value },
   activeTexture(n) { unit = n },
   texImage2D(...args) { copy(args.length === 9 ? 'clear' : 'allocate', args.at(-1)) },
   texSubImage2D(...args) { copy('update', args.at(-1)) },
@@ -105,7 +107,8 @@ assert(minY() < .02, 'manual lyrics use the floor monitor')
 for (const [width, height] of [[.084, .18], [.18, .084]]) {
   const before = builds, firstEye = draws
   const phone = {mount: 'mic', width, height}
-  pair({displayWidth: width * 10000, displayHeight: height * 10000}, 'allocate', phone)
+  const picture = {displayWidth: width * 10000, displayHeight: height * 10000}
+  pair(picture, 'allocate', phone)
   assert.equal(builds, before + 1, 'one mesh for both eyes')
   assert.equal(draws, firstEye + 2)
   assert(minY() > 1.1, 'no floor hardware in phone mode')
@@ -123,10 +126,31 @@ for (const [width, height] of [[.084, .18], [.18, .084]]) {
   const edge = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
   assert(Math.abs(edge(glass[0], glass[1]) - height) < 1e-5)
   assert(Math.abs(edge(glass[1], glass[2]) - width) < 1e-5)
+  for (const drop of [.3048, .6096, 0]) {
+    page.BloomCam.mic.cycleHeight()
+    pair(picture, null, phone)
+    assert.equal(standDrop, drop, 'the mount moves without replacing the phone video')
+    assert.equal(builds, before + 1, 'adjusting height preserves the phone mesh')
+  }
 }
+page.BloomCam.mic.cycleHeight()
 pair(video, 'allocate')
+assert.equal(standDrop, 0, 'stand adjustments leave the floor monitor in place')
 assert(minY() < .02, 'a shared lyric tab uses the floor monitor')
 const lastDraw = draws
 pair(null, 'clear')
 assert.equal(draws, lastDraw, 'no empty cabinet before or after sharing')
+for (const drop of page.BloomCam.mic.drops) {
+  let ring, base, top = 0
+  page.buildMicStand({
+    indicator(a, b) { ring = (a[1]+b[1])/2 },
+    tube(a, b, r) {
+      if (r === .148) base = a[1]
+      top = Math.max(top, a[1], b[1])
+    }
+  }, drop)
+  assert.equal(base, .002, 'base stays on the deck')
+  assert(Math.abs(ring + drop - 1.395) < 1e-6, 'light follows the stand')
+  assert(Math.abs(top + drop - 1.562) < .002, 'grille follows the stand')
+}
 console.log('Passed stereo uploads, frame retention, phone mount, rotation, floor lyrics and cleanup')

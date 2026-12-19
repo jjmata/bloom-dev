@@ -69,7 +69,6 @@
     monitor.stop=()=>{xrState='';stop('','VR ended')};
     monitor.xrState=state=>{xrState=state;feed?.xrState(state)};
     monitor.tick=()=>{feed?.tick();if(phone&&video)fitPhone()};
-    monitor.toggleCopy=()=>feed?.toggleCopy();
     monitor.onUpload=()=>feed?.onUpload();
     monitor.failed=()=>feed?.failed();
     window.addEventListener('pagehide',()=>stop('','Page closed'));
@@ -106,7 +105,7 @@
       updateKeys();monitor.changed?.();monitor.invalidate?.();
     }
     if(phone){
-      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Squeeze the left grip to try the alternate picture. Exit VR to end sharing.';
+      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Exit VR to end sharing.';
       receiver=window.createPhoneReceiver({
         onStream(chosen){
           if(stream){if(chosen!==stream)release(chosen);return}
@@ -118,7 +117,7 @@
       return;
     }
 
-    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Squeeze the left grip to try the alternate picture if the screen goes black. Exit VR to stop sharing.';
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
     deskButton.hidden=false;
     show('Tab mirror',dedicated?hint:'');
     button.onclick=async()=>{
@@ -133,7 +132,7 @@
         });
         if(id!==request){release(chosen);return}
         attach(chosen,id);
-        if(id===request)show('Stop sharing','Video only. If the picture goes black, squeeze the left grip. Exit VR to stop sharing, then open ? for the mirror report.',true);
+        if(id===request)show('Stop sharing','Video only. Exit VR to stop sharing, then open ? for the mirror report.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':

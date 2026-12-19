@@ -1,14 +1,13 @@
 // All stage dimensions are in metres. The optical axis of the house camera is -Z.
-window.buildRig = function buildRig(api) {
+(() => {
   'use strict';
-  const {box,tube,light}=api;
   const pi=Math.PI, sin=Math.sin, cos=Math.cos;
   const graphite=0x22232a, enamel=0x15161b, rubber=0x0b0b0e, steel=0x3a3d46,
         alloy=0x656873, bright=0xb5b7ba, powder=0x1b1c21;
   const sides=[-1,1];
   const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
   const lerp=(p,q,t)=>p.map((n,i)=>n+(q[i]-n)*t);
-  function wire(a,b,c,d,r=.012,color=rubber,n=9,facets=5){
+  const wireFor=tube=>(a,b,c,d,r=.012,color=rubber,n=9,facets=5)=>{
     let p=a;
     for(let i=1;i<=n;i++){
       const t=i/n,ab=lerp(a,b,t),bc=lerp(b,c,t),cd=lerp(c,d,t);
@@ -16,7 +15,10 @@ window.buildRig = function buildRig(api) {
       tube(p,q,r,color,facets);
       p=q;
     }
-  }
+  };
+
+window.buildRig = function buildRig({box,tube,light}) {
+  const wire=wireFor(tube);
   // Standard four-chord truss, with bracing facing opposite ways on paired webs.
   // s runs along the truss, a,b across the two axes of the box section.
   function truss(P,span,bays,half) {
@@ -168,8 +170,12 @@ window.buildRig = function buildRig(api) {
       light([x,.072,-15.512],[x,.076,-15.512],.006,i?0x244638:0x66d796);
     }
   }
-  // The live microphone. The artist stands on its -Z side.
-  const z0=BloomCam.mic.z;
+};
+
+// Each stand position shares the same base and cable route across the deck.
+window.buildMicStand = function buildMicStand({tube,indicator},drop=BloomCam.mic.drop) {
+  const wire=wireFor(tube);
+  const {z:z0,slope,ball}=BloomCam.mic;
   const column=(ya,yb,r,c,n=18)=>tube([0,ya,z0],[0,yb,z0],r,c,n);
   column(.002,.018,.148,rubber,36);
   column(.018,.028,.146,powder,36);
@@ -177,19 +183,22 @@ window.buildRig = function buildRig(api) {
   column(.033,.041,.049,enamel,24);
   column(.041,.087,.026,graphite);
   column(.087,.095,.023,alloy);
-  column(.095,.827,.0145,graphite);
-  column(.805,.896,.021,steel);
-  column(.815,.889,.022,rubber);
-  column(.893,.898,.019,alloy);
-  column(.898,1.414,.0107,graphite);
-  column(1.389,1.402,.014,alloy);
-  column(1.402,1.439,.016,enamel);
-  tube([-.02,1.439,z0],[.02,1.439,z0],.016,powder,16);
-  tube([-.022,1.439,z0],[.022,1.439,z0],.009,alloy,10);
-  tube([-.023,1.439,z0],[.023,1.439,z0],.004,enamel,6);
-  tube([0,1.439,z0],[0,1.486,z0],.013,graphite,12);
-  const slope=BloomCam.mic.slope,c=cos(slope),s=sin(slope);
-  const axis=(d,r=0,ang=0)=>[r*cos(ang),1.5+d*s+r*sin(ang)*c,z0-d*c+r*sin(ang)*s];
+  // Retract both sections, keeping the sleeve below the upper cable clip.
+  const slide=.8*drop;
+  column(.095,.827-slide,.0145,graphite);
+  column(.805-slide,.896-slide,.021,steel);
+  column(.815-slide,.889-slide,.022,rubber);
+  column(.893-slide,.898-slide,.019,alloy);
+  column(.898-slide,1.414-drop,.0107,graphite);
+  column(1.389-drop,1.402-drop,.014,alloy);
+  const hinge=1.439-drop;
+  column(1.402-drop,hinge,.016,enamel);
+  tube([-.02,hinge,z0],[.02,hinge,z0],.016,powder,16);
+  tube([-.022,hinge,z0],[.022,hinge,z0],.009,alloy,10);
+  tube([-.023,hinge,z0],[.023,hinge,z0],.004,enamel,6);
+  tube([0,hinge,z0],[0,1.486-drop,z0],.013,graphite,12);
+  const c=cos(slope),s=sin(slope);
+  const axis=(d,r=0,ang=0)=>[r*cos(ang),1.5-drop+d*s+r*sin(ang)*c,z0-d*c+r*sin(ang)*s];
   const sleeve=(a,b,r,col,n=20)=>tube(axis(a),axis(b),r,col,n);
   sleeve(-.135,-.089,.0095,rubber);
   sleeve(-.117,-.081,.011,alloy);
@@ -199,12 +208,11 @@ window.buildRig = function buildRig(api) {
   sleeve(-.023,.024,.0213,enamel);
   sleeve(.041,.043,.0176,alloy);
   sleeve(.066,.072,.019,steel);
-  api.indicator?.([0,1.391,z0],[0,1.399,z0],.0149);
+  indicator?.([0,1.391-drop,z0],[0,1.399-drop,z0],.0149);
   sleeve(.072,.077,.021,bright);
   sleeve(.077,.084,.0215,rubber);
   // Basket, metal equator and fine, crossed grille filaments.
   const rr=u=>Math.sqrt(Math.max(.000001,.026*.026-u*u));
-  const ball=BloomCam.mic.ball;
   for(let i=0;i<23;i++){
     const a=-.022+i*.00206;
     sleeve(ball+a,ball+a+.0021,rr(a+.001),i%2===0?0x64666c:0x868991,28);
@@ -221,15 +229,18 @@ window.buildRig = function buildRig(api) {
   sleeve(.099,.105,.0274,0xc9cace,30);
   sleeve(.104,.105,.0275,steel,30);
   // The cable hangs in a loose loop before being clipped against the pole.
-  wire(axis(-.135),axis(-.26),[.026,1.13,z0+.14],[.016,1.044,z0+.012],.0043,rubber,15,7);
-  for(const h of [.204,1.036]){
+  const clip=[.016,1.044-drop,z0+.012];
+  wire(axis(-.135),axis(-.26),[.026,1.13-drop,z0+.14],clip,.0043,rubber,15,7);
+  for(const h of [.204,1.036-drop]){
     column(h,h+.014,.022,steel,12);
     column(h+.002,h+.012,.0225,rubber,12);
   }
-  wire([.016,1.044,z0+.012],[.024,.788,z0+.022],[.021,.55,z0+.013],[.019,.207,z0+.016],.0043,rubber,9);
+  // The slack bows away from the sleeve as the clips move closer.
+  wire(clip,[.024,.788-.7*drop,z0+.033+.026*drop],[.021,.55-.4*drop,z0+.013],[.019,.207,z0+.016],.0043,rubber,9);
   wire([.019,.207,z0+.016],[.043,.043,z0+.016],[.181,.014,z0+.04],[.293,.008,z0+.044],.005,rubber,14);
   wire([.293,.008,z0+.044],[1.55,.008,-9],[1.31,.008,-9.47],[1.56,.008,-9.72],.005,rubber,24);
   wire([1.56,.008,-9.72],[2.08,.008,-10.09],[1.1,.008,-10.48],[1.48,.008,-9.86],.005,rubber,23);
   wire([1.48,.008,-9.86],[1.92,.008,-9.42],[4.26,.008,-10.28],[5.43,.008,-11.39],.005,rubber,32);
   wire([5.43,.008,-11.39],[8.42,.008,-14],[10.93,.008,-13.49],[12.46,.008,-14.06],.005,rubber,25);
 };
+})();

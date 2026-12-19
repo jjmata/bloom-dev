@@ -299,7 +299,12 @@ function star(p,size,color,strength=1,twinkle=0){
 function indicator(a,b,r){
  tube(a,b,r,0xffffff,24,9);
 }
-buildRig({tube,box,light,indicator});
+// Prepare all three positions at load time to keep mesh generation out of XR frames.
+const stands=BloomCam.mic.drops.map(drop=>{
+ buildMicStand({tube,indicator},drop);
+ return flush();
+});
+buildRig({tube,box,light});
 const micLight=new Float32Array([.095,.09,.11]);
 function setMic(on,level=0){
  const n=.96+level*.85;
@@ -631,7 +636,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  if(clear){gl.clearColor(.018,.012,.034,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
  let u=use(surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
  gl.uniform1i(u.screen,0);gl.uniform1i(u.foliage,1);gl.uniform1i(u.pit,2);gl.uniform1i(u.meadow,3);
- draw(hard);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
+ draw(hard);draw(stands[BloomCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  use(beamShader);draw(paths);
  u=use(glow);gl.uniform1f(u.mode,viewportH*.5*hypot(vp[1],vp[5],vp[9]));
@@ -773,9 +778,10 @@ window.createCueScreen=function(gl){
  layout(location=2) in vec2 texCoord;
  layout(location=3) in vec3 tint;
  uniform mat4 vp;
+ uniform float standDrop;
  out vec3 N,P,T;
  out vec2 uv;
- void main(){P=position;N=normal;T=tint;uv=texCoord;gl_Position=vp*vec4(position,1.);}`);
+ void main(){P=position;P.y-=standDrop;N=normal;T=tint;uv=texCoord;gl_Position=vp*vec4(P,1.);}`);
  shader(gl.FRAGMENT_SHADER,`
  in vec3 N,P,T;
  in vec2 uv;
@@ -803,6 +809,7 @@ window.createCueScreen=function(gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
+ const dropLoc=gl.getUniformLocation(program,'standDrop');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
@@ -888,6 +895,7 @@ window.createCueScreen=function(gl){
    if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.uniform1f(dropLoc,fit?.mount==='mic'?BloomCam.mic.drop:0);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);

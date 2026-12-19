@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['camera.js', 'rhythm.js', 'jump.js', 'walk.js'].map(filename =>
+const scripts = ['camera.js', 'ambience.js', 'rhythm.js', 'jump.js', 'walk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
@@ -27,7 +27,7 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
   const track = target({enabled: true, readyState: 'live', stop() { this.readyState = 'ended' }})
   const stream = {getTracks: () => [track], getAudioTracks: () => [track]}
   const graph = {
-    track() {}, set() {}, level: () => 0,
+    track(pickup) { this.pickup = pickup }, set() {}, level: () => 0,
     audible(on) { monitoring = on }, cut() { monitoring = false }
   }
   const session = target({
@@ -80,8 +80,6 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
       jumpCrowd: {reset() {}, cue(time, x, z) { hops.push({time, x, z}) }},
       setRhythm(beat, strength) { rhythm.push({beat, strength}) }
     }),
-    hall: {},
-    BloomPA: {pickup: () => ({d: 0}), mixGraph() { monitoring = true; return graph }},
     BloomStats: {
       micEnabled() { stats.micEnabled++ },
       vrEntered() { stats.vrEntered++ },
@@ -94,6 +92,8 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
+  // Keep the real spatial pickup, substituting only the Web Audio graph.
+  page.BloomPA.mixGraph = () => { monitoring = true; return graph }
   assert.equal(requests, 0, 'page load never opens the mic')
   if (arm) await ui.micToggle.onclick()
   if (muted) ui.micMute.onclick()
@@ -155,7 +155,7 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
     assert.equal(stats.micEnabled, 0)
     assert.equal(stats.vrWithMic, 0)
   }
-  return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, requests: () => requests}
+  return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, requests: () => requests}
 }
 
 // Feed the actual WebXR pose path, including when the switcher holds input focus.
@@ -194,12 +194,52 @@ for (const jump of [false, true]) {
 }
 
 const right = {handedness: 'right'}
+const left = {handedness: 'left'}
 const start = (session, inputSource = right) => emit(session, 'squeezestart', {inputSource})
 const end = (session, inputSource = right) => emit(session, 'squeezeend', {inputSource})
+function height(page, feetBelowTop) {
+  const {mic} = page.BloomCam
+  const drop = feetBelowTop * .3048
+  assert.equal(mic.drop, drop, 'one foot per height step')
+  assert(Math.abs(mic.center[1] - (1.5 + mic.ball * Math.sin(mic.slope) - drop)) < 1e-6,
+    'the pickup follows the capsule')
+}
+{
+  const {page, session, draw, check, visible, requests, graph} = await enterVR()
+  height(page, 0)
+  const top = graph.pickup
+  start(session, left)
+  start(session, left)
+  draw()
+  height(page, 1)
+  assert(graph.pickup.gain < top.gain, 'lowering the mic moves it away from a tall singer')
+  draw(true, 0, 1.63 - .3048)
+  assert(Math.abs(graph.pickup.gain - top.gain) < 1e-6, 'a shorter singer gets the same pickup')
+  check(true)
+  start(session)
+  end(session)
+  end(session, left)
+  height(page, 1)
+  check(false)
+  start(session, left)
+  end(session, left)
+  height(page, 2)
+  check(false)
+  visible('visible-blurred')
+  start(session, left)
+  end(session, left)
+  visible('visible')
+  draw()
+  height(page, 2)
+  start(session, left)
+  end(session, left)
+  height(page, 0)
+  check(false)
+  assert.equal(requests(), 1, 'changing height reuses the current mic')
+  emit(session, 'end')
+}
 {
   const {draw, visible, check, stopped, session, track, ui} = await enterVR()
-  start(session, {handedness: 'left'})
-  check(true)
   visible('visible-blurred')
   draw(false)
   check(false)
@@ -338,14 +378,17 @@ const end = (session, inputSource = right) => emit(session, 'squeezeend', {input
   off()
 }
 for (const micError of ['NotAllowedError', 'NotFoundError']) {
-  const {draw, visible, requests, session, stats, off, contexts} = await enterVR({arm: false, micError})
+  const {draw, visible, requests, session, stats, off, contexts, page} = await enterVR({arm: false, micError})
   assert.equal(stats.vrEntered, 1, 'VR still works without a microphone')
   visible('visible-blurred')
   visible('visible')
   draw()
   start(session)
   end(session)
+  start(session, left)
+  end(session, left)
   draw()
+  height(page, 1)
   await settle()
   assert.equal(requests(), 1, 'refocusing and squeezing do not retry a failed request')
   off()
@@ -392,19 +435,58 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   assert.equal(contexts.size, 0)
 }
 {
+  // Sharing a phone leaves the grip dedicated to height.
+  const monitor = {active: true, live: true}
+  const {page, session, draw, check, visible} = await enterVR({monitor})
+  const grip = {pressed: true, value: 1}, stick = {pressed: false, value: 0}
+  const pad = {handedness: 'left', gamepad: {
+    mapping: 'xr-standard', buttons: [{}, grip, {}, stick], axes: [0, 0, 0, 0]
+  }}
+  session.inputSources = [pad]
+  function press(button, down) {
+    button.pressed = down
+    button.value = Number(down)
+    draw()
+  }
+  draw()
+  height(page, 0) // Grip held at connection.
+  press(grip, false)
+  press(grip, true)
+  start(session, pad) // Duplicate event after the gamepad reading.
+  draw()
+  height(page, 1)
+  visible('visible-blurred')
+  visible('visible')
+  draw()
+  height(page, 1)
+  press(grip, false)
+  end(session, pad)
+  start(session, pad) // The event can also arrive before the gamepad reading.
+  draw()
+  press(grip, true)
+  height(page, 2)
+  press(grip, false)
+  end(session, pad)
+  press(grip, true) // Button-only fallback.
+  press(grip, false)
+  press(stick, true)
+  press(stick, false)
+  height(page, 0)
+  assert(monitor.live)
+  check(true)
+  emit(session, 'end')
+}
+{
   // Quest can change XR visibility without delivering a frame in between.
   const events = []
   const monitor = {
     active: true, live: true,
     xrState(state) { events.push(state) },
     tick() { events.push('tick') },
-    toggleCopy() { events.push('copy') },
     stop() { events.push('stop') }
   }
   const {draw, session, visible, check, stopped} = await enterVR({monitor})
   assert.deepEqual(events.splice(0), ['visible', 'tick'])
-  start(session, {handedness:'left'})
-  assert.deepEqual(events.splice(0), ['copy'])
   check(true)
   visible('visible-blurred')
   check(false)
@@ -431,4 +513,4 @@ for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track
   emit(test[source], event)
   test.stopped()
 }
-console.log('Passed VR mic startup, permission failures, right-grip toggles, lamp state, mic gating and XR mirror lifecycle tests')
+console.log('Passed VR mic startup, permission failures, height cycling, right-grip mute, lamp state, mic gating and mirror controls')

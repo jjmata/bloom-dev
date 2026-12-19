@@ -1,13 +1,13 @@
-// Drive a synthetic track directly, including the switcher-only picture seen on Quest.
+// Drive a synthetic track directly, including Quest switcher transitions.
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 const script = new Script(readFileSync(new URL('../src/mirror.js', import.meta.url), 'utf8'))
 const settle = () => new Promise(resolve => setImmediate(resolve))
-function image(dark = false, bitmap = false) {
+function image(bitmap = false) {
   return {
     ...(bitmap ? {width: 1280, height: 720} : {displayWidth: 1280, displayHeight: 720}),
-    dark, close() { assert(!this.closed); this.closed = true }
+    close() { assert(!this.closed); this.closed = true }
   }
 }
 function open({direct = true, snapshots = false} = {}) {
@@ -18,26 +18,12 @@ function open({direct = true, snapshots = false} = {}) {
     paused:false, readyState:4, videoWidth:1280, videoHeight:720, plays:0,
     async play(){ this.plays++; this.paused = false }
   }
-  const monitor = {fit:{}}
+  const monitor = {}
   let time = 0, timer, deliver, release, grabs = 0, cancelled = false
   const window = {
-    BloomTests: {}, performance: {now: () => time},
+    performance: {now: () => time},
     setTimeout(fn, ms) { timer = {fn, at:time + ms} },
-    clearTimeout() { timer = null },
-    document: {
-      createElement() {
-        return {
-          getContext() {
-            return {
-              canvas:this,
-              drawImage(input) { this.dark = input.dark },
-              getImageData() { return {data:[this.dark ? 0 : 180,0,0,255]} },
-              clearRect() {}, fillRect(){ this.canvas.marked = true }
-            }
-          }
-        }
-      }
-    }
+    clearTimeout() { timer = null }
   }
   if (direct) window.MediaStreamTrackProcessor = class {
     constructor(opts) {
@@ -70,26 +56,18 @@ function open({direct = true, snapshots = false} = {}) {
 {
   const s = open(), {feed, monitor, video, reports} = s
   feed.xrState('visible-blurred')
-  const visible = image(), black = image(true), resumed = image()
+  const visible = image(), focused = image(), resumed = image()
   await s.send(visible)
   s.advance()
   assert.equal(monitor.source,visible)
   feed.onUpload()
   feed.xrState('visible')
   video.paused = true
-  await s.send(black)
+  await s.send(focused)
   assert(visible.closed)
   s.advance()
   feed.onUpload()
-  assert.equal(monitor.source,black)
-  feed.toggleCopy()
-  s.advance()
-  assert(monitor.source.marked, 'alternate canvas is painted even for a black source image')
-  assert.equal(monitor.fit.revision,1)
-  s.advance()
-  assert.equal(monitor.fit.revision,1, 'rate limit canvas uploads')
-  feed.toggleCopy()
-  assert.equal(monitor.source,black)
+  assert.equal(monitor.source,focused)
   s.mute(true)
   const muted = image()
   await s.send(muted)
@@ -100,12 +78,12 @@ function open({direct = true, snapshots = false} = {}) {
   feed.xrState('visible-blurred')
   await s.send(resumed)
   s.advance()
-  assert(black.closed)
+  assert(focused.closed)
   assert.equal(monitor.source,resumed)
   feed.close('VR ended')
   assert(resumed.closed && s.cancelled && !monitor.source)
-  assert.match(reports[0],/In VR.*\n1 direct.*1 uploads\nSource muted 1.1s.*\nBlack samples 1 \/ 1/)
-  assert.match(reports[0],/Switcher.*\n2 direct.*\n.*\nBlack samples 0 \/ 2/)
+  assert.match(reports[0],/In VR.*\n1 direct.*1 uploads\nSource muted 1.1s/)
+  assert.match(reports[0],/Switcher.*\n2 direct/)
 }
 {
   const s = open({snapshots:true})
@@ -113,7 +91,7 @@ function open({direct = true, snapshots = false} = {}) {
   s.advance(1300)
   s.advance(300)
   assert.equal(s.grabs,1)
-  const first=image(), late=image(false,true)
+  const first=image(), late=image(true)
   s.advance(20)
   await s.send(first)
   await s.grab(late)
@@ -121,7 +99,7 @@ function open({direct = true, snapshots = false} = {}) {
   s.feed.failed()
   assert(s.cancelled && first.closed)
   s.advance(100)
-  const bitmap=image(false,true)
+  const bitmap=image(true)
   await s.grab(bitmap)
   assert.equal(s.monitor.source,bitmap)
   s.feed.failed()
@@ -133,7 +111,7 @@ function open({direct = true, snapshots = false} = {}) {
   s.feed.xrState('visible')
   s.advance()
   s.feed.close('VR ended')
-  const late=image(false,true)
+  const late=image(true)
   await s.grab(late)
   assert(late.closed && !s.monitor.source)
 }
@@ -154,4 +132,4 @@ function open({direct = true, snapshots = false} = {}) {
   assert(!s.monitor.source)
   assert.match(s.reports[0],/Hidden 2 · Hidden timeout/)
 }
-console.log('Passed XR focus, black-input diagnostics, fallback, delayed frame and timeout checks')
+console.log('Passed XR focus, fallback, delayed frame and timeout checks')

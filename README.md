@@ -19,15 +19,11 @@ On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on th
 
 On bloom-dev, choose **Enter VR + mic**. Bloom requests microphone access when the first visible VR frame renders. Allow access if prompted. The stage still works without permission. If the headset doesn't show the prompt in VR, exit and use **Mic → Enable mic** before entering again. A mic you already enabled is reused, including its mute setting.
 
+Squeeze the **left middle-finger grip** to adjust the stand. The first squeeze lowers it one foot, the second lowers it another foot and the third returns it to full height. The phone, LED ring and microphone pickup move together. The setting lasts until you reload the stage.
+
 While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The LED ring on the stand glows green with your voice when live, turns red when muted and goes dark when the mic is off. The grip never requests microphone access. The right index trigger still changes lighting.
 
-Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. To see the number of grip toggles, open **?** after VR.
-
-### If the mirror turns black
-
-Choose the Spotify **tab** in the picker if offered. In VR, Bloom reads the shared video track directly where supported. It falls back to individual frames or a muted video preview. If the picture goes black, squeeze the **left grip** once. A pink mark in the top left means the alternate canvas rendering path is on. Squeeze again to return. Both use the same authorized video track.
-
-Compare 10 seconds in focused VR with 10 seconds under the headset switcher. Exit VR and open **?** to see the local mirror report. It counts incoming direct frames, snapshots, texture uploads and how long the source was muted. On bloom-dev the report also counts near-black input samples taken about once a second. Samples are discarded immediately. The counts stay on the page. Black samples can include intentionally dark content. If Quest stops supplying the picture, Bloom can only wait for it to resume.
+Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. Open **?** after VR to see mute toggles and a local report of shared video frames. If Quest stops sending the picture when you hide a window, try **Mirror phone** instead.
 
 ## Soundcheck on bloom-dev
 
@@ -89,6 +85,7 @@ Downloads, local previews and forks skip the tag. If you move the public site, u
 | Change position | 1 balcony, 2 mic, 3 runway, 4 overhead | Left trigger switches between mic and runway |
 | Change lighting | L | Right trigger |
 | Previous or next line | [ or ] | Right stick up or down |
+| Cycle mic height | G | Left middle-finger grip |
 | Microphone | V opens settings or turns off an active mic | Right middle-finger grip toggles mute |
 
 For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and select **Enter VR + mic** on bloom-dev. The regular desktop stage starts with the mic off. If the button is missing, open **?** for the browser's VR status.

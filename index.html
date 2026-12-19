@@ -371,7 +371,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
- <p>The mic starts automatically in VR. Squeeze the right grip to mute or unmute. The ring glows green when live and red when muted.</p>
+ <p>The mic starts automatically in VR. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -442,7 +442,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
- <p class="xrMic">On Quest, allow mic access if asked when you enter VR. Squeeze the right grip with your middle finger to mute. Release and squeeze again to go live.</p>
+ <p class="xrMic">On Quest, allow mic access when prompted. Squeeze the left grip to lower the mic one foot at a time. The third squeeze returns it to full height. Use the right grip to mute or unmute.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
@@ -455,7 +455,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle mic height (high, middle, low)</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
  <dl>
@@ -466,6 +466,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <dt>Cycle lighting</dt><dd>L</dd>
  <dt>Pause the lights</dt><dd>Space</dd>
  <dt>Mixing desk</dt><dd>B</dd><dt class="lyricKey">Previous / next line</dt><dd class="lyricKey">[ &nbsp; ]</dd>
+ <dt>Cycle mic height</dt><dd>G</dd>
  <dt>Mic settings / turn off</dt><dd>V</dd>
  <dt>Audience sound</dt><dd>M</dd>
  <dt>Hide controls</dt><dd>H</dd>
@@ -625,72 +626,14 @@ window.createMirrorFeed = function(config) {
   const {monitor,track,video,finish,report}=config;
   const now = () => performance.now();
   const waiting = {videoWidth:0,videoHeight:0,readyState:0};
-  const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0, dark:0, checks:0});
+  const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0});
   const focus=stats(), panel=stats();
   let state='', bucket=null, since=0, events=0, hidden=0, hiddenAt=0, hiddenTimer;
   let closed=false, silent=!!track.muted, frame=null, reader=null, grabber=null;
   let lastFrame=0, lastPlay=-Infinity, lastGrab=-Infinity, grabbing=false, failures=0;
   let videoBad=false, playing=false, epoch=0;
   const methods=new Set();
-  let copyMode=false, buffer=null, probe=null, lastCopy=-Infinity, lastCheck=-Infinity;
   const sourceKind=track.getSettings?.().displaySurface;
-  function surface(w,h,read=false){
-    const c=document.createElement('canvas');
-    c.width=w;c.height=h;
-    return c.getContext('2d',{alpha:false,willReadFrequently:read});
-  }
-  // Dev diagnostics retain only counts of near-black inputs, never images.
-  function checkSignal(input,t){
-    if(!window.BloomTests||t-lastCheck<1000)return;
-    lastCheck=t;
-    try{
-      probe??=surface(24,14,true);
-      probe.drawImage(input,0,0,24,14);
-      const data=probe.getImageData(0,0,24,14).data;
-      bucket.checks++;
-      for(let i=0;i<data.length;i+=4)if(Math.max(data[i],data[i+1],data[i+2])>12)return;
-      bucket.dark++;
-    }catch{lastCheck=Infinity}
-    finally{probe?.clearRect(0,0,24,14)}
-  }
-  // An alternate upload path avoids handing a native video texture to WebGL.
-  // The pink mark is drawn locally, so it remains visible even on a black input.
-  function paintCopy(input,w,h,t){
-    if(t-lastCopy<80)return;
-    lastCopy=t;
-    const scale=Math.min(1,1024/w,768/h);
-    const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
-    try{
-      if(!buffer||buffer.label||buffer.canvas.width!==width||buffer.canvas.height!==height)
-        buffer=surface(width,height);
-      buffer.drawImage(input,0,0,width,height);
-      buffer.fillStyle='#ffc2df';
-      buffer.fillRect(0,0,Math.ceil(width*.07),Math.ceil(height*.014));
-      monitor.fit.revision=(monitor.fit.revision||0)+1;
-      monitor.source=buffer.canvas;
-    }catch{toggleCopy()}
-  }
-  function waitingCard(label){
-    if(!copyMode||buffer?.label===label&&monitor.source===buffer.canvas)return;
-    try{
-      buffer=surface(640,360);
-      buffer.label=label;
-      buffer.fillStyle='#17121f';buffer.fillRect(0,0,640,360);
-      buffer.fillStyle='#ffc2df';buffer.fillRect(0,0,45,5);
-      buffer.textAlign='center';buffer.font='32px sans-serif';
-      buffer.fillText(label,320,185);
-      monitor.source=buffer.canvas;
-    }catch{toggleCopy()}
-  }
-  function toggleCopy(){
-    if(!bucket||closed)return;
-    copyMode=!copyMode;lastCopy=-Infinity;
-    if(copyMode)methods.add('canvas');
-    else{
-      buffer=null;
-      monitor.source=silent?waiting:frame||video;
-    }
-  }
   function count(t){
     if(bucket){
       const span=Math.max(0,t-since);
@@ -704,8 +647,7 @@ window.createMirrorFeed = function(config) {
     const sec=ms=>(ms/1000).toFixed(1)+'s';
     return label+' '+sec(b.ms)+' · '+b.ticks+' XR frames\n'+
       b.direct+' direct · '+b.grabs+' snapshots · '+b.uploads+' uploads\n'+
-      'Source muted '+sec(b.mutedMs)+' · Preview paused '+sec(b.pausedMs)+
-      (b.checks?'\nBlack samples '+b.dark+' / '+b.checks:'');
+      'Source muted '+sec(b.mutedMs)+' · Preview paused '+sec(b.pausedMs);
   }
   function close(reason){
     if(closed)return;
@@ -713,7 +655,7 @@ window.createMirrorFeed = function(config) {
     clearTimeout(hiddenTimer);
     count(now());
     cancelReader();
-    frame?.close();frame=grabber=buffer=probe=null;
+    frame?.close();frame=grabber=null;
     track.removeEventListener('mute',onMute);
     track.removeEventListener('unmute',onUnmute);
     video.onerror=null;
@@ -748,7 +690,7 @@ window.createMirrorFeed = function(config) {
   function present(next,kind){
     if(closed||silent||track.muted||state==='hidden'){next.close();return}
     frame?.close();frame=next;
-    if(!copyMode)monitor.source=frame;
+    monitor.source=frame;
     if(bucket)bucket[kind]++;
   }
   function cancelReader(){
@@ -802,7 +744,7 @@ window.createMirrorFeed = function(config) {
   function preview(){
     if(videoBad){finish('Video unavailable');return}
     if(frame){frame.close();frame=null}
-    if(!copyMode||!buffer)monitor.source=video;
+    monitor.source=video;
     methods.add('preview');
     if(video.paused)resume();
   }
@@ -812,15 +754,8 @@ window.createMirrorFeed = function(config) {
     count(t);bucket.ticks++;
     if(track.readyState==='ended'){finish('Source ended');return}
     if(!!track.muted!==silent){if(track.muted)onMute();else onUnmute()}
-    if(silent){waitingCard('Shared video paused');return}
+    if(silent)return;
     if(video.paused&&t-lastPlay>1200)resume();
-    const input=frame||video;
-    const w=input.displayWidth||input.width||input.videoWidth;
-    const h=input.displayHeight||input.height||input.videoHeight;
-    if(w&&h&&(frame||video.readyState>=2)){
-      checkSignal(input,t);
-      if(copyMode)paintCopy(input,w,h,t);
-    }else waitingCard('Waiting for video');
     if(reader&&t-lastFrame<1250)return;
     if(grabber){
       if(!grabbing&&t-lastGrab>=80)grab(t);
@@ -832,7 +767,7 @@ window.createMirrorFeed = function(config) {
   }
   function xrState(next){
     if(closed||state===next)return;
-    const t=now();count(t);epoch++;lastCheck=-Infinity;lastCopy=-Infinity;
+    const t=now();count(t);epoch++;
     if(!state)beginXR();
     if(state==='hidden'){
       clearTimeout(hiddenTimer);
@@ -854,7 +789,6 @@ window.createMirrorFeed = function(config) {
   }
   function failed(){
     if(closed)return;
-    if(copyMode&&monitor.source===buffer?.canvas){toggleCopy();return}
     if(frame){
       // A rejected VideoFrame may still work through ImageBitmap or video.
       if('displayWidth' in frame)cancelReader();
@@ -870,7 +804,7 @@ window.createMirrorFeed = function(config) {
   };
   monitor.source=silent?waiting:video;
   resume();
-  return {tick,xrState,toggleCopy,failed,close,onUpload(){if(bucket&&!closed)bucket.uploads++}};
+  return {tick,xrState,failed,close,onUpload(){if(bucket&&!closed)bucket.uploads++}};
 };
 
 </script><script>
@@ -1037,7 +971,6 @@ window.createPhoneReceiver = function({onStream, onStop}) {
     monitor.stop=()=>{xrState='';stop('','VR ended')};
     monitor.xrState=state=>{xrState=state;feed?.xrState(state)};
     monitor.tick=()=>{feed?.tick();if(phone&&video)fitPhone()};
-    monitor.toggleCopy=()=>feed?.toggleCopy();
     monitor.onUpload=()=>feed?.onUpload();
     monitor.failed=()=>feed?.failed();
     window.addEventListener('pagehide',()=>stop('','Page closed'));
@@ -1074,7 +1007,7 @@ window.createPhoneReceiver = function({onStream, onStop}) {
       updateKeys();monitor.changed?.();monitor.invalidate?.();
     }
     if(phone){
-      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Squeeze the left grip to try the alternate picture. Exit VR to end sharing.';
+      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Exit VR to end sharing.';
       receiver=window.createPhoneReceiver({
         onStream(chosen){
           if(stream){if(chosen!==stream)release(chosen);return}
@@ -1086,7 +1019,7 @@ window.createPhoneReceiver = function({onStream, onStop}) {
       return;
     }
 
-    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Squeeze the left grip to try the alternate picture if the screen goes black. Exit VR to stop sharing.';
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
     deskButton.hidden=false;
     show('Tab mirror',dedicated?hint:'');
     button.onclick=async()=>{
@@ -1101,7 +1034,7 @@ window.createPhoneReceiver = function({onStream, onStop}) {
         });
         if(id!==request){release(chosen);return}
         attach(chosen,id);
-        if(id===request)show('Stop sharing','Video only. If the picture goes black, squeeze the left grip. Exit VR to stop sharing, then open ? for the mirror report.',true);
+        if(id===request)show('Stop sharing','Video only. Exit VR to stop sharing, then open ? for the mirror report.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
@@ -1164,23 +1097,31 @@ function step(pos,dx,dz){
  }
  return pos;
 }
-const mic={z:-9.16,slope:.35,ball:.105};
-mic.center=[0,1.5+mic.ball*sin(mic.slope),mic.z-mic.ball*cos(mic.slope)];
+// The stand, phone and PA share one setting. Leave the viewer's height alone.
+const mic={
+ z:-9.16,slope:.35,ball:.105,drops:[0,.3048,.6096],level:0,
+ get drop(){return this.drops[this.level]},
+ cycleHeight(){
+  this.level=(this.level+1)%this.drops.length;
+  this.center[1]=topY-this.drop;
+ }
+};
+const topY=1.5+mic.ball*sin(mic.slope);
+mic.center=[0,topY,mic.z-mic.ball*cos(mic.slope)];
 G.BloomCam={mic,norm,cross,view,multiply,projection,startCamera,onStage,step,look};
 })(globalThis);
 
 </script><script>
 // All stage dimensions are in metres. The optical axis of the house camera is -Z.
-window.buildRig = function buildRig(api) {
+(() => {
   'use strict';
-  const {box,tube,light}=api;
   const pi=Math.PI, sin=Math.sin, cos=Math.cos;
   const graphite=0x22232a, enamel=0x15161b, rubber=0x0b0b0e, steel=0x3a3d46,
         alloy=0x656873, bright=0xb5b7ba, powder=0x1b1c21;
   const sides=[-1,1];
   const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
   const lerp=(p,q,t)=>p.map((n,i)=>n+(q[i]-n)*t);
-  function wire(a,b,c,d,r=.012,color=rubber,n=9,facets=5){
+  const wireFor=tube=>(a,b,c,d,r=.012,color=rubber,n=9,facets=5)=>{
     let p=a;
     for(let i=1;i<=n;i++){
       const t=i/n,ab=lerp(a,b,t),bc=lerp(b,c,t),cd=lerp(c,d,t);
@@ -1188,7 +1129,10 @@ window.buildRig = function buildRig(api) {
       tube(p,q,r,color,facets);
       p=q;
     }
-  }
+  };
+
+window.buildRig = function buildRig({box,tube,light}) {
+  const wire=wireFor(tube);
   // Standard four-chord truss, with bracing facing opposite ways on paired webs.
   // s runs along the truss, a,b across the two axes of the box section.
   function truss(P,span,bays,half) {
@@ -1340,8 +1284,12 @@ window.buildRig = function buildRig(api) {
       light([x,.072,-15.512],[x,.076,-15.512],.006,i?0x244638:0x66d796);
     }
   }
-  // The live microphone. The artist stands on its -Z side.
-  const z0=BloomCam.mic.z;
+};
+
+// Each stand position shares the same base and cable route across the deck.
+window.buildMicStand = function buildMicStand({tube,indicator},drop=BloomCam.mic.drop) {
+  const wire=wireFor(tube);
+  const {z:z0,slope,ball}=BloomCam.mic;
   const column=(ya,yb,r,c,n=18)=>tube([0,ya,z0],[0,yb,z0],r,c,n);
   column(.002,.018,.148,rubber,36);
   column(.018,.028,.146,powder,36);
@@ -1349,19 +1297,22 @@ window.buildRig = function buildRig(api) {
   column(.033,.041,.049,enamel,24);
   column(.041,.087,.026,graphite);
   column(.087,.095,.023,alloy);
-  column(.095,.827,.0145,graphite);
-  column(.805,.896,.021,steel);
-  column(.815,.889,.022,rubber);
-  column(.893,.898,.019,alloy);
-  column(.898,1.414,.0107,graphite);
-  column(1.389,1.402,.014,alloy);
-  column(1.402,1.439,.016,enamel);
-  tube([-.02,1.439,z0],[.02,1.439,z0],.016,powder,16);
-  tube([-.022,1.439,z0],[.022,1.439,z0],.009,alloy,10);
-  tube([-.023,1.439,z0],[.023,1.439,z0],.004,enamel,6);
-  tube([0,1.439,z0],[0,1.486,z0],.013,graphite,12);
-  const slope=BloomCam.mic.slope,c=cos(slope),s=sin(slope);
-  const axis=(d,r=0,ang=0)=>[r*cos(ang),1.5+d*s+r*sin(ang)*c,z0-d*c+r*sin(ang)*s];
+  // Retract both sections, keeping the sleeve below the upper cable clip.
+  const slide=.8*drop;
+  column(.095,.827-slide,.0145,graphite);
+  column(.805-slide,.896-slide,.021,steel);
+  column(.815-slide,.889-slide,.022,rubber);
+  column(.893-slide,.898-slide,.019,alloy);
+  column(.898-slide,1.414-drop,.0107,graphite);
+  column(1.389-drop,1.402-drop,.014,alloy);
+  const hinge=1.439-drop;
+  column(1.402-drop,hinge,.016,enamel);
+  tube([-.02,hinge,z0],[.02,hinge,z0],.016,powder,16);
+  tube([-.022,hinge,z0],[.022,hinge,z0],.009,alloy,10);
+  tube([-.023,hinge,z0],[.023,hinge,z0],.004,enamel,6);
+  tube([0,hinge,z0],[0,1.486-drop,z0],.013,graphite,12);
+  const c=cos(slope),s=sin(slope);
+  const axis=(d,r=0,ang=0)=>[r*cos(ang),1.5-drop+d*s+r*sin(ang)*c,z0-d*c+r*sin(ang)*s];
   const sleeve=(a,b,r,col,n=20)=>tube(axis(a),axis(b),r,col,n);
   sleeve(-.135,-.089,.0095,rubber);
   sleeve(-.117,-.081,.011,alloy);
@@ -1371,12 +1322,11 @@ window.buildRig = function buildRig(api) {
   sleeve(-.023,.024,.0213,enamel);
   sleeve(.041,.043,.0176,alloy);
   sleeve(.066,.072,.019,steel);
-  api.indicator?.([0,1.391,z0],[0,1.399,z0],.0149);
+  indicator?.([0,1.391-drop,z0],[0,1.399-drop,z0],.0149);
   sleeve(.072,.077,.021,bright);
   sleeve(.077,.084,.0215,rubber);
   // Basket, metal equator and fine, crossed grille filaments.
   const rr=u=>Math.sqrt(Math.max(.000001,.026*.026-u*u));
-  const ball=BloomCam.mic.ball;
   for(let i=0;i<23;i++){
     const a=-.022+i*.00206;
     sleeve(ball+a,ball+a+.0021,rr(a+.001),i%2===0?0x64666c:0x868991,28);
@@ -1393,18 +1343,21 @@ window.buildRig = function buildRig(api) {
   sleeve(.099,.105,.0274,0xc9cace,30);
   sleeve(.104,.105,.0275,steel,30);
   // The cable hangs in a loose loop before being clipped against the pole.
-  wire(axis(-.135),axis(-.26),[.026,1.13,z0+.14],[.016,1.044,z0+.012],.0043,rubber,15,7);
-  for(const h of [.204,1.036]){
+  const clip=[.016,1.044-drop,z0+.012];
+  wire(axis(-.135),axis(-.26),[.026,1.13-drop,z0+.14],clip,.0043,rubber,15,7);
+  for(const h of [.204,1.036-drop]){
     column(h,h+.014,.022,steel,12);
     column(h+.002,h+.012,.0225,rubber,12);
   }
-  wire([.016,1.044,z0+.012],[.024,.788,z0+.022],[.021,.55,z0+.013],[.019,.207,z0+.016],.0043,rubber,9);
+  // The slack bows away from the sleeve as the clips move closer.
+  wire(clip,[.024,.788-.7*drop,z0+.033+.026*drop],[.021,.55-.4*drop,z0+.013],[.019,.207,z0+.016],.0043,rubber,9);
   wire([.019,.207,z0+.016],[.043,.043,z0+.016],[.181,.014,z0+.04],[.293,.008,z0+.044],.005,rubber,14);
   wire([.293,.008,z0+.044],[1.55,.008,-9],[1.31,.008,-9.47],[1.56,.008,-9.72],.005,rubber,24);
   wire([1.56,.008,-9.72],[2.08,.008,-10.09],[1.1,.008,-10.48],[1.48,.008,-9.86],.005,rubber,23);
   wire([1.48,.008,-9.86],[1.92,.008,-9.42],[4.26,.008,-10.28],[5.43,.008,-11.39],.005,rubber,32);
   wire([5.43,.008,-11.39],[8.42,.008,-14],[10.93,.008,-13.49],[12.46,.008,-14.06],.005,rubber,25);
 };
+})();
 
 </script><script>
 // BLOOM · geometry is in metres. One reference space for light cues, walks and stereo.
@@ -1708,7 +1661,12 @@ function star(p,size,color,strength=1,twinkle=0){
 function indicator(a,b,r){
  tube(a,b,r,0xffffff,24,9);
 }
-buildRig({tube,box,light,indicator});
+// Prepare all three positions at load time to keep mesh generation out of XR frames.
+const stands=BloomCam.mic.drops.map(drop=>{
+ buildMicStand({tube,indicator},drop);
+ return flush();
+});
+buildRig({tube,box,light});
 const micLight=new Float32Array([.095,.09,.11]);
 function setMic(on,level=0){
  const n=.96+level*.85;
@@ -2040,7 +1998,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  if(clear){gl.clearColor(.018,.012,.034,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
  let u=use(surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
  gl.uniform1i(u.screen,0);gl.uniform1i(u.foliage,1);gl.uniform1i(u.pit,2);gl.uniform1i(u.meadow,3);
- draw(hard);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
+ draw(hard);draw(stands[BloomCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  use(beamShader);draw(paths);
  u=use(glow);gl.uniform1f(u.mode,viewportH*.5*hypot(vp[1],vp[5],vp[9]));
@@ -2182,9 +2140,10 @@ window.createCueScreen=function(gl){
  layout(location=2) in vec2 texCoord;
  layout(location=3) in vec3 tint;
  uniform mat4 vp;
+ uniform float standDrop;
  out vec3 N,P,T;
  out vec2 uv;
- void main(){P=position;N=normal;T=tint;uv=texCoord;gl_Position=vp*vec4(position,1.);}`);
+ void main(){P=position;P.y-=standDrop;N=normal;T=tint;uv=texCoord;gl_Position=vp*vec4(P,1.);}`);
  shader(gl.FRAGMENT_SHADER,`
  in vec3 N,P,T;
  in vec2 uv;
@@ -2212,6 +2171,7 @@ window.createCueScreen=function(gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
+ const dropLoc=gl.getUniformLocation(program,'standDrop');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
@@ -2297,6 +2257,7 @@ window.createCueScreen=function(gl){
    if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.uniform1f(dropLoc,fit?.mount==='mic'?BloomCam.mic.drop:0);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
@@ -3199,7 +3160,7 @@ let cueHeld=false;
 function choose(n){
  resetCrowd();stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
- if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39,C.mic.z],cam.fov);
+ if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
  if(!monitor?.active&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
@@ -3382,6 +3343,7 @@ window.addEventListener('keydown',e=>{
  }
  keys.add(k);
  if(k==='Space')pause();
+ if(k==='KeyG'){C.mic.cycleHeight();dirty=true}
  if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
@@ -3431,8 +3393,9 @@ function visibilityXR(s){
 }
 // WebXR squeeze events and xr-standard button 1 can describe the same grip.
 // Latch each input until release. A held grip at entry or refocus is ignored.
-function rightGrip(s,source,event){
- if(session!==s||s.visibilityState!=='visible'||source.handedness!=='right'||source.hand)return;
+function grip(s,source,event){
+ if(session!==s||s.visibilityState!=='visible'||source.hand)return;
+ if(source.handedness!=='left'&&source.handedness!=='right')return;
  const pad=source.gamepad;
  const button=pad?.mapping==='xr-standard'&&pad.buttons?.[1];
  const grips=xrAudio.grips,prior=grips.get(source);
@@ -3454,7 +3417,8 @@ function rightGrip(s,source,event){
   grips.set(source,'down');
   if(prior!=='ready')return;
  }
- if(voice||waiting?.forVR){muteMic();xrAudio.toggles++}
+ if(source.handedness==='left')C.mic.cycleHeight();
+ else if(voice||waiting?.forVR){muteMic();xrAudio.toggles++}
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -3516,7 +3480,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;lastNodBpm=jumpCount=0;
-  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
+  xrAudio={state:null,inGap:false,toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -3532,12 +3496,8 @@ vr.onclick=async()=>{
   space.addEventListener('reset',()=>{
    if(session===s)resetTracking();
   });
-  s.addEventListener('squeezestart',e=>{
-   if(session!==s||s.visibilityState!=='visible')return;
-   if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
-   else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
-  });
-  s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
+  s.addEventListener('squeezestart',e=>grip(s,e.inputSource,'start'));
+  s.addEventListener('squeezeend',e=>grip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -3602,7 +3562,7 @@ function paintXR(now,frame){
  previous=visible?[px,pz]:null;
  let turn=0,pager=0,dx=0,dy=0,pads=0;
  if(visible)for(const c of s.inputSources){
-  if(c.handedness==='right')rightGrip(s,c);
+  grip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
   if(c.handedness==='right'){
