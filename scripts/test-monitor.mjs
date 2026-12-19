@@ -1,0 +1,97 @@
+// No display chooser, network requests or actual media are used.
+import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import { Script, createContext } from 'node:vm'
+
+const scripts = ['lab.js', 'monitor.js'].map(filename =>
+  new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
+const storage = new Map()
+function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
+  const ui = {}
+  const el = () => Object.assign(new EventTarget(), {
+    classList: {add() {}, remove() {}}, append() {}, setAttribute() {}, querySelector: el,
+    getContext: () => ({fillRect() {}, stroke() {}, lineTo() {}, moveTo() {}, fillText() {}, beginPath() {}}),
+    async play() {}, pause() {}
+  })
+  const page = Object.assign(new EventTarget(), {
+    location: new URL(site + '?test=' + test), URLSearchParams,
+    document: {getElementById: id => ui[id] ||= el(), createElement: el, querySelectorAll: () => []},
+    localStorage: {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)},
+    navigator: {mediaDevices}
+  })
+  page.window = page
+  const ctx = createContext(page)
+  for (const script of scripts) script.runInContext(ctx)
+  return {page, ui, monitor: page.BloomTests?.monitor}
+}
+for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']) {
+  assert.equal(load('share', {}, site).page.BloomTests, undefined)
+}
+for (const name of ['focus', 'singer', 'original', 'unknown']) {
+  assert.equal(load(name).monitor, undefined)
+}
+const frame = load('frame')
+const m = frame.monitor
+assert(m.editing && m.source)
+const old = {...m.fit}
+const stick = handedness => ({handedness, gamepad: {axes: [0, 0, 1, -1], buttons: [{pressed: false}]}})
+const left = stick('left'), right = stick('right')
+m.adjust([left, right], .04)
+assert(m.fit.x < old.x && m.fit.y > old.y && m.fit.width > old.width && m.fit.height > old.height)
+left.gamepad.buttons[0].pressed = true
+m.adjust([left, right], .04)
+assert(m.fit.yaw > old.yaw && m.fit.tilt > old.tilt && m.fit.z > old.z)
+m.toggle()
+assert(!m.editing && !m.source)
+const restored = load('frame').monitor
+assert.deepEqual({...restored.fit}, {...m.fit})
+assert(!restored.editing)
+m.toggle()
+frame.ui.fitReset.onclick()
+assert.deepEqual({...m.fit}, old)
+
+assert(load('share', {}).ui.shareButton.hidden)
+let pending, count = 0
+const {page, ui, monitor} = load('share', {
+  getDisplayMedia(options) {
+    count++
+    assert.equal(options.audio, false)
+    return new Promise((resolve, reject) => { pending = {resolve, reject} })
+  }
+})
+const choose = ui.shareButton.onclick
+function fakeStream(displaySurface = 'browser') {
+  const track = Object.assign(new EventTarget(), {
+    getSettings: () => ({displaySurface}), stop() { this.stopped = true }
+  })
+  pending.resolve({getTracks: () => [track], getVideoTracks: () => [track]})
+  return track
+}
+assert.equal(count, 0)
+let attempt = choose()
+pending.reject(Object.assign(new Error(), {name: 'NotAllowedError'}))
+await attempt
+assert(!monitor.live)
+attempt = choose()
+const display = fakeStream('monitor')
+await attempt
+assert(display.stopped && !monitor.source)
+attempt = choose()
+await choose() // Cancel before a picker result.
+const late = fakeStream()
+await attempt
+assert(late.stopped && !monitor.live)
+for (const event of ['ended', 'button', 'failed', 'pagehide', 'exit']) {
+  attempt = choose()
+  const track = fakeStream()
+  await attempt
+  const video = monitor.source
+  assert(monitor.live && video.muted && video.playsInline && video.srcObject)
+  if (event === 'ended') track.dispatchEvent(new Event('ended'))
+  if (event === 'pagehide') page.dispatchEvent(new Event('pagehide'))
+  if (event === 'button') await choose()
+  if (event === 'failed') monitor.failed()
+  if (event === 'exit') monitor.stop()
+  assert(track.stopped && !video.srcObject && !monitor.source && !monitor.live)
+}
+console.log('Passed soundcheck isolation, frame fitting and video-only sharing tests')

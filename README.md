@@ -13,6 +13,22 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 
 **Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and advance your cues manually. The player requires an internet connection and may offer only a preview.
 
+## Soundcheck on bloom-dev
+
+Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. The menu is available on bloom-dev and localhost. The standalone file still opens the regular stage.
+
+| Test | What to try |
+| --- | --- |
+| [Original](https://jjmata.github.io/bloom-dev/?test=original) | Sing the same passage twice, bringing the Spotify window into focus between verses. After leaving VR, open **?** and note the counts. |
+| [Mic continuity](https://jjmata.github.io/bloom-dev/?test=focus) | Repeat the passage and focus change with the same audio device. The mic stays live during visible XR blur and tolerates momentary tracking gaps up to 250 ms. Right grip still mutes. Hiding or ending the XR session switches the mic off. |
+| [Singer monitor](https://jjmata.github.io/bloom-dev/?test=singer) | Sing without switching windows. You hear your own voice naturally plus a short room reflection. At zero room echo the vocal output is silent. Device latency can still affect the reflection. |
+| [Window frame](https://jjmata.github.io/bloom-dev/?test=frame) | Position a separate Quest window over a 3D frame. The two windows remain independent. Bloom cannot move or read Spotify. |
+| [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Before VR, choose an individual tab or window in a supported browser. Try ordinary text first. Bloom displays the video locally and requests no shared audio. Protected content may be blank. Stop via the browser, the stop button, or by exiting VR. |
+
+**Fitting the frame.** Start at the mic facing forward. In adjustment mode, use the left stick to position the frame and the right stick to resize it. Hold the left trigger to change rotation and depth with the left stick and tilt with the right. Squeeze the left grip to lock the fit locally and resume walking, or squeeze again to edit. Position your Quest window by hand. The frame stays fixed in your room during virtual movement. If you recenter the headset or start elsewhere, adjust the fit again. On desktop, use **Adjust → Reset → Lock** to restore the initial fit.
+
+**Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
+
 ## Traffic measurement
 
 Only the [GitHub Pages version](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.
@@ -57,6 +73,8 @@ The root [index.html](index.html) is the playable single-file build. Its scripts
 node scripts/build.mjs
 node scripts/build.mjs --check
 node scripts/test-analytics.mjs
+node scripts/test-mic.mjs
+node scripts/test-monitor.mjs
 ```
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.
