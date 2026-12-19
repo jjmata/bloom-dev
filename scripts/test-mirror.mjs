@@ -18,7 +18,7 @@ function open({direct = true, snapshots = false} = {}) {
     paused:false, readyState:4, videoWidth:1280, videoHeight:720, plays:0,
     async play(){ this.plays++; this.paused = false }
   }
-  const monitor = {fit:{video:true}}
+  const monitor = {fit:{}}
   let time = 0, timer, deliver, release, grabs = 0, cancelled = false
   const window = {
     BloomTests: {}, performance: {now: () => time},

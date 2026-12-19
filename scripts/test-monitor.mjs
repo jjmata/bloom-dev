@@ -5,19 +5,16 @@ import { Script, createContext } from 'node:vm'
 
 const scripts = ['lab.js', 'mirror.js', 'monitor.js', 'desk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
-const storage = new Map()
 function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
   const ui = {}
   const el = () => Object.assign(new EventTarget(), {
     classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
-    getContext: () => ({fillRect() {}, stroke() {}, lineTo() {}, moveTo() {}, fillText() {}, beginPath() {}}),
     async play() {}, pause() {}
   })
   const page = Object.assign(new EventTarget(), {
     clearTimeout, setTimeout, performance,
     location: new URL(test ? site + '?test=' + test : site), URLSearchParams,
     document: {getElementById: id => ui[id] ||= el(), createElement: el, querySelectorAll: () => []},
-    localStorage: {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)},
     navigator: {mediaDevices}
   })
   page.window = page
@@ -31,27 +28,17 @@ for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']
 for (const name of ['focus', 'singer', 'original', 'unknown']) {
   assert.equal(load(name).monitor, undefined)
 }
-const frame = load('frame')
-const m = frame.monitor
-assert(m.editing && m.source)
-const old = {...m.fit}
-const stick = handedness => ({handedness, gamepad: {axes: [0, 0, 1, -1], buttons: [{pressed: false}]}})
-const left = stick('left'), right = stick('right')
-m.adjust([left, right], .04)
-assert(m.fit.x < old.x && m.fit.y > old.y && m.fit.width > old.width && m.fit.height > old.height)
-left.gamepad.buttons[0].pressed = true
-m.adjust([left, right], .04)
-assert(m.fit.yaw > old.yaw && m.fit.tilt > old.tilt && m.fit.z > old.z)
-m.toggle()
-assert(!m.editing && !m.source)
-const restored = load('frame').monitor
-assert.deepEqual({...restored.fit}, {...m.fit})
-assert(!restored.editing)
-m.toggle()
-frame.ui.fitReset.onclick()
-assert.deepEqual({...m.fit}, old)
+// Retired test bookmarks should load the regular stage without starting a mirror.
+for (const name of ['frame','timed']) {
+  const {page, monitor} = load(name, {getDisplayMedia() { assert.fail('Unexpected capture') }})
+  assert.equal(page.BloomTests.choice, 'original')
+  assert.equal(monitor.active, false)
+}
 
-assert(load('share', {}).ui.shareButton.hidden)
+const unsupported = load('share', {}).ui
+assert(unsupported.shareButton.hidden)
+assert.match(unsupported.shareStatus.textContent, /manual lyrics/)
+assert.equal(load('share').page.BloomTests.choice, 'share')
 let pending, count = 0
 const {page, ui, monitor} = load('share', {
   getDisplayMedia(options) {
@@ -121,4 +108,4 @@ assert.equal(main.ui.cueText.value, savedLyrics)
 assert.equal(main.ui.cueCount.textContent, '2 / 2')
 assert.equal(main.ui.shareLabel.textContent, 'Tab mirror')
 assert.equal(count, before + 1, 'no automatic recapture')
-console.log('Passed frame fitting, mirror cleanup and restoration of stage lyrics')
+console.log('Passed test fallback, mirror cleanup and restoration of stage lyrics')

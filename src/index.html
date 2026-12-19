@@ -48,20 +48,9 @@
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <div id="shareTools" hidden>
-  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
-  <div id="mirrorPreview"></div>
-  <p id="shareStatus" role="status"></p>
-  <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
- </div>
- <div id="frameTools" hidden>
-  <div class="fitRow"><button id="adjust" aria-controls="fitControls" aria-expanded="false">Fit frame</button><button id="fitLock" hidden>Lock</button></div>
-  <div id="fitControls" hidden>
-   <div id="sliders"></div>
-   <div class="fitRow"><button id="fitReset">Reset</button><span>Left grip in VR</span></div>
-  </div>
-  <p id="fitNote" role="status"></p>
- </div>
+ <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+ <div id="mirrorPreview"></div>
+ <p id="shareStatus" role="status"></p>
 </aside>
 <div class="bottom hud">
  <div class="lighting" role="group" aria-label="Lighting presets">
@@ -89,7 +78,6 @@
  <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
-  <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>

@@ -256,19 +256,12 @@ dd{margin:0;text-align:right;color:var(--pink)}
 @media(max-width:650px){#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px;padding:0 14px}.top:has(#labBtn:not([hidden])) h1{display:flex}#testMenu{padding:20px}}
 @media(max-width:570px){.top:has(#labBtn:not([hidden])) h1{display:none}}
 
-/* The monitor is adjusted in the live stage view. */
+/* Tab mirror controls stay accessible while sharing. */
 #monitorTools{position:absolute;top:calc(max(env(safe-area-inset-top),clamp(18px,3.6vh,48px)) + 64px);left:var(--edge);width:min(272px,calc(100vw - var(--edge)*2));max-height:calc(100% - 198px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:#18121ee8;backdrop-filter:blur(18px);border:1px solid #fff3;border-radius:20px;padding:14px;color:#fdf8fd;box-shadow:0 8px 22px #08030c38}
 .clean #monitorTools:not(.sharing){display:none}
 #monitorTools p{font-size:13px;line-height:1.48;color:#dbcedb;margin:10px 2px 0}
-#monitorTools .fitRow{display:flex;gap:8px;align-items:center;font-size:13px;color:#efdee9}
 #monitorTools button{font-size:14px;font-weight:580;border:1px solid #fffeff32;border-radius:24px;padding:8px 15px;background:#fff1;color:#fff}
 #monitorTools button:hover{background:#fff3}
-#monitorTools #adjust{flex:1}
-#monitorTools #fitLock{background:var(--pink);color:#301526;min-width:38%}
-#sliders{margin:12px 0}
-#sliders label{display:grid;grid-template-columns:46px 1fr 49px;align-items:center;gap:6px;font-size:13px;min-height:34px}
-#sliders output{text-align:right;font-variant-numeric:tabular-nums;color:var(--pink)}
-#sliders input{width:100%;margin:0;accent-color:#ffb1d3;cursor:pointer;touch-action:none}
 @media(max-width:650px){#monitorTools{top:129px;max-height:calc(100% - 218px);padding:10px 12px}}
 @media(max-height:420px){#monitorTools{top:72px;left:auto;right:var(--edge);max-height:calc(100% - 142px)}}
 #shareButton{width:100%}
@@ -279,7 +272,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #deskMirror{width:100%;margin-top:14px;padding:9px 14px;background:#ffbad218;color:var(--pink);border:1px solid #ffbdd836;border-radius:22px;font-size:15px}
 #deskMirror:hover{background:#ffbad22c}
 #monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
-#frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
 #monitorHelp{color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
@@ -325,20 +317,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <div id="shareTools" hidden>
-  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
-  <div id="mirrorPreview"></div>
-  <p id="shareStatus" role="status"></p>
-  <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
- </div>
- <div id="frameTools" hidden>
-  <div class="fitRow"><button id="adjust" aria-controls="fitControls" aria-expanded="false">Fit frame</button><button id="fitLock" hidden>Lock</button></div>
-  <div id="fitControls" hidden>
-   <div id="sliders"></div>
-   <div class="fitRow"><button id="fitReset">Reset</button><span>Left grip in VR</span></div>
-  </div>
-  <p id="fitNote" role="status"></p>
- </div>
+ <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+ <div id="mirrorPreview"></div>
+ <p id="shareStatus" role="status"></p>
 </aside>
 <div class="bottom hud">
  <div class="lighting" role="group" aria-label="Lighting presets">
@@ -366,7 +347,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
-  <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -599,9 +579,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['singer','frame','share'].includes(selected) ? selected : 'original';
+  const choice = ['singer','share'].includes(selected) ? selected : 'original';
   const tests = window.BloomTests = {
-    choice, share: choice === 'share', frame: choice === 'frame', singer: choice === 'singer',
+    choice, share: choice === 'share', singer: choice === 'singer',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -878,11 +858,10 @@ window.createMirrorFeed = function(config) {
 };
 
 </script><script>
-// The frame stays in the XR room. Only its dimensions and pose are saved.
+// The stage monitor can mirror a single user-selected browser tab or window.
 (() => {
   'use strict';
-  const tests=window.BloomTests;
-  const dedicated=!!(tests?.frame||tests?.share);
+  const dedicated=!!window.BloomTests?.share;
   if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
   const $=id=>document.getElementById(id);
   const tools=$('monitorTools');
@@ -897,134 +876,25 @@ window.createMirrorFeed = function(config) {
     for(const row of document.querySelectorAll('.lyricKey'))row.hidden=monitor.active;
   }
   updateKeys();
-  if(!tests?.frame){setupMirror();return}
-  $('monitorHelp').textContent='Left grip switches between adjusting the frame and walking. When adjusting, move it with the left stick and resize with the right. Hold the left trigger for turn and depth on the left stick and tilt on the right.';
-  const key='bloom-dev.window-frame.v1';
-  const axes=[
-    ['right','Across',-2.5,2.5],['up','Level',.32,2.2],['depth','Depth',.65,3],
-    ['width','Width',.48,2.6],['height','Height',.28,1.6],
-    ['yaw','Turn',-70,70],['tilt','Tilt',-25,65]
-  ];
-  const defaults={right:.045-fit.x,up:fit.y,depth:fit.z+9.665,width:fit.width,height:fit.height,yaw:fit.yaw,tilt:fit.tilt};
-  const pose={...defaults},controls={};
-  const note=$('fitNote');
-  let saved=false,guide;
-  try{
-    const data=JSON.parse(localStorage.getItem(key));
-    if(data&&axes.every(([name])=>Number.isFinite(data[name]))){
-      for(const [name] of axes)pose[name]=data[name];
-      saved=true;
-    }
-  }catch{}
-  function drawGuide(){
-    const sheet=document.createElement('canvas');
-    sheet.width=1280;sheet.height=720;
-    const c=sheet.getContext('2d');
-    c.fillStyle='#110e19';c.fillRect(0,0,1280,720);
-    c.strokeStyle='#ffadce';c.lineWidth=8;
-    for(const x of [24,1256])for(const y of [24,696]){
-      c.beginPath();c.moveTo(x+(x===24?80:-80),y);c.lineTo(x,y);c.lineTo(x,y+(y===24?80:-80));c.stroke();
-    }
-    c.textAlign='center';c.fillStyle='#ffd5e6';c.font='italic 82px Georgia, serif';
-    c.fillText('Fit your window',640,143);
-    c.font='500 48px sans-serif';c.fillStyle='#fff7fc';
-    c.fillText('Left stick moves  ·  Right stick resizes',640,271);
-    c.fillText('Hold left trigger for angles and depth',640,354);
-    c.font='44px sans-serif';c.fillStyle='#c7bbcf';
-    c.fillText('Left stick turns and moves in or out',640,436);
-    c.fillText('Right stick tilts up or down',640,499);
-    c.font='bold 52px sans-serif';c.fillStyle='#ffc7dd';
-    c.fillText('Left grip to lock',640,634);
-    return sheet;
-  }
-  function apply(){
-    for(const [name,,lo,hi] of axes)pose[name]=Math.min(hi,Math.max(lo,pose[name]));
-    pose.up=Math.max(pose.up,.09+(pose.height/2+.03)*Math.cos(pose.tilt*Math.PI/180));
-    Object.assign(fit,{x:.045-pose.right,y:pose.up,z:pose.depth-9.665,
-      width:pose.width,height:pose.height,yaw:pose.yaw,tilt:pose.tilt});
-    monitor.invalidate?.();
-  }
-  function sync(){
-    for(const [name] of axes){
-      const [input,out]=controls[name];
-      input.value=pose[name];
-      out.textContent=input.step==='1'?Math.round(pose[name])+'°':pose[name].toFixed(2)+' m';
-    }
-  }
-  function expand(open){
-    $('fitControls').hidden=!open;
-    $('adjust').setAttribute('aria-expanded',String(open));
-    $('adjust').textContent=open?'Hide sliders':(monitor.editing?'Adjust':'Fit frame');
-  }
-  function edit(on){
-    monitor.editing=fit.guide=on;
-    monitor.source=on?(guide||=drawGuide()):null;
-    $('fitLock').hidden=!on;
-    note.textContent=on?'Left grip locks the frame in VR. Position your Quest window over it.':'Frame locked. Left grip to adjust in VR.';
-    sync();expand(false);monitor.invalidate?.();
-  }
-  monitor.toggle=()=>{
-    if(!monitor.editing){edit(true);return}
-    edit(false);
-    try{localStorage.setItem(key,JSON.stringify(pose))}
-    catch{note.textContent='Frame locked for this session. Storage unavailable.'}
-  };
-  function axis(v){return Math.abs(v)>.16?Math.sign(v)*(Math.abs(v)-.16)/.84:0}
-  monitor.adjust=(sources,dt)=>{
-    let lx=0,ly=0,rx=0,ry=0,angles=false;
-    for(const c of sources){
-      const pad=c.gamepad,a=pad?.axes;
-      if(c.handedness==='left')angles=!!pad?.buttons?.[0]?.pressed;
-      if(!a||a.length<2)continue;
-      const j=a.length>=4?2:0;
-      if(c.handedness==='left'){lx=axis(a[j]);ly=-axis(a[j+1])}
-      if(c.handedness==='right'){rx=axis(a[j]);ry=-axis(a[j+1])}
-    }
-    if(!dt||!(lx||ly||rx||ry))return;
-    if(angles){
-      pose.yaw+=lx*dt*50;pose.depth+=ly*dt*.95;pose.tilt+=ry*dt*45;
-    }else{
-      pose.right+=lx*dt*.85;pose.up+=ly*dt*.7;
-      pose.width+=rx*dt*.85;pose.height+=ry*dt*.7;
-    }
-    apply();
-  };
-  monitor.sync=sync;
-  for(const [name,title,min,max] of axes){
-    const row=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
-    row.textContent=title;input.type='range';input.min=min;input.max=max;
-    input.step=['yaw','tilt'].includes(name)?'1':'.01';
-    input.id='fit-'+name;out.setAttribute('for',input.id);
-    input.oninput=()=>{pose[name]=input.valueAsNumber;apply();sync()};
-    controls[name]=[input,out];
-    row.append(input,out);$('sliders').append(row);
-  }
-  $('adjust').onclick=()=>{if(!monitor.editing)edit(true);expand($('fitControls').hidden)};
-  $('fitReset').onclick=()=>{Object.assign(pose,defaults);apply();sync()};
-  $('fitLock').onclick=monitor.toggle;
-  $('frameTools').hidden=false;apply();edit(!saved);
+  setupMirror();
 
   // Only a user gesture can request a surface. Track lifetime is independent of the mic.
   function setupMirror(){
-    const button=$('shareButton'),status=$('shareStatus'),fallback=$('frameFallback');
+    const button=$('shareButton'),status=$('shareStatus');
     const devices=navigator.mediaDevices,deskButton=$('deskMirror');
-    $('shareTools').hidden=false;
-    fallback.hidden=!dedicated;
     $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Squeeze the left grip to try the alternate picture if the screen goes black. Exit VR to stop sharing.';
     if(typeof devices?.getDisplayMedia!=='function'){
       button.hidden=true;
       $('monitorHelp').hidden=true;
-      status.textContent='This browser cannot share a tab or window with Bloom. You can still position a separate Quest window over a frame.';
+      status.textContent='This browser cannot share a tab or window with Bloom. Choose Original in Tests to use manual lyrics.';
       return;
     }
-    fit.video=true;
     let stream=null,video=null,feed=null,request=0,pending=false;
     const hint='Choose the Spotify tab if available. Video stays on this device. Protected content may appear blank.';
     deskButton.hidden=false;
     function show(label,message='',sharing=false){
       $('shareLabel').textContent=deskButton.textContent=label;
       status.textContent=message;status.hidden=!message;
-      fallback.hidden=!dedicated||sharing;
       tools.classList.toggle('sharing',sharing);
       tools.classList.toggle('compact',!dedicated&&!message);
     }
@@ -1089,7 +959,7 @@ window.createMirrorFeed = function(config) {
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
-          'This browser could not start a mirror. Try a different tab or use Window frame.');
+          'This browser could not start a mirror. Try a different tab or window.');
       }
     };
   }
@@ -2018,7 +1888,7 @@ window.createCueScreen=function(gl){
  const {cross,norm}=BloomCam;
  const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
  const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
- // Only adjustments rebuild the mesh. Both eyes share one GPU buffer.
+ // Manual lyrics and Tab mirror have different monitor sizes. Both eyes share the mesh.
  let data=null,cursor=0;
  function quad(a,b,c,d,col){
   const normal=norm(cross(sub(b,a),sub(d,a)));
@@ -2173,11 +2043,10 @@ window.createCueScreen=function(gl){
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
  function upload(source,fit,onUpload){
-   if(fit&&!fit.video&&!fit.guide)source=null;
    if(source&&source===rejected)return false;
    rejected=null;
    let nextKind='',w=0,h=0,nextStamp=-1;
-   if(fit?.video&&source){
+   if(fit&&source){
      // VideoFrame and ImageBitmap are immutable. The caller owns their lifetimes.
      const element='videoWidth' in source,raw='displayWidth' in source;
      w=element?source.videoWidth:raw?source.displayWidth:source.width;
@@ -2221,10 +2090,8 @@ window.createCueScreen=function(gl){
  }
  function render(vp,eye,source,fit=null,onUpload){
    if(!fit&&!source)return;
-   const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
-       fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
-   if(moved){
-     geometry(fit);pose=fit?{...fit}:null;
+   if(pose!==fit){
+     geometry(fit);pose=fit;
      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
    }
    const ok=upload(source,fit,onUpload);
@@ -3126,7 +2993,7 @@ let busy=false,snap=false,heading=0,previous=null,lift=0,useFloor=true;
 let anchor=true,xrCount=0,xrFirst=0,xrLast=0,seenEyes=0,seenPads=0,issue='';
 let xrMicSeen=false;
 // Local diagnostics count state transitions, never samples or sound levels.
-let xrAudio=null,frameAnchor=null;
+let xrAudio=null;
 function gateMic(suspend){
  if(!voice||blocked===suspend)return;
  if(suspend&&!muted)xrAudio.pauses++;
@@ -3210,7 +3077,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- monitor?.stop?.();monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
+ monitor?.stop?.();session=null;space=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
@@ -3247,19 +3114,16 @@ vr.onclick=async()=>{
   if(session!==s)return;
   space=room;lift=0;
   space.addEventListener('reset',()=>{
-   if(session===s){frameAnchor=null;resetTracking()}
+   if(session===s)resetTracking();
   });
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
    else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
-   else if(monitor?.toggle&&e.inputSource.handedness==='left'){
-    monitor.toggle();vx=vz=0;snap=cueHeld=false;
-   }
   });
   s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
-   if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
+   if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
    else cue((look+1)%scene.moods.length);
   });
@@ -3309,12 +3173,10 @@ function paintXR(now,frame){
  }
  previous=visible?[px,pz]:null;
  let turn=0,pager=0,dx=0,dy=0,pads=0;
- if(visible&&monitor?.editing)monitor.adjust(s.inputSources,dt);
  if(visible)for(const c of s.inputSources){
   if(c.handedness==='right')rightGrip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
-  if(monitor?.editing)continue;
   if(c.handedness==='right'){
    if(desk.enabled&&Math.abs(a[j+1])>Math.abs(a[j]))pager=a[j+1];else turn=a[j];
   }
@@ -3333,8 +3195,6 @@ function paintXR(now,frame){
  const cs=cos(heading),sn=sin(heading);
  const origin=[cam.eye[0]-px*cs+pz*sn,lift,cam.eye[2]-px*sn-pz*cs];
  const base=C.view(origin,heading,0);
- // A manually pinned Quest window lives in room space, independent of stick locomotion.
- if(window.BloomTests?.frame&&!frameAnchor)frameAnchor={origin,base,cs,sn};
  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
  gl.enable(gl.SCISSOR_TEST);
  let drewView=false;
@@ -3347,11 +3207,7 @@ function paintXR(now,frame){
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
-   if(frameAnchor){
-    const a=frameAnchor;
-    const fixedVP=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,a.base));
-    desk.paint(gl,fixedVP,[a.origin[0]+p.x*a.cs-p.z*a.sn,a.origin[1]+p.y,a.origin[2]+p.x*a.sn+p.z*a.cs]);
-   }else desk.paint(gl,vp,eye);
+   desk.paint(gl,vp,eye);
    drewView=true;
   }
  }finally{gl.disable(gl.SCISSOR_TEST)}

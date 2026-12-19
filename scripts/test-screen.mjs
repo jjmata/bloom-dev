@@ -32,7 +32,7 @@ const gl = new Proxy({
 }, {get: (obj, key) => obj[key] ?? (() => {})})
 
 const screen = page.createCueScreen(gl)
-const fit = {x: -1, y: 1, z: -8, width: 2, height: 1, tilt: 15, yaw: 30, video: true}
+const fit = {x: -1, y: 1, z: -8, width: 2, height: 1, tilt: 15, yaw: 30}
 const frame = {displayWidth: 1280, displayHeight: 720, timestamp: 77}
 const bitmap = {width: 1280, height: 720}
 const video = {videoWidth: 1280, videoHeight: 720, currentTime: 1, readyState: 4}
@@ -44,7 +44,7 @@ function pair(source, expectedCopy, panel = fit, ok = true) {
     assert.equal(unit, 3, 'stage texture unit restored')
   }
   if (ok) assert.deepEqual(copies.slice(start), expectedCopy ? [expectedCopy] : [])
-  const uploaded = ok && panel?.video && expectedCopy && expectedCopy !== 'clear'
+  const uploaded = ok && panel && expectedCopy && expectedCopy !== 'clear'
   assert.equal(uploads.length, count + (uploaded ? 1 : 0))
   if (uploaded) assert.equal(uploads.at(-1), source)
 }
@@ -88,7 +88,8 @@ pair(video, 'allocate')
 const card = {width: 1280, height: 640}
 pair(card, 'allocate', null)
 pair(card, null, null)
-pair(card, 'clear', {...fit, video: false, guide: false})
-pair(card, 'allocate', {...fit, video: false, guide: true})
-assert.equal(mipmaps, 2, 'only static cue cards and calibration guides get mipmaps')
+pair(null, 'clear')
+pair(video, 'allocate')
+pair(card, 'allocate', null)
+assert.equal(mipmaps, 2, 'only static cue cards get mipmaps')
 console.log('Passed stereo mirror uploads, frame retention, fallback and texture cleanup')

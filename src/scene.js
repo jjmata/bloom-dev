@@ -625,7 +625,7 @@ window.createCueScreen=function(gl){
  const {cross,norm}=BloomCam;
  const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
  const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
- // Only adjustments rebuild the mesh. Both eyes share one GPU buffer.
+ // Manual lyrics and Tab mirror have different monitor sizes. Both eyes share the mesh.
  let data=null,cursor=0;
  function quad(a,b,c,d,col){
   const normal=norm(cross(sub(b,a),sub(d,a)));
@@ -780,11 +780,10 @@ window.createCueScreen=function(gl){
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
  function upload(source,fit,onUpload){
-   if(fit&&!fit.video&&!fit.guide)source=null;
    if(source&&source===rejected)return false;
    rejected=null;
    let nextKind='',w=0,h=0,nextStamp=-1;
-   if(fit?.video&&source){
+   if(fit&&source){
      // VideoFrame and ImageBitmap are immutable. The caller owns their lifetimes.
      const element='videoWidth' in source,raw='displayWidth' in source;
      w=element?source.videoWidth:raw?source.displayWidth:source.width;
@@ -828,10 +827,8 @@ window.createCueScreen=function(gl){
  }
  function render(vp,eye,source,fit=null,onUpload){
    if(!fit&&!source)return;
-   const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
-       fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
-   if(moved){
-     geometry(fit);pose=fit?{...fit}:null;
+   if(pose!==fit){
+     geometry(fit);pose=fit;
      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
    }
    const ok=upload(source,fit,onUpload);

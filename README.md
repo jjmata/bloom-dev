@@ -35,10 +35,7 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 | --- | --- |
 | [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
 | [Singer monitor](https://jjmata.github.io/bloom-dev/?test=singer) | Sing without switching windows. You hear your own voice naturally plus a short room reflection. At zero room echo the vocal output is silent. Device latency can still affect the reflection. |
-| [Window frame](https://jjmata.github.io/bloom-dev/?test=frame) | Position a separate Quest window over a 3D frame. The two windows remain independent. Bloom cannot move or read Spotify. |
 | [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
-
-**Fitting the frame.** Start at the mic facing forward. In adjustment mode, use the left stick to position the frame and the right stick to resize it. Hold the left trigger to change rotation and depth with the left stick and tilt with the right. Squeeze the left grip to lock the fit locally and resume walking, or squeeze again to edit. Position your Quest window by hand. The frame stays fixed in your room during virtual movement. If you recenter the headset or start elsewhere, adjust the fit again. On desktop, use **Adjust → Reset → Lock** to restore the initial fit.
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
 
