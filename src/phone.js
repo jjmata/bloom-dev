@@ -1,90 +1,90 @@
-// Loaded by the stage, initialized only for the Mirror phone soundcheck.
-window.createPhoneReceiver = function({onStream, onStop}) {
+// Pairing lives in the desk. Opening the tab alone starts no network activity.
+(() => {
+  'use strict';
   const $ = id => document.getElementById(id);
-  const tools = $('monitorTools'), button = $('shareButton'), desk = $('deskMirror');
-  const status = $('shareStatus'), number = $('phoneNumber'), caption = $('phoneCaption');
   const monitor = window.BloomMonitor;
-  const url = new URL('phone/', location.href);
-  const address = url.host + url.pathname.replace(/\/$/, '');
-  const intro = 'Use the same Wi-Fi. Pair before entering VR. Music stays on your phone.';
-  let link = null, active = false, generation = 0;
-  tools.classList.add('phone');
-  $('phonePanel').hidden = desk.hidden = false;
-  $('phoneUrl').textContent = address;
-  $('phoneUrl').href = url.href;
-
-  // A pre-show slate makes the pairing step legible on the actual stand too.
-  const card = document.createElement('canvas');
-  card.width = 720; card.height = 1480;
-  function slate(label, value) {
-    const ctx = card.getContext('2d');
-    const g = ctx.createRadialGradient(370,520,1,370,520,910);
-    g.addColorStop(0,'#502239'); g.addColorStop(1,'#100f1b');
-    ctx.fillStyle = g; ctx.fillRect(0,0,720,1480);
-    ctx.strokeStyle = '#ffc4de'; ctx.lineWidth = 3;
-    for (let i=0;i<6;i++) {
-      ctx.beginPath(); ctx.ellipse(360,490,62,205,i*Math.PI/6,0,Math.PI*2); ctx.stroke();
+  if (!window.isSecureContext || location.protocol === 'file:' || !window.RTCPeerConnection) return;
+  const button = $('phoneAction'), status = $('phoneStatus'), number = $('phoneNumber');
+  const caption = $('phoneCaption'), target = $('phoneUrl'), preview = $('phonePreview');
+  const address = new URL('phone/', location.href);
+  target.href = address.href;
+  target.textContent = address.host + address.pathname;
+  $('showPhone').hidden = false;
+  let link = null, pairing = false, generation = 0;
+  const portrait = {mount:'mic', width:.084, height:.18};
+  const owner = monitor.phone = {
+    fit: portrait, rotated: {mount:'mic', width:portrait.height, height:portrait.width}, preview,
+    get pending() { return pairing },
+    ended(reason) {
+      const error = ['Upload failed','Video unavailable','Hidden timeout'].includes(reason);
+      reset(error ? 'Video interrupted. Get a new code to reconnect.' :
+        reason === 'Stopped' ? '' : 'Phone disconnected. Get a new code to reconnect.');
     }
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffdfed'; ctx.font = 'italic 128px Georgia'; ctx.fillText('Bloom',360,857);
-    ctx.font = '500 40px sans-serif'; ctx.fillText(label,360,1040);
-    ctx.fillStyle = '#fff9fb'; ctx.font = 'bold 116px sans-serif'; ctx.fillText(value,360,1180,628);
-    monitor.fit.revision = (monitor.fit.revision || 0) + 1;
-    monitor.source = card; monitor.invalidate?.();
-  }
+  };
   function show(action, message, title='', value='') {
-    $('shareLabel').textContent = button.title = desk.textContent = action;
+    const live = monitor.owner === owner;
+    button.textContent = action;
     status.textContent = message;
-    caption.textContent = title;
     number.textContent = value;
-    caption.hidden = number.hidden = !value;
-    tools.classList.toggle('sharing',active);
-    if (!monitor.live) slate(title || 'Mirror phone', value);
+    caption.textContent = title;
+    $('phoneDigits').hidden = !value;
+    $('phoneArt').hidden = !!value || live;
+    preview.hidden = !live;
+    $('phoneSteps').hidden = live;
+    $('phoneLive').hidden = !live;
+    $('phoneView').classList.toggle('connected', live);
+    $('deskBtn').classList.toggle('phoneLive', live);
+    $('showPhone').classList.toggle('phoneLive', live);
+    button.classList.toggle('push', !live && !pairing);
+    monitor.syncTabs?.();
   }
   function reset(message='') {
-    generation++; active = false;
+    generation++;
+    pairing = false;
     link?.close(); link = null;
-    $('phonePanel').hidden = false;
-    show('Get pairing code',message || intro);
+    show('Get pairing code', message || 'The code expires in three minutes.');
   }
-  function finish(message) {
-    onStop();
-    reset(message);
-  }
+  monitor.cancelPending = () => { if (pairing) reset() };
   button.onclick = async () => {
-    if (active) return finish();
+    if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
+    if (pairing) { reset(); return }
+    if (monitor.active) return;
     const id = ++generation;
-    active = true;
+    pairing = true;
     show('Cancel','Connecting to the pairing service…');
     try {
-      // Keep the regular game offline and load the pinned library only on request.
-      await Promise.all([import('./phone/peerjs-1.5.5.min.js'),import('./phone/link.js')]);
+      await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js')]);
       if (generation !== id) return;
       link = window.BloomPhoneLink({
         onCode(pin) {
+          if (generation !== id) return;
           show('Cancel','Enter this code on your phone within three minutes.', 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
         },
         onMatch(match) {
-          show('Disconnect','Check the same number appears on your phone, then tap Share screen there.', 'Match number', match);
+          if (generation !== id) return;
+          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
         },
         onVideo(stream) {
-          onStream(stream);
-          if (generation !== id) return;
-          $('phonePanel').hidden = true;
-          show('Stop mirroring','Waiting for your phone picture…');
-          const video = $('mirrorPreview').querySelector('video');
+          if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
+          pairing = false;
+          const video = monitor.attach(stream, owner);
+          if (!video || generation !== id) return;
+          show('Stop mirroring','Waiting for the first picture…');
           const ready = () => {
-            if (generation === id) status.textContent = 'Phone connected. Open lyrics on your phone, then enter VR. Keep the phone unlocked.';
+            if (generation === id) status.textContent = 'Connected · Video only';
           };
-          if (video?.readyState >= 2) ready();
-          else video?.addEventListener('loadeddata',ready,{once:true});
+          if (video.readyState >= 2) ready();
+          else video.addEventListener('loadeddata', ready, {once:true});
         },
-        onEnd:finish
+        onEnd(message) {
+          if (generation !== id) return;
+          if (monitor.owner === owner) monitor.disconnect(message);
+          else reset(message);
+        }
       });
     } catch {
-      if (generation === id) finish('Could not load pairing. Check your internet connection and reload the stage.');
+      if (generation === id) reset('Could not start pairing. Check your connection and try again.');
     }
   };
   reset();
-  return {stop:reset};
-};
+})();

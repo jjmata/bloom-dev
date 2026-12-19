@@ -413,8 +413,11 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods||jumps?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||nods||jumps||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
+if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
+ if(!desk.shown){desk.open();$('showPhone').click()}
+});
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
 const vr=$('vr'),info=$('xrDetails'),entry=$('xrLabel'),report=$('xrReport');

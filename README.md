@@ -45,17 +45,17 @@ Crowd jumps run separately from head nods. Nearby groups tend to respond first, 
 
 ### Mirror an iPhone to the stage
 
-1. Put both devices on the same Wi-Fi. In Quest Browser, open [Mirror phone](https://jjmata.github.io/bloom-dev/?test=phone) and select **Get pairing code** before entering VR.
+1. Put both devices on the same Wi-Fi. In Quest Browser, open [the stage](https://jjmata.github.io/bloom-dev/) and select **Desk → Phone → Get pairing code** before entering VR.
 2. On iOS 27 or later, open [the phone page](https://jjmata.github.io/bloom-dev/phone/) directly in Safari. Enter the six digits within three minutes. Select **Pair with stage**.
 3. Check that both devices show the same four digits. If they differ, cancel. Turn on Focus to hide notifications. The headset can see everything on the shared screen.
-4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves on the phone clipped below the microphone. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
+4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves in the Desk preview. Select **Go to mic** to see your phone mounted on the stand. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
 5. Play the music through the phone or its speakers. Enter VR on Quest. The virtual phone rotates with yours. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
 
-The floor monitor stays off in **Mirror phone**. Use **Original** for lyrics you paste or import, or **Tab mirror** for lyrics displayed by a music service in another window.
+The [Mirror phone shortcut](https://jjmata.github.io/bloom-dev/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
 
 Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails, check that the Wi-Fi allows direct connections between devices and start with a fresh code.
 
-The phone requests screen video only. Bloom does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Bloom disconnects from PeerJS Cloud and negotiates the video over the paired channel. This experiment uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
+The phone requests screen video only. Bloom does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Bloom disconnects from PeerJS Cloud and negotiates the video over the paired channel. Bloom uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
 
 ## Traffic measurement
 
@@ -104,6 +104,7 @@ node scripts/build.mjs --check
 node scripts/test-analytics.mjs
 node scripts/test-mic.mjs
 node scripts/test-monitor.mjs
+node scripts/test-desk-phone.mjs
 node scripts/test-phone-link.mjs
 node scripts/test-phone-sender.mjs
 node scripts/test-mirror.mjs
@@ -112,7 +113,7 @@ node scripts/test-rhythm.mjs
 node scripts/test-jump.mjs
 ```
 
-Only the hosted phone experiment needs the [phone/](phone/) directory. Its [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
+Only hosted phone pairing needs the [phone/](phone/) directory. Its [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.
 

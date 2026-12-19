@@ -74,8 +74,13 @@
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
   const monitor=G.BloomMonitor;
-  if(monitor?.active)$('showCues').hidden=true;
-  let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
+  const modes={listenView:'showMusic',lyricView:'showCues',phoneView:'showPhone'};
+  let lines=demo.slice(),i=0,card=null,mode='listenView',here=false,renderer=null,frame=null;
+  function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
+  function updateBar(){
+   $('cueBar').hidden=!here||!cuesEnabled();
+   $('tip').hidden=!$('cueBar').hidden;
+  }
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
   function repaint(){
@@ -84,9 +89,8 @@
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;
-   $('tip').hidden=!$('cueBar').hidden;
-   if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
+   updateBar();
+   if(desk.open&&mode==='lyricView'&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
   }
   function getCard(){return card||(card=drawCard(el('canvas'),lines,i))}
@@ -129,32 +133,46 @@
    $('playNote').textContent='Preview only or blank player? Open separately to sign in and play in the music service.';
    $('playerEmpty').hidden=true;host.hidden=false;host.replaceChildren(player);
   }
-  function switchMode(isListen){
-   if(!isListen)eject();
-   listen=isListen;$('listenView').hidden=!listen;$('lyricView').hidden=listen;
-   $('showMusic').setAttribute('aria-pressed',String(listen));$('showCues').setAttribute('aria-pressed',String(!listen));
-   if(!listen)repaint();
+  function switchMode(next){
+   if(next!=='listenView')eject();
+   if(mode==='phoneView'&&next!==mode)monitor?.cancelPending?.();
+   mode=next;
+   for(const [id,button] of Object.entries(modes)){
+    $(id).hidden=mode!==id;
+    $(button).setAttribute('aria-pressed',String(mode===id));
+   }
+   if(mode==='lyricView')repaint();
+  }
+  function leave(){
+   eject();
+   monitor?.cancelPending?.();
+   redraw();
   }
   function close(){
-   eject();if(desk.open)desk.close();redraw();
+   leave();if(desk.open)desk.close();
   }
   function open(){
-   freeze();desk.showModal();switchMode(listen);
+   freeze();
+   if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
+   switchMode(mode);desk.showModal();
+   if(mode==='lyricView')repaint();
   }
-  if(monitor?.stop){
-   $('deskMirror').onclick=()=>{close();$('shareButton').onclick()};
-   monitor.changed=()=>{
-    $('showCues').hidden=monitor.active;
-    if(monitor.live){switchMode(true);go()}
-    repaint();
-   };
+  function displayChanged(){
+   monitor?.syncTabs?.();
+   on.disabled=!!monitor?.active;
+   $('mirrorNotice').hidden=!monitor?.active;
+   $('cueKeys').hidden=!!monitor?.active;
+   if(monitor?.live)go();
+   repaint();
   }
+  if(monitor)monitor.changed=displayChanged;
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
-  desk.addEventListener('cancel',eject);desk.addEventListener('close',eject);
+  desk.addEventListener('cancel',leave);
+  desk.addEventListener('close',()=>{if(!desk.open)leave()});
   window.addEventListener('pagehide',eject);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
-  $('showMusic').onclick=()=>switchMode(true);$('showCues').onclick=()=>switchMode(false);
+  for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{close();go()};
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
@@ -172,18 +190,15 @@
    }catch{$('cueMessage').textContent='Use a plain text file of up to 32,000 characters.'}
    input.value='';
   };
-  repaint();
+  displayChanged();
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
-   atMic(value){
-    here=value;
-    $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
-   },
+   get enabled(){return cuesEnabled()},
+   atMic(value){here=value;updateBar()},
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!monitor?.active&&!cuesEnabled()))return;
     if(!renderer)renderer=G.createCueScreen(gl);
     if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();

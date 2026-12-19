@@ -277,18 +277,37 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
 #mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
 
-/* Pairing controls are confined to the phone Soundcheck. */
-#monitorTools.phone{width:min(306px,calc(100vw - var(--edge)*2));padding:18px;background:linear-gradient(145deg,#331e30ed,#120e1bec);border-color:#ffd5e644}
-#phonePanel{display:grid;gap:6px;margin-bottom:16px}
-#phonePanel strong{font-weight:600;letter-spacing:-.02em}
-#phonePanel a{color:var(--pink);font-size:15px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;text-underline-offset:3px}
-#phoneCaption{margin-top:8px;font-size:13px;color:#ead1e1}
-#phoneNumber{font:600 36px/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.09em}
-#monitorTools.phone button{min-height:44px;font-size:15px}
-#monitorTools.phone:not(.sharing) button{background:var(--pink);color:#351423}
-#monitorTools.phone.sharing button{color:var(--pink);background:#fff1}
-#monitorTools.phone p{font-size:14px}
-#monitorTools.phone #mirrorPreview video{max-height:145px}
+/* The paired phone and the stage use the same video element. */
+#phoneSteps ol{padding:0;margin:18px 0 0;list-style:none;counter-reset:step}
+#phoneSteps li{position:relative;counter-increment:step;padding-left:34px;color:#e5dae6;font-size:14px;line-height:1.52;font-weight:450}
+#phoneSteps li+li{margin-top:15px}
+#phoneSteps li::before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:var(--pink);background:#ffc4dd12;border:1px solid #ffbfd935;font-weight:600;font-size:12px}
+#desk #phoneUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
+#phoneControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
+#phoneDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
+#phoneArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
+#phoneArt::before,#phoneArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
+#phoneArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
+#phoneArt svg{width:40px;height:40px;color:var(--pink)}
+#phoneCaption{color:var(--pink);font-size:15px}
+#phoneNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
+#phonePreview{width:100%;background:#0a080e}
+#phonePreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
+#phoneAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
+#phoneAction:not(.push):hover{background:#ffbad218}
+#desk #phoneStatus{margin:0;max-width:34ch;font-size:14px;font-weight:440}
+#desk .connected #phoneStatus{color:#b2efd5}
+.phoneLive::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#92f0cd;box-shadow:0 0 8px #98ffd770}
+#deskBtn.phoneLive::after{position:absolute;top:1px;right:2px}
+#deskBtn.phoneLive{position:relative}
+@media(max-width:650px){
+ #deskModes{gap:clamp(12px,4.2vw,24px)}
+ #deskModes button{font-size:14px;white-space:nowrap;gap:4px}
+ #phoneDisplay{min-height:130px}
+ #phoneArt{height:96px;width:52px;border-radius:12px}
+ #phoneArt svg{width:32px;height:32px}
+ #phoneSteps li+li{margin-top:10px}
+}
 </style>
 </head>
 <body>
@@ -330,12 +349,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <div id="phonePanel" hidden>
-  <strong>Open on your phone</strong>
-  <a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a>
-  <span id="phoneCaption" hidden></span>
-  <output id="phoneNumber" hidden></output>
- </div>
  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
  <div id="mirrorPreview"></div>
  <p id="shareStatus" role="status"></p>
@@ -381,6 +394,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <div id="deskModes" role="group" aria-label="Desk view">
   <button id="showMusic" aria-pressed="true" aria-controls="listenView">Listen</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
+  <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
  </div>
  <section id="listenView">
   <div class="deskStrip">
@@ -421,7 +435,39 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div class="row"><h3>Monitor preview</h3><label class="switch"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
    <div id="cuePreview"></div>
    <div class="row previewTools"><button id="previewPrev">Previous</button><span id="previewCount"></span><button id="previewNext">Next</button></div>
-   <p>Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+   <p id="mirrorNotice" hidden>Stop mirroring to show these lyrics on stage.</p>
+   <p id="cueKeys">Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+  </div>
+ </section>
+ <section id="phoneView" hidden aria-labelledby="showPhone">
+  <div class="deskStrip">
+   <div id="phoneSteps">
+    <h3>Mirror your phone</h3>
+    <p>Read lyrics just below the mic. Music stays on your phone or speakers.</p>
+    <ol>
+     <li>Join the same Wi-Fi as the stage. Open this page in Safari on your iPhone.<br><a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Get a pairing code here and enter the six digits on your phone.</li>
+     <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
+    </ol>
+   </div>
+   <div id="phoneLive" hidden>
+    <h3>Your phone is on stage</h3>
+    <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
+    <p>The screen is clipped just below the mic. Use the left grip to adjust its height.</p>
+    <p id="phoneMicNote">The mic starts when you enter VR. Exiting VR ends sharing.</p>
+   </div>
+  </div>
+  <div id="phoneControls">
+   <div id="phoneDisplay">
+    <div id="phoneArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="phoneDigits" hidden>
+     <div id="phoneCaption"></div>
+     <output id="phoneNumber" aria-labelledby="phoneCaption"></output>
+    </div>
+    <div id="phonePreview" hidden></div>
+   </div>
+   <button class="push" id="phoneAction">Get pairing code</button>
+   <p id="phoneStatus" role="status"></p>
   </div>
  </section>
  <footer class="row">
@@ -808,240 +854,266 @@ window.createMirrorFeed = function(config) {
 };
 
 </script><script>
-// Loaded by the stage, initialized only for the Mirror phone soundcheck.
-window.createPhoneReceiver = function({onStream, onStop}) {
-  const $ = id => document.getElementById(id);
-  const tools = $('monitorTools'), button = $('shareButton'), desk = $('deskMirror');
-  const status = $('shareStatus'), number = $('phoneNumber'), caption = $('phoneCaption');
-  const monitor = window.BloomMonitor;
-  const url = new URL('phone/', location.href);
-  const address = url.host + url.pathname.replace(/\/$/, '');
-  const intro = 'Use the same Wi-Fi. Pair before entering VR. Music stays on your phone.';
-  let link = null, active = false, generation = 0;
-  tools.classList.add('phone');
-  $('phonePanel').hidden = desk.hidden = false;
-  $('phoneUrl').textContent = address;
-  $('phoneUrl').href = url.href;
+// Receive a single video-only feed. The stage never requests display capture.
+(() => {
+  'use strict';
+  const release = stream => stream?.getTracks().forEach(track => track.stop());
+  let current = null, xrState = '';
+  const monitor = window.BloomMonitor = {
+    fit: null, source: null,
+    get live() { return !!current },
+    get active() { return this.live || !!this.dedicated },
+    get owner() { return current?.owner },
+    attach(stream, owner) {
+      const [track] = stream.getVideoTracks();
+      if (current || !track || track.readyState === 'ended' || stream.getTracks().length !== 1) {
+        release(stream);
+        owner.ended('Expected one live video track. Try again.');
+        return;
+      }
+      const video = document.createElement('video');
+      video.muted = video.playsInline = video.disablePictureInPicture = video.disableRemotePlayback = true;
+      const slot = current = {stream, video, owner};
+      const finish = reason => { if (current === slot) this.disconnect(reason) };
+      try {
+        this.fit = owner.fit;
+        owner.preview.append(video);
+        track.addEventListener('ended', () => finish('Source ended'), {once:true});
+        video.onresize = () => this.fitVideo();
+        video.srcObject = stream;
+        slot.feed = window.createMirrorFeed({monitor, track, video, finish, report: text => owner.report?.(text)});
+        if (current !== slot) { slot.feed.close('Canceled'); return }
+        if (xrState) slot.feed.xrState(xrState);
+        this.changed?.();
+        return video;
+      } catch { finish('Video unavailable') }
+    },
+    fitVideo() {
+      if (!current?.owner.rotated) return;
+      const {owner, video} = current;
+      const source = this.source;
+      const w = source?.displayWidth || source?.width || video.videoWidth;
+      const h = source?.displayHeight || source?.height || video.videoHeight;
+      if (w && h) this.fit = w > h ? owner.rotated : owner.fit;
+    },
+    disconnect(reason) {
+      if (!current) return;
+      const {stream, video, feed, owner} = current;
+      current = null;
+      feed?.close(reason);
+      video.onerror = video.onresize = null;
+      video.pause(); video.srcObject = null; video.remove();
+      release(stream);
+      this.source = this.fit = null;
+      owner.ended(reason);
+      this.changed?.();
+    },
+    stop() {
+      xrState = '';
+      this.disconnect('Stopped');
+      this.cancelPending?.();
+    },
+    xrState(state) { xrState = state; current?.feed?.xrState(state) },
+    tick() { current?.feed?.tick(); this.fitVideo() },
+    onUpload() { current?.feed?.onUpload() },
+    failed() { current?.feed?.failed() }
+  };
+  window.addEventListener('pagehide', () => monitor.stop());
+})();
 
-  // A pre-show slate makes the pairing step legible on the actual stand too.
-  const card = document.createElement('canvas');
-  card.width = 720; card.height = 1480;
-  function slate(label, value) {
-    const ctx = card.getContext('2d');
-    const g = ctx.createRadialGradient(370,520,1,370,520,910);
-    g.addColorStop(0,'#502239'); g.addColorStop(1,'#100f1b');
-    ctx.fillStyle = g; ctx.fillRect(0,0,720,1480);
-    ctx.strokeStyle = '#ffc4de'; ctx.lineWidth = 3;
-    for (let i=0;i<6;i++) {
-      ctx.beginPath(); ctx.ellipse(360,490,62,205,i*Math.PI/6,0,Math.PI*2); ctx.stroke();
+</script><script>
+// Pairing lives in the desk. Opening the tab alone starts no network activity.
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const monitor = window.BloomMonitor;
+  if (!window.isSecureContext || location.protocol === 'file:' || !window.RTCPeerConnection) return;
+  const button = $('phoneAction'), status = $('phoneStatus'), number = $('phoneNumber');
+  const caption = $('phoneCaption'), target = $('phoneUrl'), preview = $('phonePreview');
+  const address = new URL('phone/', location.href);
+  target.href = address.href;
+  target.textContent = address.host + address.pathname;
+  $('showPhone').hidden = false;
+  let link = null, pairing = false, generation = 0;
+  const portrait = {mount:'mic', width:.084, height:.18};
+  const owner = monitor.phone = {
+    fit: portrait, rotated: {mount:'mic', width:portrait.height, height:portrait.width}, preview,
+    get pending() { return pairing },
+    ended(reason) {
+      const error = ['Upload failed','Video unavailable','Hidden timeout'].includes(reason);
+      reset(error ? 'Video interrupted. Get a new code to reconnect.' :
+        reason === 'Stopped' ? '' : 'Phone disconnected. Get a new code to reconnect.');
     }
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffdfed'; ctx.font = 'italic 128px Georgia'; ctx.fillText('Bloom',360,857);
-    ctx.font = '500 40px sans-serif'; ctx.fillText(label,360,1040);
-    ctx.fillStyle = '#fff9fb'; ctx.font = 'bold 116px sans-serif'; ctx.fillText(value,360,1180,628);
-    monitor.fit.revision = (monitor.fit.revision || 0) + 1;
-    monitor.source = card; monitor.invalidate?.();
-  }
+  };
   function show(action, message, title='', value='') {
-    $('shareLabel').textContent = button.title = desk.textContent = action;
+    const live = monitor.owner === owner;
+    button.textContent = action;
     status.textContent = message;
-    caption.textContent = title;
     number.textContent = value;
-    caption.hidden = number.hidden = !value;
-    tools.classList.toggle('sharing',active);
-    if (!monitor.live) slate(title || 'Mirror phone', value);
+    caption.textContent = title;
+    $('phoneDigits').hidden = !value;
+    $('phoneArt').hidden = !!value || live;
+    preview.hidden = !live;
+    $('phoneSteps').hidden = live;
+    $('phoneLive').hidden = !live;
+    $('phoneView').classList.toggle('connected', live);
+    $('deskBtn').classList.toggle('phoneLive', live);
+    $('showPhone').classList.toggle('phoneLive', live);
+    button.classList.toggle('push', !live && !pairing);
+    monitor.syncTabs?.();
   }
   function reset(message='') {
-    generation++; active = false;
+    generation++;
+    pairing = false;
     link?.close(); link = null;
-    $('phonePanel').hidden = false;
-    show('Get pairing code',message || intro);
+    show('Get pairing code', message || 'The code expires in three minutes.');
   }
-  function finish(message) {
-    onStop();
-    reset(message);
-  }
+  monitor.cancelPending = () => { if (pairing) reset() };
   button.onclick = async () => {
-    if (active) return finish();
+    if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
+    if (pairing) { reset(); return }
+    if (monitor.active) return;
     const id = ++generation;
-    active = true;
+    pairing = true;
     show('Cancel','Connecting to the pairing service…');
     try {
-      // Keep the regular game offline and load the pinned library only on request.
-      await Promise.all([import('./phone/peerjs-1.5.5.min.js'),import('./phone/link.js')]);
+      await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js')]);
       if (generation !== id) return;
       link = window.BloomPhoneLink({
         onCode(pin) {
+          if (generation !== id) return;
           show('Cancel','Enter this code on your phone within three minutes.', 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
         },
         onMatch(match) {
-          show('Disconnect','Check the same number appears on your phone, then tap Share screen there.', 'Match number', match);
+          if (generation !== id) return;
+          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
         },
         onVideo(stream) {
-          onStream(stream);
-          if (generation !== id) return;
-          $('phonePanel').hidden = true;
-          show('Stop mirroring','Waiting for your phone picture…');
-          const video = $('mirrorPreview').querySelector('video');
+          if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
+          pairing = false;
+          const video = monitor.attach(stream, owner);
+          if (!video || generation !== id) return;
+          show('Stop mirroring','Waiting for the first picture…');
           const ready = () => {
-            if (generation === id) status.textContent = 'Phone connected. Open lyrics on your phone, then enter VR. Keep the phone unlocked.';
+            if (generation === id) status.textContent = 'Connected · Video only';
           };
-          if (video?.readyState >= 2) ready();
-          else video?.addEventListener('loadeddata',ready,{once:true});
+          if (video.readyState >= 2) ready();
+          else video.addEventListener('loadeddata', ready, {once:true});
         },
-        onEnd:finish
+        onEnd(message) {
+          if (generation !== id) return;
+          if (monitor.owner === owner) monitor.disconnect(message);
+          else reset(message);
+        }
       });
     } catch {
-      if (generation === id) finish('Could not load pairing. Check your internet connection and reload the stage.');
+      if (generation === id) reset('Could not start pairing. Check your connection and try again.');
     }
   };
   reset();
-  return {stop:reset};
-};
+})();
 
 </script><script>
-// The mic stand holds a paired phone. A shared lyric tab uses the floor monitor.
+// Soundcheck only. A local browser tab and a paired phone share one video feed.
 (() => {
   'use strict';
-  const phone=!!window.BloomTests?.phone;
-  const dedicated=phone||!!window.BloomTests?.share;
-  if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
-  const $=id=>document.getElementById(id);
-  const tools=$('monitorTools');
-  tools.hidden=false;
-  tools.addEventListener('keydown',e=>{
-    if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
-  });
-  // Rotate the same handset in its cradle. Dimensions are in metres.
-  const portrait={mount:'mic',width:.084,height:.18};
-  const landscape=phone
-    ? {mount:'mic',width:portrait.height,height:portrait.width}
-    : {x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
-  const monitor=window.BloomMonitor={fit:phone?portrait:landscape,live:false,get active(){return dedicated||this.live}};
-  $('monitorHelp').hidden=false;
-  function updateKeys(){
-    for(const row of document.querySelectorAll('.lyricKey'))row.hidden=monitor.active;
-  }
-  updateKeys();
-  setupMirror();
-
-  // Both video sources share one playback path. Its lifetime is independent of the mic.
-  function setupMirror(){
-    const button=$('shareButton'),status=$('shareStatus');
-    const devices=navigator.mediaDevices,deskButton=$('deskMirror');
-    if(!phone&&typeof devices?.getDisplayMedia!=='function'){
-      button.hidden=true;
-      $('monitorHelp').hidden=true;
-      status.textContent='This browser cannot share a tab or window with Bloom. Choose Original in Tests to use manual lyrics.';
-      return;
-    }
-    let stream=null,video=null,feed=null,request=0,pending=false,receiver=null,xrState='';
-    const hint='Choose the Spotify tab if available. Video stays on this device. Protected content may appear blank.';
-    function show(label,message='',sharing=false){
-      $('shareLabel').textContent=deskButton.textContent=label;
-      status.textContent=message;status.hidden=!message;
-      tools.classList.toggle('sharing',sharing);
-      tools.classList.toggle('compact',!dedicated&&!message);
-    }
-    const release=s=>s?.getTracks().forEach(t=>t.stop());
-    function detach(reason){
-      request++;
-      pending=false;
-      feed?.close(reason);feed=null;
-      if(video){
-        video.onerror=video.onresize=null;
-        video.pause();video.srcObject=null;video.remove();
-      }
-      release(stream);stream=video=monitor.source=null;
-      if(phone)monitor.fit=portrait;
-      monitor.live=false;updateKeys();monitor.changed?.();monitor.invalidate?.();
-    }
-    function stop(message='',reason='Stopped'){
-      if(pending||stream)detach(reason);
-      else if(!phone)return;
-      if(phone)receiver.stop(message);
-      else show('Tab mirror',message||(dedicated?hint:''));
-    }
-    // Keep the full screen visible. Swap the mesh only when orientation changes.
-    function fitPhone(){
-      const w=monitor.source?.displayWidth||video.videoWidth;
-      const h=monitor.source?.displayHeight||video.videoHeight;
-      if(w&&h)monitor.fit=h>w?portrait:landscape;
-    }
-    monitor.stop=()=>{xrState='';stop('','VR ended')};
-    monitor.xrState=state=>{xrState=state;feed?.xrState(state)};
-    monitor.tick=()=>{feed?.tick();if(phone&&video)fitPhone()};
-    monitor.onUpload=()=>feed?.onUpload();
-    monitor.failed=()=>feed?.failed();
-    window.addEventListener('pagehide',()=>stop('','Page closed'));
-
-    function attach(chosen,id){
-      stream=chosen;
-      const track=stream.getVideoTracks()[0];
-      const valid=track&&track.readyState!=='ended'&&
-        (phone?stream.getTracks().length===1:track.getSettings?.().displaySurface!=='monitor');
-      if(!valid){
-        stop(phone?'The phone did not send a single live video track. Pair again.':
-          'Select a single tab or window. Full-screen sharing is disabled.');return;
-      }
-      const finish=reason=>{
-        if(id!==request)return;
-        const message=reason==='Source ended'?'The browser ended sharing.':
-          reason==='Hidden timeout'?'Sharing ended while the headset was inactive.':
-          phone?'Could not display this phone screen. Pair again.':'Could not display this source. Try a smaller tab or window.';
-        stop(message,reason);
+  const tests = window.BloomTests;
+  if (!tests || tests.phone) return;
+  const $ = id => document.getElementById(id);
+  const monitor = window.BloomMonitor, devices = navigator.mediaDevices;
+  const tools = $('monitorTools'), button = $('shareButton'), deskButton = $('deskMirror');
+  const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
+  const supported = typeof devices?.getDisplayMedia === 'function';
+  const dedicated = monitor.dedicated = tests.share;
+  if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
+  const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
+  let request = 0, pending = false, phoneHint;
+  const owner = {
+    fit: {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35},
+    preview: $('mirrorPreview'),
+    report(text) { report.textContent = text; report.hidden = false },
+    ended(reason) {
+      const messages = {
+        'Stopped': hint,
+        'Source ended': 'The browser ended sharing.',
+        'Hidden timeout': 'Sharing ended while the headset was inactive.'
       };
-      track.addEventListener('ended',()=>finish('Source ended'),{once:true});
-      video=document.createElement('video');video.muted=true;video.playsInline=true;
-      video.disablePictureInPicture=true;video.disableRemotePlayback=true;
-      $('mirrorPreview').append(video);
-      if(phone)video.onresize=fitPhone;
-      video.srcObject=stream;
-      const result=$('mirrorReport');
-      result.hidden=true;
-      feed=window.createMirrorFeed({monitor,track,video,finish,report:text=>{
-        result.textContent=text;result.hidden=false;
-      }});
-      if(xrState)feed.xrState(xrState);
-      pending=false;monitor.live=true;
-      updateKeys();monitor.changed?.();monitor.invalidate?.();
+      reset(messages[reason] ?? 'Could not display this source. Try a smaller tab or window.');
     }
-    if(phone){
-      $('monitorHelp').textContent='Pair before entering VR. Look just below the mic for your phone screen. Keep the phone unlocked. Exit VR to end sharing.';
-      receiver=window.createPhoneReceiver({
-        onStream(chosen){
-          if(stream){if(chosen!==stream)release(chosen);return}
-          try{attach(chosen,++request)}
-          catch{stop('Could not display this phone screen. Pair again.')}
-        },
-        onStop(){if(stream)detach('Phone disconnected')}
-      });
-      return;
+  };
+  const phoneBusy = () => !!monitor.phone?.pending || (monitor.live && monitor.owner !== owner);
+  monitor.syncTabs = () => {
+    const phone = phoneBusy(), tab = pending || monitor.owner === owner;
+    tools.hidden = phone || (!supported && !dedicated);
+    deskButton.hidden = help.hidden = phone || !supported;
+    for (const row of document.querySelectorAll('.lyricKey')) row.hidden = monitor.active;
+    if (monitor.phone) {
+      const action = $('phoneAction'), note = $('phoneStatus');
+      if (tab && !action.disabled) {
+        phoneHint = note.textContent;
+        note.textContent = 'Stop tab sharing before pairing a phone.';
+      } else if (!tab && action.disabled) note.textContent = phoneHint;
+      action.disabled = tab;
     }
-
-    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
-    deskButton.hidden=false;
-    show('Tab mirror',dedicated?hint:'');
-    button.onclick=async()=>{
-      if(pending||stream){stop();return}
-      const id=++request;
-      pending=true;
-      show('Cancel sharing','Choose the Spotify tab or another window in the browser picker.',true);
-      try{
-        const chosen=await devices.getDisplayMedia({
-          video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
-          audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
-        });
-        if(id!==request){release(chosen);return}
-        attach(chosen,id);
-        if(id===request)show('Stop sharing','Video only. Exit VR to stop sharing, then open ? for the mirror report.',true);
-      }catch(e){
-        if(id!==request)return;
-        stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
-          'This browser could not start a mirror. Try a different tab or window.');
-      }
-    };
+  };
+  function show(label, message) {
+    $('shareLabel').textContent = deskButton.textContent = label;
+    status.textContent = message;
+    status.hidden = !message;
+    tools.classList.toggle('sharing', pending || monitor.owner === owner);
+    tools.classList.toggle('compact', !dedicated && !message);
+    monitor.syncTabs();
   }
+  function reset(message = hint) {
+    request++;
+    pending = false;
+    show('Tab mirror', message);
+  }
+  if (!supported) {
+    button.hidden = true;
+    reset('This browser cannot share a tab or window with Bloom. Choose Original in Tests to use manual lyrics.');
+    return;
+  }
+  tools.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.stopPropagation();
+  });
+  help.textContent = 'Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
+  // A picker can resolve after closing the page or ending an XR session.
+  const stop = monitor.stop.bind(monitor);
+  monitor.stop = () => { if (pending) reset(); stop() };
+  deskButton.onclick = () => {
+    if ($('desk').open) $('desk').close();
+    return button.onclick();
+  };
+  button.onclick = async () => {
+    if (pending) return reset();
+    if (monitor.owner === owner) return monitor.disconnect('Stopped');
+    if (phoneBusy()) return;
+    const id = ++request;
+    pending = true;
+    show('Cancel sharing', 'Choose the Spotify tab or another window in the browser picker.');
+    try {
+      const stream = await devices.getDisplayMedia({
+        video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
+        audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
+      });
+      const fullScreen = stream.getVideoTracks()[0]?.getSettings?.().displaySurface === 'monitor';
+      if (id !== request || fullScreen || phoneBusy()) {
+        stream.getTracks().forEach(t => t.stop());
+        if (id === request) reset(fullScreen ? 'Select a single tab or window. Full-screen sharing is disabled.' : hint);
+        return;
+      }
+      pending = false;
+      report.hidden = true;
+      if (monitor.attach(stream, owner)) show('Stop sharing', 'Video only. Exit VR to stop sharing, then open ? for the mirror report.');
+    } catch (e) {
+      if (id !== request) return;
+      reset(e.name === 'NotAllowedError' || e.name === 'AbortError' ?
+        'No window shared. Permission was declined or the picker was closed.' :
+        'This browser could not start a mirror. Try a different tab or window.');
+    }
+  };
+  reset();
 })();
 
 </script>
@@ -2651,8 +2723,13 @@ window.createCueScreen=function(gl){
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
   const monitor=G.BloomMonitor;
-  if(monitor?.active)$('showCues').hidden=true;
-  let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
+  const modes={listenView:'showMusic',lyricView:'showCues',phoneView:'showPhone'};
+  let lines=demo.slice(),i=0,card=null,mode='listenView',here=false,renderer=null,frame=null;
+  function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
+  function updateBar(){
+   $('cueBar').hidden=!here||!cuesEnabled();
+   $('tip').hidden=!$('cueBar').hidden;
+  }
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
   function repaint(){
@@ -2661,9 +2738,8 @@ window.createCueScreen=function(gl){
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;
-   $('tip').hidden=!$('cueBar').hidden;
-   if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
+   updateBar();
+   if(desk.open&&mode==='lyricView'&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
   }
   function getCard(){return card||(card=drawCard(el('canvas'),lines,i))}
@@ -2706,32 +2782,46 @@ window.createCueScreen=function(gl){
    $('playNote').textContent='Preview only or blank player? Open separately to sign in and play in the music service.';
    $('playerEmpty').hidden=true;host.hidden=false;host.replaceChildren(player);
   }
-  function switchMode(isListen){
-   if(!isListen)eject();
-   listen=isListen;$('listenView').hidden=!listen;$('lyricView').hidden=listen;
-   $('showMusic').setAttribute('aria-pressed',String(listen));$('showCues').setAttribute('aria-pressed',String(!listen));
-   if(!listen)repaint();
+  function switchMode(next){
+   if(next!=='listenView')eject();
+   if(mode==='phoneView'&&next!==mode)monitor?.cancelPending?.();
+   mode=next;
+   for(const [id,button] of Object.entries(modes)){
+    $(id).hidden=mode!==id;
+    $(button).setAttribute('aria-pressed',String(mode===id));
+   }
+   if(mode==='lyricView')repaint();
+  }
+  function leave(){
+   eject();
+   monitor?.cancelPending?.();
+   redraw();
   }
   function close(){
-   eject();if(desk.open)desk.close();redraw();
+   leave();if(desk.open)desk.close();
   }
   function open(){
-   freeze();desk.showModal();switchMode(listen);
+   freeze();
+   if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
+   switchMode(mode);desk.showModal();
+   if(mode==='lyricView')repaint();
   }
-  if(monitor?.stop){
-   $('deskMirror').onclick=()=>{close();$('shareButton').onclick()};
-   monitor.changed=()=>{
-    $('showCues').hidden=monitor.active;
-    if(monitor.live){switchMode(true);go()}
-    repaint();
-   };
+  function displayChanged(){
+   monitor?.syncTabs?.();
+   on.disabled=!!monitor?.active;
+   $('mirrorNotice').hidden=!monitor?.active;
+   $('cueKeys').hidden=!!monitor?.active;
+   if(monitor?.live)go();
+   repaint();
   }
+  if(monitor)monitor.changed=displayChanged;
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
-  desk.addEventListener('cancel',eject);desk.addEventListener('close',eject);
+  desk.addEventListener('cancel',leave);
+  desk.addEventListener('close',()=>{if(!desk.open)leave()});
   window.addEventListener('pagehide',eject);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
-  $('showMusic').onclick=()=>switchMode(true);$('showCues').onclick=()=>switchMode(false);
+  for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{close();go()};
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
@@ -2749,18 +2839,15 @@ window.createCueScreen=function(gl){
    }catch{$('cueMessage').textContent='Use a plain text file of up to 32,000 characters.'}
    input.value='';
   };
-  repaint();
+  displayChanged();
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
-   atMic(value){
-    here=value;
-    $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
-   },
+   get enabled(){return cuesEnabled()},
+   atMic(value){here=value;updateBar()},
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!monitor?.active&&!cuesEnabled()))return;
     if(!renderer)renderer=G.createCueScreen(gl);
     if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
@@ -3357,8 +3444,11 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods||jumps?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||nods||jumps||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
+if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
+ if(!desk.shown){desk.open();$('showPhone').click()}
+});
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
 const vr=$('vr'),info=$('xrDetails'),entry=$('xrLabel'),report=$('xrReport');

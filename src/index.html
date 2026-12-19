@@ -48,12 +48,6 @@
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <div id="phonePanel" hidden>
-  <strong>Open on your phone</strong>
-  <a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a>
-  <span id="phoneCaption" hidden></span>
-  <output id="phoneNumber" hidden></output>
- </div>
  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
  <div id="mirrorPreview"></div>
  <p id="shareStatus" role="status"></p>
@@ -99,6 +93,7 @@
  <div id="deskModes" role="group" aria-label="Desk view">
   <button id="showMusic" aria-pressed="true" aria-controls="listenView">Listen</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
+  <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
  </div>
  <section id="listenView">
   <div class="deskStrip">
@@ -139,7 +134,39 @@
    <div class="row"><h3>Monitor preview</h3><label class="switch"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
    <div id="cuePreview"></div>
    <div class="row previewTools"><button id="previewPrev">Previous</button><span id="previewCount"></span><button id="previewNext">Next</button></div>
-   <p>Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+   <p id="mirrorNotice" hidden>Stop mirroring to show these lyrics on stage.</p>
+   <p id="cueKeys">Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+  </div>
+ </section>
+ <section id="phoneView" hidden aria-labelledby="showPhone">
+  <div class="deskStrip">
+   <div id="phoneSteps">
+    <h3>Mirror your phone</h3>
+    <p>Read lyrics just below the mic. Music stays on your phone or speakers.</p>
+    <ol>
+     <li>Join the same Wi-Fi as the stage. Open this page in Safari on your iPhone.<br><a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Get a pairing code here and enter the six digits on your phone.</li>
+     <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
+    </ol>
+   </div>
+   <div id="phoneLive" hidden>
+    <h3>Your phone is on stage</h3>
+    <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
+    <p>The screen is clipped just below the mic. Use the left grip to adjust its height.</p>
+    <p id="phoneMicNote">The mic starts when you enter VR. Exiting VR ends sharing.</p>
+   </div>
+  </div>
+  <div id="phoneControls">
+   <div id="phoneDisplay">
+    <div id="phoneArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="phoneDigits" hidden>
+     <div id="phoneCaption"></div>
+     <output id="phoneNumber" aria-labelledby="phoneCaption"></output>
+    </div>
+    <div id="phonePreview" hidden></div>
+   </div>
+   <button class="push" id="phoneAction">Get pairing code</button>
+   <p id="phoneStatus" role="status"></p>
   </div>
  </section>
  <footer class="row">
@@ -199,7 +226,7 @@
 </dialog>
 </main>
 <script src="analytics.js"></script>
-<script src="lab.js"></script><script src="mirror.js"></script><script src="phone.js"></script><script src="monitor.js"></script>
+<script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script><script src="phone.js"></script><script src="tab.js"></script>
 <script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="walk.js"></script>
 </body>
 </html>
