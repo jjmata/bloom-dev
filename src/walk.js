@@ -188,6 +188,23 @@ document.addEventListener('visibilitychange',()=>{
 setMix();voiceDisplay();
 
 const monitor=window.BloomMonitor;
+const nods=window.BloomTests?.nod?window.createBloomRhythm():null;
+let lastNodBpm=0,shownBpm=0;
+function resetCrowd(){
+ if(!nods)return;
+ nods.reset();scene.setRhythm(0,0);
+ shownBpm=0;$('testName').textContent='Head nods';
+}
+function followNods(now,pitch){
+ if(!playing)return;
+ const {beat,strength,bpm}=nods.update(now*.001,pitch);
+ scene.setRhythm(beat,strength);
+ if(session){
+  if(bpm)lastNodBpm=bpm;
+ }else if(bpm!==shownBpm){
+  shownBpm=bpm;$('testName').textContent=bpm?bpm+' BPM':'Head nods';
+ }
+}
 if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
  $,freeze:stop,redraw:()=>{dirty=true},go:()=>choose(1),showMix:openMix,
@@ -195,7 +212,7 @@ const desk=BloomDesk.makeDesk({
 });
 let cueHeld=false;
 function choose(n){
- stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
+ resetCrowd();stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
  if(!monitor?.active&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
@@ -269,6 +286,7 @@ function update(now){
  if(walking)move(dt,held('KeyD')-held('KeyA')+stickX,held('KeyW')-held('KeyS')-stickY);
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
+ if(nods&&walking)followNods(now,cam.pitch);
  if(!dirty&&!playing&&!monitor?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
@@ -337,7 +355,7 @@ function toggleHUD(){
  else status.hidden=true;
 }
 function pause(){
- playing=!playing;dirty=true;
+ playing=!playing;dirty=true;resetCrowd();
  $('freeze').textContent=playing?'Pause lights':'Resume lights';
  if(!box.open)tell(playing?'Lights moving':'Lights paused');
 }
@@ -390,7 +408,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||nods?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -417,6 +435,7 @@ function visibilityXR(s){
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
+  resetCrowd();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
  }else if(s.visibilityState!=='visible')gateMic(true);
@@ -471,7 +490,7 @@ async function checkVR(){
   showState('Enter VR + mic','VR starts the mic automatically. Allow access if asked. Choose Runway first to start there, or enter at the mic.',true);
  }catch(e){flat('The browser blocked the VR check. Check site permissions or try HTTPS.')}
 }
-function resetTracking(){cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
+function resetTracking(){resetCrowd();cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
 function endVR(s){
  if(session!==s)return;
  const details=$('focusReport');
@@ -490,6 +509,7 @@ function endVR(s){
  if(xrCount){
   const fps=xrCount>1&&xrLast>xrFirst?' · '+Math.round((xrCount-1)*1000/(xrLast-xrFirst))+' frames/s':'';
   report.textContent='Last session · '+(seenEyes===2?'stereo':seenEyes+' view')+fps+' · '+seenPads+' controller'+(seenPads===1?'':'s')+' · '+(useFloor?'floor tracked':'estimated height');
+  if(nods)report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
   report.hidden=false;
  }
  if(issue){info.textContent=issue;tell(issue)}
@@ -507,7 +527,7 @@ vr.onclick=async()=>{
   s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
-  xrMicSeen=false;
+  xrMicSeen=false;lastNodBpm=0;
   xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
@@ -565,12 +585,15 @@ function xrFrame(now,frame){
 function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
- if(!pose||!layer){lostPose(s);previous=null;last=0;vx=vz=0;return}
+ if(!pose||!layer){if(nods)followNods(now,null);lostPose(s);previous=null;last=0;vx=vz=0;return}
  xrAudio.inGap=false;
  const visible=s.visibilityState==='visible';
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
  lightTick(dt);
  const h=pose.transform.matrix,px=h[12],py=h[13],pz=h[14];
+ // The viewer's forward vector is -Z. Read pitch once for both eyes, even
+ // when the system switcher has controller focus and poses still arrive.
+ if(nods)followNods(now,Math.asin(clamp(-h[9],-1,1)));
  const localYaw=Math.atan2(-h[8],h[10]);
  if(anchor){
    heading=cam.yaw-localYaw;anchor=false;

@@ -3,6 +3,9 @@ window.createBloom=function(gl,images){
 'use strict';
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math, TAU=2*PI,arc=TAU/3;
 const {norm,cross}=BloomCam;
+const nodMode=!!window.BloomTests?.nod;
+const rhythm=new Float32Array(2);
+function setRhythm(beat,strength){rhythm[0]=beat;rhythm[1]=strength}
 let seed=765435;
 function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const rnd=(a,b)=>a+(b-a)*random();
@@ -27,7 +30,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -72,7 +75,22 @@ vec3 pool(vec2 p){
 }
 vec3 exposure(vec3 c){return c/(.88+.33*c);}
 `;
-const surfaceVS=shared+`
+// Only the two audience vertex shaders need the experimental motion.
+// A section shares one phase, with smaller, later reactions in the stands.
+const crowdMotion=nodMode?`
+#define CROWD_MOTION
+uniform vec2 rhythm;
+vec3 followCrowd(vec2 center,float member){
+ float stands=smoothstep(9.,21.,length(center));
+ float phase=3.141593*(rhythm.x-.05-.11*stands-.13*(member-.5));
+ float amount=rhythm.y*smoothstep(.04,.52,member);
+ float dip=-cos(2.*phase)*mix(.115,.035,stands);
+ float lean=sin(phase)*mix(.055,.235,stands);
+ vec2 side=mix(vec2(1.,0.),vec2(center.y,-center.x)/max(1.,length(center)),stands);
+ return amount*vec3(side.x*lean,dip,side.y*lean);
+}
+`:'';
+const surfaceVS=shared+crowdMotion+`
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 attr;
@@ -93,6 +111,11 @@ void main(){
  if(type==6){
    if(eye.y>19.){gl_Position=vec4(0.,0.,2.,1.);return;}
    w.y+=.043*cos(pos.x*3.+pos.z*1.5+clock*2.15);
+#ifdef CROWD_MOTION
+   // The crowd texture is unlit. Its normal slot holds the group's centre
+   // and variation seed, so both ends lean together with feet planted.
+   w+=followCrowd(normal.xy,normal.z)*((1.-attr.y)/.861);
+#endif
  }
  if(eye.y>19.&&type==0&&w.y>8.){gl_Position=vec4(0.,0.,2.,1.);return;}
  gl_Position=vp*vec4(w,1.);
@@ -376,7 +399,7 @@ function fans(x,z,angle,width,h,base,lightness=1){
  const dx=cos(angle)*width*.5,dz=-sin(angle)*width*.5;
  const seg=width/(4.2*h);
  const u=rnd(0,1),u2=u+(random()>.5?seg:-seg);
- quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1]);
+ quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode?[x,z,u]:undefined);
 }
 // Curved packed sections read in depth from the balcony and from either wing.
 for(let j=0;j<14;j++){
@@ -473,7 +496,7 @@ for(let i=0;i<18;i++){
  }
 }
 const fixtures=flush();
-const glow=program(shared+`
+const glow=program(shared+crowdMotion+`
 layout(location=0) in vec3 P;
 layout(location=1) in float size;
 layout(location=2) in vec3 color;
@@ -486,6 +509,9 @@ void main(){
  float energy=power;
  if(seed>0.){
    energy*=.6+.4*sin(seed*1119.+clock*1.45+sin(seed*87.+clock*.92));
+#ifdef CROWD_MOTION
+   p+=followCrowd(P.xz,seed);
+#endif
    p.x+=.064*sin(seed*191.+clock*1.6);p.y+=.08*cos(clock*1.72+seed*274.);
  }
  vec4 clip=vp*vec4(p,1.);
@@ -600,6 +626,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
   gl.useProgram(obj.p);const u=obj.u;
   gl.uniform3fv(u.pink,colors[0]);gl.uniform3fv(u.blue,colors[1]);gl.uniform3fv(u.gold,colors[2]);
   gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.clock,time);
+  if(u.rhythm!==null)gl.uniform2fv(u.rhythm,rhythm);
   if(u['lamp[0]']!==null)gl.uniform4fv(u['lamp[0]'],spotData);
   if(u['beams[0]']!==null)gl.uniform4fv(u['beams[0]'],floorData);
   return u
@@ -615,7 +642,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  draw(glitter,gl.POINTS);draw(lights,gl.POINTS);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
-return {render,moods,setMic};
+return {render,moods,setMic,setRhythm};
 };
 
 

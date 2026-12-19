@@ -6,15 +6,16 @@
   if (!dev && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
-  const share = new URLSearchParams(location.search).get('test') === 'share';
-  const choice = share ? 'share' : 'original';
+  const requested = new URLSearchParams(location.search).get('test');
+  const choice = ['share', 'nod'].includes(requested) ? requested : 'original';
   window.BloomTests = {
-    choice, share,
+    choice, share: choice === 'share', nod: choice === 'nod',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
   link.setAttribute('aria-current','page');
   $('testName').textContent = choice === 'original' ? 'Tests' : link.querySelector('strong').textContent;
+  $('nodHelp').hidden = !window.BloomTests.nod;
   $('labBtn').hidden = false;
   $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
   $('labClose').onclick = () => menu.close();

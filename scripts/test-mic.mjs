@@ -3,15 +3,16 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['camera.js', 'walk.js'].map(filename =>
+const scripts = ['camera.js', 'rhythm.js', 'walk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
-async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic, delayTracking} = {}) {
+async function enterVR({arm = true, muted, monitor, nod, denyXR, micError, waitForMic, delayTracking} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
+  const rhythm = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
   const contexts = new Set()
   let lamp = 0
@@ -74,7 +75,10 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
       async close() { contexts.delete(this); this.state = 'closed' }
     },
     XRWebGLLayer: class { getViewport() { return {x: 0, y: 0, width: 100, height: 100} } },
-    createBloom: () => ({moods: [Array(3).fill([0, 0, 0])], render() {}, setMic(value) { lamp = value }}),
+    createBloom: () => ({
+      moods: [Array(3).fill([0, 0, 0])], render() {}, setMic(value) { lamp = value },
+      setRhythm(beat, strength) { rhythm.push({beat, strength}) }
+    }),
     hall: {},
     BloomPA: {pickup: () => ({d: 0}), mixGraph() { monitoring = true; return graph }},
     BloomStats: {
@@ -84,6 +88,7 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
     },
     BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
   })
+  if (nod) page.BloomTests = {nod}
   if (monitor) page.BloomMonitor = monitor
   page.window = page
   const context = createContext(page)
@@ -96,7 +101,10 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
   const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,1.63,0,1]
   const transform = {matrix, position: {x: 0, y: 1.63, z: 0}, inverse: {matrix}}
   const pose = {transform, views: [{transform, projectionMatrix: matrix}]}
-  function draw(tracked = true) {
+  function draw(tracked = true, pitch = 0) {
+    matrix[9] = -Math.sin(pitch)
+    matrix[6] = -matrix[9]
+    matrix[5] = matrix[10] = Math.cos(pitch)
     advance(16)
     nextFrame(now, {session, getViewerPose: () => tracked ? pose : null})
   }
@@ -144,7 +152,22 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
     assert.equal(stats.micEnabled, 0)
     assert.equal(stats.vrWithMic, 0)
   }
-  return {draw, visible, check, stopped, off, session, track, page, ui, stats, contexts, requests: () => requests}
+  return {draw, visible, rhythm, check, stopped, off, session, track, page, ui, stats, contexts, requests: () => requests}
+}
+
+// Feed the actual WebXR pose path, including when the switcher holds input focus.
+for (const nod of [false, true]) {
+  const {draw, visible, session, rhythm, ui} = await enterVR({nod, muted: true})
+  visible('visible-blurred')
+  for (let i = 0; i < 250; i++) draw(true, -.06 * Math.cos(i * .016 * Math.PI * 4))
+  if (nod) {
+    assert.equal(rhythm.at(-1).strength, 1)
+    assert(Math.abs(rhythm.at(-1).beat - rhythm.at(-63).beat - 2) < .1)
+    for (let i = 0; i < 180; i++) draw(false)
+    assert.equal(rhythm.at(-1).strength, 0)
+  } else assert.equal(rhythm.length, 0, 'no rhythm in the regular stage')
+  emit(session, 'end')
+  if (nod) assert.match(ui.xrReport.textContent, /Last nod tempo (119|120|121) BPM/)
 }
 
 const right = {handedness: 'right'}
