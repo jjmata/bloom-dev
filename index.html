@@ -284,37 +284,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
 #mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
-
-/* Timed lyrics run on the stage clock, independent of the music window. */
-#timePanel{position:absolute;top:calc(max(env(safe-area-inset-top),clamp(18px,3.6vh,48px)) + 65px);left:var(--edge);width:270px;max-width:calc(100vw - 2 * var(--edge));padding:15px;border:1px solid #ffe4f333;border-radius:21px;background:linear-gradient(140deg,#301b30ed,#130f1bea);backdrop-filter:blur(18px);box-shadow:0 12px 35px #09030e45}
-.clean #timePanel{display:none}
-#timePanel .row{gap:6px}
-#timePanel button{min-height:39px;border-radius:28px;padding:0 10px;font-size:14px;font-weight:560}
-#timePanel button:disabled{opacity:.35;cursor:default}
-#timePanel button:hover:enabled{background:#fff2}
-#timePanel .timeTop{margin:0 3px 11px}
-#timePanel #editLyrics{min-height:29px;padding:0;font-size:16px;font-weight:590;gap:8px;color:#ffe1ef}
-#timePanel #editLyrics:hover{color:#fff;text-decoration:underline;text-underline-offset:4px;background:none}
-#editLyrics svg{width:16px;height:16px}
-#timeFormat{color:#d5bacd;font-size:13px}
-#timePanel .transport button{background:#fff1;border:1px solid #fff2}
-#timePanel .transport svg{width:17px;height:17px}
-#timePanel #timePlay{background:var(--pink);color:#2e1526;flex:1;font-weight:630;min-height:43px}
-#timePanel #timePlay:hover:enabled{background:#fff4fa}
-#timePanel .trim{margin:6px 0 0}
-#timePanel .trim button{font-size:13px;color:#eccfe1;font-variant-numeric:tabular-nums;white-space:nowrap;gap:5px;padding:0 7px;min-height:33px}
-#timePanel #timeReset{color:#fff}
-#timeReset svg{height:15px;width:15px}
-#timeHint{font-size:13px;line-height:1.45;margin:9px 2px 0;padding-top:11px;border-top:1px solid #ffffff1a;color:#dfd1de}
-#cuePace{display:flex;align-items:center;gap:8px;margin-top:16px}
-#cuePace label,#paceLabel{font-size:13px;white-space:nowrap}
-#cuePace input{accent-color:var(--pink);flex:1;min-width:48px;width:65px}
-#paceLabel{min-width:42px;text-align:right;color:var(--pink)}
-#timingHelp{color:var(--pink)}
-@media(max-width:1100px){#timePanel{width:242px;padding:12px}#timePanel .trim button{padding:0 4px}}
-@media(max-width:850px),(max-height:640px){#timeHint,#timeFormat{display:none}#timePanel{width:auto;padding:7px 10px;display:flex;align-items:center;gap:12px;border-radius:32px}#timePanel .timeTop,#timePanel .trim{margin:0}#timePanel #editLyrics{font-size:14px;padding-left:5px}#timePanel #timePlay{min-width:105px;min-height:36px}#timePanel button{min-height:36px}}
-@media(max-width:650px){#timePanel{top:125px;gap:7px;left:50%;transform:translateX(-50%);width:max-content}#timePanel .trim,#editLyrics svg{display:none}#timePanel #timePlay{min-width:90px;font-size:13px}#timePanel #editLyrics{font-size:13px;padding:0 3px}#timePanel button{padding:0 7px}}
-@media(max-height:490px){#timePanel{left:auto;right:var(--edge);transform:none;top:67px;max-width:calc(100vw - 150px);padding:5px 8px}#timePanel .trim,#timePanel #editLyrics svg{display:none}}
 </style>
 </head>
 <body>
@@ -355,23 +324,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <button id="full" class="disc" aria-label="Enter fullscreen" title="Fullscreen (F)"><svg><use href="#expand"/></svg></button>
  </div>
 </div>
-<aside id="timePanel" aria-label="Timed lyrics" hidden>
- <div class="row timeTop">
-  <button id="editLyrics" aria-haspopup="dialog" aria-controls="desk">Load lyrics <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 14v6h16v-6"/></svg></button>
-  <span id="timeFormat">Sample</span>
- </div>
- <div class="row transport">
-  <button id="timePrev" aria-label="Previous lyric" title="Previous lyric ([)"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7Z"/></svg></button>
-  <button id="timePlay" title="Start or pause lyrics (T)">Start lyrics</button>
-  <button id="timeNext" aria-label="Next lyric" title="Next lyric (])"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7Z"/></svg></button>
- </div>
- <div class="row trim">
-  <button id="timeBack" aria-label="Move lyric clock back a quarter second">−0.25 s</button>
-  <button id="timeReset" title="Reset lyrics to the first line" aria-label="Reset lyrics to first line"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg><span id="timeValue">0:00</span></button>
-  <button id="timeAhead" aria-label="Advance lyric clock a quarter second">+0.25 s</button>
- </div>
- <p id="timeHint">Start on the first word. In VR, squeeze the left grip.</p>
-</aside>
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
   <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
@@ -414,7 +366,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
-  <a id="try-timed" href="?test=timed"><strong>Timed lyrics</strong><span>Play music separately. Start the lyrics on the first word with the left grip. No screen sharing needed.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
@@ -457,24 +408,19 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <section id="lyricView" hidden>
   <div class="deskStrip">
    <div class="row"><label for="cueText">Lyrics</label><button id="demoCues">Try sample</button></div>
-   <p id="cueIntro">Paste your own or licensed lyrics, one line per cue. They stay on this page.</p>
+   <p>Paste your own or licensed lyrics, one line per cue. They stay on this page.</p>
    <textarea id="cueText" rows="6" maxlength="32000" autocomplete="off" spellcheck="false" placeholder="One line per cue"></textarea>
    <div class="row">
-    <label class="loadText"><span id="cueImport">Import .txt</span><input type="file" id="cueFile" accept=".txt,text/plain"></label>
+    <label class="loadText">Import .txt<input type="file" id="cueFile" accept=".txt,text/plain"></label>
     <button id="clearCues">Clear</button>
-   </div>
-   <div id="cuePace" hidden>
-    <label for="cueSeconds">Seconds per line</label>
-    <input id="cueSeconds" type="range" min="1" max="10" step="0.25" value="4">
-    <output for="cueSeconds" id="paceLabel">4 s</output>
    </div>
    <p id="cueMessage" role="status">The sample is original. Replace it with your words.</p>
   </div>
   <div id="cueOutput">
-   <div class="row"><h3>Monitor preview</h3><label class="switch" id="showScreenLabel"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
+   <div class="row"><h3>Monitor preview</h3><label class="switch"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
    <div id="cuePreview"></div>
    <div class="row previewTools"><button id="previewPrev">Previous</button><span id="previewCount"></span><button id="previewNext">Next</button></div>
-   <p id="cueDirections">Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+   <p>Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
   </div>
  </section>
  <footer class="row">
@@ -507,7 +453,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <p id="timingHelp" hidden>Left grip starts or pauses the lyric clock. Flick the right stick up or down to align a line. A advances the clock by 0.25 s. B moves it back by 0.25 s. On desktop, use T and the period or comma keys.</p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
@@ -654,9 +599,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['timed','singer','frame','share'].includes(selected) ? selected : 'original';
+  const choice = ['singer','frame','share'].includes(selected) ? selected : 'original';
   const tests = window.BloomTests = {
-    choice, timed: choice === 'timed', share: choice === 'share', frame: choice === 'frame', singer: choice === 'singer',
+    choice, share: choice === 'share', frame: choice === 'frame', singer: choice === 'singer',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -937,7 +882,6 @@ window.createMirrorFeed = function(config) {
 (() => {
   'use strict';
   const tests=window.BloomTests;
-  if(tests?.timed)return;
   const dedicated=!!(tests?.frame||tests?.share);
   if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
   const $=id=>document.getElementById(id);
@@ -2181,7 +2125,6 @@ window.createCueScreen=function(gl){
  uniform vec3 eye;
  uniform sampler2D panel;
  uniform vec2 videoFit;
- uniform float cueProgress;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
@@ -2190,9 +2133,6 @@ window.createCueScreen=function(gl){
   if(T.r<0.){
    vec2 st=(uv-.5)*videoFit+.5;
    vec3 glass=texture(panel,st).rgb;
-   // Animate the line timer without uploading a new lyric texture every frame.
-   if(cueProgress>=0. && uv.y>.926 && uv.y<.944 && uv.x>.045 && uv.x<.955)
-     glass=uv.x<.045+.91*cueProgress?vec3(1.,.65,.79):vec3(.23,.18,.24);
    if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
@@ -2207,7 +2147,6 @@ window.createCueScreen=function(gl){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
- const progressLoc=gl.getUniformLocation(program,'cueProgress');
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -2291,7 +2230,6 @@ window.createCueScreen=function(gl){
    const ok=upload(source,fit,onUpload);
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
-   gl.uniform1f(progressLoc,fit?.progress??-1);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
@@ -2614,249 +2552,6 @@ window.createCueScreen=function(gl){
 })();
 
 </script><script>
-// Page-local cue times. No player, timers or animation loop are required.
-(() => {
-  'use strict';
-  function parse(text, secondsPerLine = 4) {
-    const plain = [], timed = new Map();
-    const stamp = /\[(\d{1,4}):([0-5]\d)(?:[.:](\d{1,3}))?\]\s*/y;
-    const header = /^\[(?:ar|artist|al|album|ti|title|au|by|length|lang|la|id|re|ve|tool)\s*:[^\]]*\]$/i;
-    let offset = 0, count = 0, chars = 0, invalid = false;
-    const tooLarge = format => ({cues:[],format,warning:'Too many lyrics or repeated timestamps. Shorten the file and try again.'});
-    if (typeof text !== 'string') text = '';
-    if (text.length > 128000) return tooLarge('plain');
-    for (const raw of text.split(/\r\n?|\n/)) {
-      let line = raw.trim();
-      if (!line || header.test(line)) continue;
-      const adjust = /^\[offset\s*:\s*([+-]?\d{1,9})\s*\]$/i.exec(line);
-      if (adjust) { offset = Number(adjust[1]); continue; }
-      const times = [];
-      let start = 0;
-      stamp.lastIndex = 0;
-      for (let match; (match = stamp.exec(line));) {
-        const [,min,sec,frac=''] = match;
-        times.push((Number(min)*60 + Number(sec))*1000 + Number(frac.padEnd(3,'0')));
-        start = stamp.lastIndex;
-      }
-      if (/^\[\d+:/.test(line.slice(start))) invalid = true;
-      line = line.slice(start).replace(/<\d{1,4}:[0-5]\d(?:[.:]\d{1,3})?>/g,'').trim().replace(/\s+/g,' ');
-      if (!line) continue;
-      if (!times.length) { plain.push(line); continue; }
-      // Bound repeated tags before expanding a single long line into many cues.
-      count += times.length;
-      chars += line.length * times.length;
-      if (count > 4096 || chars > 128000) return tooLarge('lrc');
-      for (const time of times) {
-        if (!timed.has(time)) timed.set(time,new Set());
-        timed.get(time).add(line);
-      }
-    }
-    const warnings = [];
-    if (invalid) warnings.push('Check malformed timestamps. Use [mm:ss.xx].');
-    if (!timed.size) {
-      if (plain.length > 4096) return tooLarge('plain');
-      const step = Number.isFinite(secondsPerLine) && secondsPerLine >= .001 ? secondsPerLine : 4;
-      const cues = plain.map((line,i) => ({time:i*step,text:line}));
-      return {cues,format:'plain',warning:warnings.join(' ')};
-    }
-    if (plain.length) warnings.push('Lines without timestamps were skipped.');
-    const cues = [];
-    // A positive LRC offset brings cues earlier. Keep simultaneous translations together.
-    for (const [ms,lines] of [...timed].sort((a,b) => a[0]-b[0])) {
-      const time = Math.max(0,ms-offset)/1000, text = [...lines].join(' / ');
-      if (cues.length && cues.at(-1).time === time) cues.at(-1).text += ' / ' + text;
-      else cues.push({time,text});
-    }
-    return {cues,format:'lrc',warning:warnings.join(' ')};
-  }
-
-  function createClock(cues) {
-    // Anchor once per user action. Any number of skipped frames costs no time.
-    const times = cues.map(cue => Math.round(cue.time*1000)), first = times[0] ?? 0;
-    const end = times.length ? times.at(-1)+4000 : 0;
-    let state = 'ready', base = first, anchor = 0;
-    function positionAt(nowMs) {
-      const elapsed = state === 'playing' ? Math.max(0,nowMs-anchor) : 0;
-      const pos = Math.min(end,base+elapsed);
-      if (times.length && pos >= end) { state = 'ended'; base = end; }
-      return pos;
-    }
-    function read(nowMs) {
-      const pos = positionAt(nowMs);
-      let index = 0, hi = times.length;
-      while (index+1 < hi) {
-        const mid = (index+hi) >> 1;
-        if (times[mid] <= pos) index = mid;
-        else hi = mid;
-      }
-      const next = times[index+1] ?? end;
-      const progress = times.length ? (pos-times[index])/(next-times[index]) : 0;
-      return {index,position:pos/1000,state,progress};
-    }
-    function reset() {
-      state = 'ready'; base = first; anchor = 0;
-      return read(0);
-    }
-    function toggle(nowMs) {
-      if (!times.length) return reset();
-      const pos = positionAt(nowMs);
-      base = state === 'ended' ? first : pos;
-      state = state === 'playing' ? 'paused' : 'playing';
-      anchor = nowMs;
-      return read(nowMs);
-    }
-    function seek(index,nowMs) {
-      if (!times.length) return reset();
-      if (state === 'ended') state = 'ready';
-      base = times[Math.max(0,Math.min(times.length-1,Math.trunc(index)))] ?? first;
-      anchor = nowMs;
-      return read(nowMs);
-    }
-    function nudge(deltaSeconds,nowMs) {
-      if (!times.length || !Number.isFinite(deltaSeconds)) return read(nowMs);
-      base = Math.max(first,positionAt(nowMs) + deltaSeconds*1000);
-      if (state === 'ended' && base < end) state = 'paused';
-      anchor = nowMs;
-      return read(nowMs);
-    }
-    return {read,toggle,seek,nudge,reset};
-  }
-  window.BloomTimeline = {parse,createClock};
-})();
-
-</script><script>
-// The headset owns the lyric clock. Music continues independently in its own app.
-(function(G){
- 'use strict';
- const headings={ready:'READY',playing:'PLAYING',paused:'PAUSED',ended:'FINISHED'};
- const actions={ready:'Start lyrics',playing:'Pause',paused:'Resume',ended:'Restart'};
- const help={
-  ready:'Left grip to start on the first word',
-  playing:'Left grip to pause     ·     A +0.25 s     B −0.25 s',
-  paused:'Left grip to resume     ·     Right stick to change lines',
-  ended:'Left grip to restart'
- };
- function draw(cues,{state,index},notice){
-  const canvas=document.createElement('canvas');
-  canvas.width=1280;canvas.height=640;
-  const g=canvas.getContext('2d'),bg=g.createLinearGradient(0,0,310,690);
-  bg.addColorStop(0,'#291928');bg.addColorStop(.55,'#140f19');bg.addColorStop(1,'#0d0a10');
-  g.fillStyle=bg;g.fillRect(0,0,1280,640);
-  g.textBaseline='middle';
-  function font(size,weight){g.font=weight+' '+size+'px system-ui, -apple-system, Arial, sans-serif'}
-  function label(text,x,y,size,ink,align='center'){
-   font(size,600);g.fillStyle=ink;g.textAlign=align;g.fillText(text,x,y,1160);
-  }
-  function lyric(text,y,size,ink,weight){
-   if(!text)return;
-   font(size,weight);
-   let rows=[text];
-   if(g.measureText(text).width>1150){
-    const mid=Math.floor(text.length/2),left=text.lastIndexOf(' ',mid),right=text.indexOf(' ',mid);
-    const split=right<0||(left>=0&&mid-left<=right-mid)?left:right;
-    if(split>0)rows=[text.slice(0,split),text.slice(split+1)];
-   }
-   const longest=Math.max(...rows.map(row=>g.measureText(row).width));
-   size=Math.max(16,Math.min(size,Math.floor(size*1150/longest)));
-   font(size,weight);g.fillStyle=ink;g.textAlign='center';
-   rows.forEach((line,i)=>g.fillText(line,640,y+(i-(rows.length-1)/2)*size*1.1,1150));
-  }
-  const accent=state==='playing'?'#94f3ce':'#ffb8d3';
-  g.fillStyle=accent;g.beginPath();g.arc(68,66,10,0,2*Math.PI);g.fill();
-  label(cues.length?headings[state]:'NO LYRICS',97,67,35,accent,'left');
-  label(cues.length?(index+1)+'   /   '+cues.length:'',1222,67,35,'#dfd4de','right');
-  g.fillStyle='#51404e';g.fillRect(58,116,1164,2);
-  lyric(cues[index]?.text||'Load lyrics at the desk',245,94,'#fffaf5',700);
-  lyric(cues[index+1]?.text,423,59,'#ffb8d3',500);
-  if(cues.length)label(notice||help[state],640,547,35,notice?'#94f3ce':'#d5cbd5');
-  return canvas;
- }
-
- G.createTimedLyrics=function({$,redraw,demo}){
-  const {parse,createClock}=G.BloomTimeline;
-  const text=$('cueText'),pace=$('cueSeconds');
-  const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.65,tilt:22,yaw:35,guide:true,progress:0};
-  let cues,clock,snapshot,canvas,notice='',expires=0,seconds=-1;
-  function card(){return canvas||(canvas=draw(cues,snapshot,notice))}
-  function refresh(){
-   const {index,state}=snapshot,empty=!cues.length;
-   $('timePrev').disabled=$('previewPrev').disabled=index<=0;
-   $('timeNext').disabled=$('previewNext').disabled=index>=cues.length-1;
-   $('timePlay').disabled=$('timeReset').disabled=empty;
-   $('timeBack').disabled=$('timeAhead').disabled=state==='ready'||state==='ended';
-   $('timePlay').textContent=actions[state];
-   $('timeHint').textContent=empty?'Load lyrics or try the sample.':
-    state==='ready'?'Start on the first word of the selected line. In VR, squeeze the left grip.':
-    state==='ended'?'The lyrics have ended. Restart on the first word.':
-    'Use A or B in VR to adjust timing. The music plays independently.';
-   $('previewCount').textContent=(empty?0:index+1)+' / '+cues.length;
-   if($('desk').open&&!$('lyricView').hidden)$('cuePreview').replaceChildren(card());
-   redraw();
-  }
-  function update(next,message=''){
-   const changed=!snapshot||snapshot.index!==next.index||snapshot.state!==next.state||message!==notice;
-   snapshot=next;notice=message;
-   fit.progress=cues.length?next.progress:-1;
-   if(seconds!==Math.floor(next.position)){
-    seconds=Math.floor(next.position);
-    $('timeValue').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-   }
-   if(changed){canvas=null;refresh()}
-   else if(next.state==='playing')redraw();
-  }
-  function tick(){
-   if(snapshot.state!=='playing'&&!notice)return;
-   const now=performance.now(),next=clock.read(now);
-   update(next,now<expires&&next.state!=='ended'?notice:'');
-  }
-  function toggle(){update(clock.toggle(performance.now()))}
-  function reset(){update(clock.reset())}
-  function step(n){
-   const now=performance.now(),current=clock.read(now),target=current.index+n;
-   if(target>=0&&target<cues.length)update(clock.seek(target,now));
-  }
-  function nudge(delta){
-   const now=performance.now(),current=clock.read(now);
-   if(current.state!=='playing'&&current.state!=='paused')return;
-   const next=clock.nudge(delta,now);
-   expires=now+950;
-   const change=next.position-current.position;
-   update(next,change?(change>0?'+':'−')+Math.abs(change).toFixed(2)+' s':'First line');
-  }
-  function load(value,sample=false){
-   const parsed=parse(value,Number(pace.value));
-   cues=parsed.cues;clock=createClock(cues);snapshot=null;
-   const timed=parsed.format==='lrc';
-   $('timeFormat').textContent=sample?'Sample':!cues.length?'Empty':timed?'LRC':'Plain text';
-   $('cuePace').hidden=timed||!cues.length;
-   $('paceLabel').textContent=pace.value+' s';
-   const status=!cues.length?'Add lyrics or try the sample.':
-    cues.length+(cues.length===1?' line':' lines')+(timed?' with timestamps.':' at a steady pace.');
-   $('cueMessage').textContent=[status,parsed.warning].filter(Boolean).join(' ');
-   reset();
-  }
-  function sample(){
-   const times=['00.00','03.25','06.50','09.50','13.00','16.25','19.50','23.00'];
-   text.value=demo.map((line,i)=>'[00:'+times[i]+'] '+line).join('\n');
-   load(text.value,true);
-  }
-  $('cueIntro').textContent='Paste your own or licensed lyrics. Use [mm:ss.xx] timestamps or one line per cue. Lyrics stay on this page.';
-  $('cueDirections').textContent='Play music separately. Squeeze the left grip on the first word of the selected line. Use the right stick to skip lines and A or B to fine-tune timing.';
-  $('showCues').textContent='Timed lyrics';
-  $('showScreenLabel').hidden=true;
-  $('timingHelp').hidden=false;
-  $('cueImport').textContent='Import .lrc or .txt';
-  $('cueFile').accept='.lrc,.txt,text/plain';
-  pace.oninput=()=>load(text.value);
-  $('timePrev').onclick=()=>step(-1);$('timeNext').onclick=()=>step(1);
-  $('timeBack').onclick=()=>nudge(-.25);$('timeAhead').onclick=()=>nudge(.25);
-  $('timePlay').onclick=toggle;$('timeReset').onclick=reset;
-  sample();
-  return {tick,toggle,nudge,reset,step,refresh,card,fit,load,sample,get count(){return cues.length}};
- };
-})(globalThis);
-
-</script><script>
 // Local rehearsal desk. Only an explicit click can load an official player.
 // No playback events, audio, credentials or lyric data pass between the two views.
 (function(G){
@@ -2937,13 +2632,7 @@ window.createCueScreen=function(gl){
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
-  const timed=G.BloomTests?.timed?G.createTimedLyrics({$,redraw,demo}):null;
-  if(timed){
-   listen=false;
-   $('editLyrics').onclick=()=>{listen=false;open()};
-  }
   function repaint(){
-   if(timed){timed.refresh();return}
    card=null;
    const label=lines.length?(i+1)+' / '+lines.length:'0 / 0';
    $('cueCount').textContent=label;$('previewCount').textContent=label;
@@ -2956,12 +2645,10 @@ window.createCueScreen=function(gl){
   }
   function getCard(){return card||(card=drawCard(el('canvas'),lines,i))}
   function step(n){
-   if(timed){timed.step(n);return}
    const next=Math.max(0,Math.min(lines.length-1,i+n));
    if(next!==i){i=next;repaint()}
   }
   function revise(){
-   if(timed){timed.load(text.value);return}
    const kept=lines[i];
    lines=cueLines(text.value);
    i=lines[i]===kept?i:0;
@@ -3026,7 +2713,7 @@ window.createCueScreen=function(gl){
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
   $('cueNext').onclick=$('previewNext').onclick=()=>step(1);
-  $('demoCues').onclick=()=>{if(timed){timed.sample();return}text.value=demo.join('\n');i=0;on.checked=true;revise()};
+  $('demoCues').onclick=()=>{text.value=demo.join('\n');i=0;on.checked=true;revise()};
   $('clearCues').onclick=()=>{text.value='';revise();text.focus()};
   text.oninput=revise;on.onchange=repaint;
   $('cueFile').onchange=async e=>{
@@ -3041,23 +2728,18 @@ window.createCueScreen=function(gl){
   };
   repaint();
   return {
-   open,step,timed,
+   open,step,
    get shown(){return desk.open},
-   get enabled(){return !monitor?.active&&!!(on.checked&&(timed?timed.count:lines.length))},
+   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
    atMic(value){
     here=value;
-    if(timed){
-     $('cueBar').hidden=true;$('timePanel').hidden=!here;$('tip').hidden=false;
-     return;
-    }
     $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!timed&&!monitor?.active&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(timed)renderer.render(vp,eye,timed.card(),timed.fit);
-    else if(!monitor?.active)renderer.render(vp,eye,getCard());
+    if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };
@@ -3305,7 +2987,6 @@ let pageFrame=0;
 function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
- desk.timed?.tick();
  if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
@@ -3403,12 +3084,6 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.BloomTests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
-  if(desk.timed&&desk.enabled&&view===1&&!e.target?.isContentEditable&&!e.target?.matches?.('input,textarea,select')){
-   if(e.code==='KeyT'){e.preventDefault();desk.timed.toggle();return}
-   if(e.code==='Comma'||e.code==='Period'){
-    e.preventDefault();desk.timed.nudge(e.code==='Period' ? .25 : -.25);return;
-   }
-  }
   if(desk.enabled&&(e.code==='BracketLeft'||e.code==='BracketRight')){
    e.preventDefault();desk.step(e.code==='BracketRight'?1:-1);return;
   }
@@ -3441,7 +3116,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||desk.timed?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -3466,7 +3141,6 @@ function visibilityXR(s){
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
  monitor?.xrState?.(s.visibilityState);
  xrAudio.grips=new WeakMap();
- if(desk.timed)xrAudio.faceButtons=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
@@ -3477,10 +3151,8 @@ function visibilityXR(s){
 }
 // WebXR squeeze events and xr-standard button 1 can describe the same grip.
 // Latch each input until release. A held grip at entry or refocus is ignored.
-function controllerGrip(s,source,event){
- if(session!==s||s.visibilityState!=='visible'||source.hand)return;
- const left=source.handedness==='left';
- if(source.handedness!=='right'&&!(left&&desk.timed))return;
+function rightGrip(s,source,event){
+ if(session!==s||s.visibilityState!=='visible'||source.handedness!=='right'||source.hand)return;
  const pad=source.gamepad;
  const button=pad?.mapping==='xr-standard'&&pad.buttons?.[1];
  const grips=xrAudio.grips,prior=grips.get(source);
@@ -3489,7 +3161,7 @@ function controllerGrip(s,source,event){
   grips.set(source,down?'down':'ready');return;
  }
  if(event==='start'){
-  if((prior||(left&&button))&&prior!=='ready')return;
+  if(prior&&prior!=='ready')return;
   grips.set(source,down?'down':'event');
  }else{
   if(!button)return;
@@ -3502,20 +3174,7 @@ function controllerGrip(s,source,event){
   grips.set(source,'down');
   if(prior!=='ready')return;
  }
- if(left){if(desk.enabled)desk.timed.toggle()}
- else if(voice){muteMic();xrAudio.toggles++}
-}
-// Sample both buttons on entry and refocus before accepting rising edges.
-function timedButtons(source){
- const pad=source.gamepad;
- if(source.handedness!=='right'||source.hand||pad?.mapping!=='xr-standard'||!pad.buttons?.[4])return;
- const buttons=xrAudio.faceButtons,prior=buttons.get(source);
- const down=(pad.buttons[4].pressed?1:0)|(pad.buttons[5]?.pressed?2:0);
- buttons.set(source,down);
- if(prior===undefined||!desk.enabled)return;
- const pressed=down&~prior;
- if(pressed===1)desk.timed.nudge(.25);
- if(pressed===2)desk.timed.nudge(-.25);
+ if(voice){muteMic();xrAudio.toggles++}
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -3574,7 +3233,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
-  xrAudio={state:null,inGap:false,toggles:0,
+  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -3592,13 +3251,13 @@ vr.onclick=async()=>{
   });
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
-   if(e.inputSource.handedness==='right'||desk.timed)controllerGrip(s,e.inputSource,'start');
+   if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
    else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
    else if(monitor?.toggle&&e.inputSource.handedness==='left'){
     monitor.toggle();vx=vz=0;snap=cueHeld=false;
    }
   });
-  s.addEventListener('squeezeend',e=>controllerGrip(s,e.inputSource,'end'));
+  s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -3622,7 +3281,6 @@ function xrFrame(now,frame){
   visibilityXR(s);
   if(alive&&s.visibilityState!=='hidden'){
    monitor?.tick?.();
-   desk.timed?.tick();
    paintXR(now,frame);
   }
   if(session===s)s.requestAnimationFrame(xrFrame);
@@ -3653,8 +3311,7 @@ function paintXR(now,frame){
  let turn=0,pager=0,dx=0,dy=0,pads=0;
  if(visible&&monitor?.editing)monitor.adjust(s.inputSources,dt);
  if(visible)for(const c of s.inputSources){
-  controllerGrip(s,c);
-  if(desk.timed)timedButtons(c);
+  if(c.handedness==='right')rightGrip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
   if(monitor?.editing)continue;
