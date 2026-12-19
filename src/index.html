@@ -48,6 +48,11 @@
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
+ <div id="shareTools" hidden>
+  <button id="shareButton">Share a tab or window</button>
+  <p id="shareStatus" role="status"></p>
+  <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
+ </div>
  <div id="frameTools" hidden>
   <div class="fitRow"><button id="adjust" aria-controls="fitControls" aria-expanded="false">Fit frame</button><button id="fitLock" hidden>Lock</button></div>
   <div id="fitControls" hidden>
@@ -84,6 +89,7 @@
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
+  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Choose a window or tab to show on stage. Requires browser support and permission.</span></a>
   <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -167,7 +173,8 @@
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
+ <p id="monitorHelp" hidden></p>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
  <dl>
@@ -177,7 +184,7 @@
  <dt>Zoom</dt><dd>Scroll or pinch</dd>
  <dt>Cycle lighting</dt><dd>L</dd>
  <dt>Pause the lights</dt><dd>Space</dd>
- <dt>Mixing desk</dt><dd>B</dd><dt>Previous / next line</dt><dd>[ &nbsp; ]</dd>
+ <dt>Mixing desk</dt><dd>B</dd><dt class="lyricKey">Previous / next line</dt><dd class="lyricKey">[ &nbsp; ]</dd>
  <dt>Mic settings / turn off</dt><dd>V</dd>
  <dt>Audience sound</dt><dd>M</dd>
  <dt>Hide controls</dt><dd>H</dd>

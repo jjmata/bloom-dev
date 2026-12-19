@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const tests=window.BloomTests;
-  if(!tests?.frame)return;
+  if(!tests?.frame&&!tests?.share)return;
   const $=id=>document.getElementById(id);
   const tools=$('monitorTools');
   tools.hidden=false;
@@ -11,6 +11,10 @@
   });
   const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
   const monitor=tests.monitor={fit};
+  $('monitorHelp').hidden=false;
+  for(const row of document.querySelectorAll('.lyricKey'))row.hidden=true;
+  if(tests.share){setupMirror();return}
+  $('monitorHelp').textContent='Left grip switches between adjusting the frame and walking. When adjusting, move it with the left stick and resize with the right. Hold the left trigger for turn and depth on the left stick and tilt on the right.';
   const key='bloom-dev.window-frame.v1';
   const axes=[
     ['right','Across',-2.5,2.5],['up','Level',.32,2.2],['depth','Depth',.65,3],
@@ -115,4 +119,70 @@
   $('fitReset').onclick=()=>{Object.assign(pose,defaults);apply();sync()};
   $('fitLock').onclick=monitor.toggle;
   $('frameTools').hidden=false;apply();edit(!saved);
+
+  // Only a user gesture can request a surface. Track lifetime is independent of the mic.
+  function setupMirror(){
+    const button=$('shareButton'),status=$('shareStatus'),fallback=$('frameFallback');
+    const devices=navigator.mediaDevices;
+    $('shareTools').hidden=false;
+    $('monitorHelp').textContent='Choose a tab or window before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    if(typeof devices?.getDisplayMedia!=='function'){
+      button.hidden=true;
+      status.textContent='This browser cannot share a tab or window with Bloom. You can still position a separate Quest window over a frame.';
+      return;
+    }
+    fit.video=true;
+    let stream=null,video=null,request=0,pending=false;
+    status.textContent='Choose a separate tab or window before VR. Video only, shown locally. Protected content may appear blank.';
+    const release=s=>s?.getTracks().forEach(t=>t.stop());
+    function stop(message='Sharing stopped.'){
+      request++;
+      if(!pending&&!stream)return;
+      pending=false;
+      if(video){
+        video.onerror=null;
+        video.pause();video.srcObject=null;
+      }
+      release(stream);stream=video=monitor.source=null;
+      monitor.live=false;monitor.invalidate?.();
+      button.textContent='Share a tab or window';
+      status.textContent=message;
+      fallback.hidden=false;tools.classList.remove('sharing');
+    }
+    monitor.stop=()=>stop();
+    monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
+    window.addEventListener('pagehide',monitor.stop);
+    button.onclick=async()=>{
+      if(pending||stream){stop();return}
+      const id=++request;
+      pending=true;tools.classList.add('sharing');
+      button.textContent='Cancel sharing';fallback.hidden=true;
+      status.textContent='Select a tab or window in the browser picker.';
+      try{
+        const chosen=await devices.getDisplayMedia({
+          video:{frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
+          audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
+        });
+        if(id!==request){release(chosen);return}
+        stream=chosen;
+        const track=stream.getVideoTracks()[0];
+        if(!track||track.readyState==='ended'||track.getSettings?.().displaySurface==='monitor'){
+          stop('Select a single tab or window. Full-screen sharing is disabled.');return;
+        }
+        track.addEventListener('ended',()=>{if(id===request)stop()},{once:true});
+        video=document.createElement('video');video.muted=true;video.playsInline=true;
+        video.onerror=()=>{if(id===request)monitor.failed()};
+        video.srcObject=stream;
+        await video.play();
+        if(id!==request)return;
+        pending=false;monitor.source=video;monitor.live=true;monitor.invalidate?.();
+        button.textContent='Stop sharing';
+        status.textContent='Live video only. Audio stays in the other app. Leaving VR ends sharing.';
+      }catch(e){
+        if(id!==request)return;
+        stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
+          'This browser could not start a mirror. Try a different tab or use Window frame.');
+      }
+    };
+  }
 })();

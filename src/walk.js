@@ -241,7 +241,7 @@ function update(now){
  if(walking)move(dt,held('KeyD')-held('KeyA')+stickX,held('KeyW')-held('KeyS')-stickY);
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
- if(!dirty&&!playing)return;
+ if(!dirty&&!playing&&!monitor?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
  scene.render(vp,cam.eye,clock,colors);desk.paint(gl,vp,cam.eye);
@@ -400,6 +400,7 @@ function visibilityXR(s){
  xrAudio.state=s.visibilityState;
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
+  monitor?.stop?.();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
  }else if(!xrAudio.hold){
@@ -443,7 +444,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
+ monitor?.stop?.();monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){

@@ -271,6 +271,10 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #sliders input{width:100%;margin:0;accent-color:#ffb1d3;cursor:pointer;touch-action:none}
 @media(max-width:650px){#monitorTools{top:129px;max-height:calc(100% - 218px);padding:10px 12px}}
 @media(max-height:420px){#monitorTools{top:72px;left:auto;right:var(--edge);max-height:calc(100% - 142px)}}
+#shareButton{width:100%}
+#monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
+#frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
+#monitorHelp{color:var(--pink)}
 </style>
 </head>
 <body>
@@ -312,6 +316,11 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
+ <div id="shareTools" hidden>
+  <button id="shareButton">Share a tab or window</button>
+  <p id="shareStatus" role="status"></p>
+  <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
+ </div>
  <div id="frameTools" hidden>
   <div class="fitRow"><button id="adjust" aria-controls="fitControls" aria-expanded="false">Fit frame</button><button id="fitLock" hidden>Lock</button></div>
   <div id="fitControls" hidden>
@@ -348,6 +357,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
+  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Choose a window or tab to show on stage. Requires browser support and permission.</span></a>
   <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -431,7 +441,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
+ <p id="monitorHelp" hidden></p>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Mute / unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
  <dl>
@@ -441,7 +452,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <dt>Zoom</dt><dd>Scroll or pinch</dd>
  <dt>Cycle lighting</dt><dd>L</dd>
  <dt>Pause the lights</dt><dd>Space</dd>
- <dt>Mixing desk</dt><dd>B</dd><dt>Previous / next line</dt><dd>[ &nbsp; ]</dd>
+ <dt>Mixing desk</dt><dd>B</dd><dt class="lyricKey">Previous / next line</dt><dd class="lyricKey">[ &nbsp; ]</dd>
  <dt>Mic settings / turn off</dt><dd>V</dd>
  <dt>Audience sound</dt><dd>M</dd>
  <dt>Hide controls</dt><dd>H</dd>
@@ -577,9 +588,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['focus','singer','frame'].includes(selected) ? selected : 'original';
+  const choice = ['focus','singer','frame','share'].includes(selected) ? selected : 'original';
   const tests = window.BloomTests = {
-    choice, frame: choice === 'frame', focus: choice === 'focus', singer: choice === 'singer',
+    choice, share: choice === 'share', frame: choice === 'frame', focus: choice === 'focus', singer: choice === 'singer',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -608,7 +619,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 (() => {
   'use strict';
   const tests=window.BloomTests;
-  if(!tests?.frame)return;
+  if(!tests?.frame&&!tests?.share)return;
   const $=id=>document.getElementById(id);
   const tools=$('monitorTools');
   tools.hidden=false;
@@ -617,6 +628,10 @@ dd{margin:0;text-align:right;color:var(--pink)}
   });
   const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
   const monitor=tests.monitor={fit};
+  $('monitorHelp').hidden=false;
+  for(const row of document.querySelectorAll('.lyricKey'))row.hidden=true;
+  if(tests.share){setupMirror();return}
+  $('monitorHelp').textContent='Left grip switches between adjusting the frame and walking. When adjusting, move it with the left stick and resize with the right. Hold the left trigger for turn and depth on the left stick and tilt on the right.';
   const key='bloom-dev.window-frame.v1';
   const axes=[
     ['right','Across',-2.5,2.5],['up','Level',.32,2.2],['depth','Depth',.65,3],
@@ -721,6 +736,72 @@ dd{margin:0;text-align:right;color:var(--pink)}
   $('fitReset').onclick=()=>{Object.assign(pose,defaults);apply();sync()};
   $('fitLock').onclick=monitor.toggle;
   $('frameTools').hidden=false;apply();edit(!saved);
+
+  // Only a user gesture can request a surface. Track lifetime is independent of the mic.
+  function setupMirror(){
+    const button=$('shareButton'),status=$('shareStatus'),fallback=$('frameFallback');
+    const devices=navigator.mediaDevices;
+    $('shareTools').hidden=false;
+    $('monitorHelp').textContent='Choose a tab or window before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    if(typeof devices?.getDisplayMedia!=='function'){
+      button.hidden=true;
+      status.textContent='This browser cannot share a tab or window with Bloom. You can still position a separate Quest window over a frame.';
+      return;
+    }
+    fit.video=true;
+    let stream=null,video=null,request=0,pending=false;
+    status.textContent='Choose a separate tab or window before VR. Video only, shown locally. Protected content may appear blank.';
+    const release=s=>s?.getTracks().forEach(t=>t.stop());
+    function stop(message='Sharing stopped.'){
+      request++;
+      if(!pending&&!stream)return;
+      pending=false;
+      if(video){
+        video.onerror=null;
+        video.pause();video.srcObject=null;
+      }
+      release(stream);stream=video=monitor.source=null;
+      monitor.live=false;monitor.invalidate?.();
+      button.textContent='Share a tab or window';
+      status.textContent=message;
+      fallback.hidden=false;tools.classList.remove('sharing');
+    }
+    monitor.stop=()=>stop();
+    monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
+    window.addEventListener('pagehide',monitor.stop);
+    button.onclick=async()=>{
+      if(pending||stream){stop();return}
+      const id=++request;
+      pending=true;tools.classList.add('sharing');
+      button.textContent='Cancel sharing';fallback.hidden=true;
+      status.textContent='Select a tab or window in the browser picker.';
+      try{
+        const chosen=await devices.getDisplayMedia({
+          video:{frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
+          audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
+        });
+        if(id!==request){release(chosen);return}
+        stream=chosen;
+        const track=stream.getVideoTracks()[0];
+        if(!track||track.readyState==='ended'||track.getSettings?.().displaySurface==='monitor'){
+          stop('Select a single tab or window. Full-screen sharing is disabled.');return;
+        }
+        track.addEventListener('ended',()=>{if(id===request)stop()},{once:true});
+        video=document.createElement('video');video.muted=true;video.playsInline=true;
+        video.onerror=()=>{if(id===request)monitor.failed()};
+        video.srcObject=stream;
+        await video.play();
+        if(id!==request)return;
+        pending=false;monitor.source=video;monitor.live=true;monitor.invalidate?.();
+        button.textContent='Stop sharing';
+        status.textContent='Live video only. Audio stays in the other app. Leaving VR ends sharing.';
+      }catch(e){
+        if(id!==request)return;
+        stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
+          'This browser could not start a mirror. Try a different tab or use Window frame.');
+      }
+    };
+  }
 })();
 
 </script>
@@ -2568,7 +2649,7 @@ function update(now){
  if(walking)move(dt,held('KeyD')-held('KeyA')+stickX,held('KeyW')-held('KeyS')-stickY);
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
- if(!dirty&&!playing)return;
+ if(!dirty&&!playing&&!monitor?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
  scene.render(vp,cam.eye,clock,colors);desk.paint(gl,vp,cam.eye);
@@ -2727,6 +2808,7 @@ function visibilityXR(s){
  xrAudio.state=s.visibilityState;
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
+  monitor?.stop?.();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
  }else if(!xrAudio.hold){
@@ -2770,7 +2852,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
+ monitor?.stop?.();monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
