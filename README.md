@@ -34,7 +34,6 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 | Test | What to try |
 | --- | --- |
 | [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
-| [Singer monitor](https://jjmata.github.io/bloom-dev/?test=singer) | Sing without switching windows. You hear your own voice naturally plus a short room reflection. At zero room echo the vocal output is silent. Device latency can still affect the reflection. |
 | [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.

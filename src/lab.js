@@ -6,10 +6,10 @@
   if (!dev && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
-  const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['singer','share'].includes(selected) ? selected : 'original';
-  const tests = window.BloomTests = {
-    choice, share: choice === 'share', singer: choice === 'singer',
+  const share = new URLSearchParams(location.search).get('test') === 'share';
+  const choice = share ? 'share' : 'original';
+  window.BloomTests = {
+    choice, share,
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -19,12 +19,4 @@
   $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
   $('labClose').onclick = () => menu.close();
   menu.addEventListener('keydown', e => e.stopPropagation());
-
-  if (tests.singer) {
-    $('testNote').hidden = false;
-    $('mixTitle').textContent = 'Singer monitor';
-    $('testNote').textContent = 'Hear your voice naturally, with a short room tail. At zero echo, there is no vocal playback.';
-    $('levelLabel').textContent = 'Room level';
-    $('echoLabel').textContent = 'Room echo';
-  }
 })();

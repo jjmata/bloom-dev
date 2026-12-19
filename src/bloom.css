@@ -241,7 +241,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #testMenu a[aria-current]::after{content:'✓';font-size:18px}
 #testMenu a:hover{background:#ffbad022}
 #testMenu a:focus-visible{outline:2px solid #ffe4ef;outline-offset:2px}
-#testNote,#focusReport{color:var(--pink);border-left:2px solid #eeaec8;padding-left:12px}
+#focusReport{color:var(--pink);border-left:2px solid #eeaec8;padding-left:12px}
 @media(max-width:960px){#labBtn{padding:0 12px;margin-left:12px;min-height:38px;font-size:14px}#labBtn svg{display:none}.top:has(#labBtn:not([hidden])) #micRange{display:none}}
 @media(max-width:800px){.top:has(#labBtn:not([hidden])) h1{display:none}#labBtn{margin-left:0}}
 @media(max-width:650px){#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px;padding:0 14px}.top:has(#labBtn:not([hidden])) h1{display:flex}#testMenu{padding:20px}}

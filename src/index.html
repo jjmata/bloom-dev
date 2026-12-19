@@ -79,7 +79,6 @@
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
-  <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
  <p>Enable the mic before entering VR. Squeeze the right grip to switch between LIVE and MUTE.</p>
 </dialog>
@@ -141,15 +140,14 @@
 </dialog>
 <dialog id="mix" aria-labelledby="mixTitle">
  <div class="row"><h2 id="mixTitle">Stage mic</h2><button id="mixClose" aria-label="Close sound controls" class="disc">×</button></div>
- <p id="testNote" hidden></p>
  <p>Use headphones and start with the volume low. Your voice plays back on this device. Bloom never records or uploads your voice.</p>
  <div class="mixStrip">
   <div class="row"><span><i id="mixLight"></i>Vocal output</span><span id="micDistance">Off</span></div>
   <div id="meter"><i id="meterFill"></i></div>
  </div>
- <label for="level" class="row"><span id="levelLabel">PA level</span> <output id="levelVal">62%</output></label>
+ <label for="level" class="row">PA level <output id="levelVal">62%</output></label>
  <input id="level" type="range" min="0" max="100" value="62">
- <label for="echo" class="row"><span id="echoLabel">Arena echo</span> <output id="echoVal">36%</output></label>
+ <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic to step up to the stand.</p>

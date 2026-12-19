@@ -25,13 +25,14 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') 
 for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']) {
   assert.equal(load('share', {}, site).page.BloomTests, undefined)
 }
-for (const name of ['focus', 'singer', 'original', 'unknown']) {
+for (const name of ['focus', 'original', 'unknown']) {
   assert.equal(load(name).monitor, undefined)
 }
 // Retired test bookmarks should load the regular stage without starting a mirror.
-for (const name of ['frame','timed']) {
+for (const name of ['frame', 'singer', 'timed']) {
   const {page, monitor} = load(name, {getDisplayMedia() { assert.fail('Unexpected capture') }})
   assert.equal(page.BloomTests.choice, 'original')
+  assert.equal(page.BloomTests.share, false)
   assert.equal(monitor.active, false)
 }
 
