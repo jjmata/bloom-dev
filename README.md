@@ -21,6 +21,24 @@ Before entering VR, select **Mic → Enable mic**. While Bloom has focus, squeez
 
 Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. To see the number of grip toggles, open **?** after VR.
 
+### Timed lyrics on Quest
+
+If the shared Spotify window goes black when you minimize it, open [Timed lyrics](https://jjmata.github.io/bloom-dev/?test=timed). This test draws the words in Bloom without screen sharing. The sample is ready to try, even without music.
+
+1. Choose **Load lyrics** and paste or import your own or licensed lyrics. A timed `.lrc` file works best. For plain text, choose the number of seconds per line. Editing lyrics or changing the pace resets the clock. Lyrics stay in memory until you reload or leave the page.
+2. Select **Go to mic**. Enable your microphone if desired, play the song separately on the headset and enter VR. The first line is already visible in white, with the next in pink.
+3. Squeeze the **left grip** on the first word of the white line. This starts the clock at that line’s timestamp, skipping any instrumental lead-in. Squeeze again to pause or resume. The bar measures time until the next line. After the last line, squeeze to restart.
+4. Tap **A** to advance the lyrics by 0.25 seconds or **B** to move them back by 0.25 seconds. Flick the **right stick** up or down to jump to the previous or next line. The **right grip** still toggles mic mute.
+
+Bloom runs its own clock. Pausing or skipping the music requires adjusting the lyrics separately. On desktop in **On stage**, press **T** to start or pause, **,** or **.** to adjust timing, and **[** or **]** to change lines.
+
+For example, starting on the first word below brings up the next line 3.25 seconds later.
+
+```text
+[00:12.00]We missed the last train home
+[00:15.25]So we sang until the first
+```
+
 ### If the mirror turns black
 
 Choose the Spotify **tab** in the picker if offered. In VR, Bloom reads the shared video track directly where supported. It falls back to individual frames or a muted video preview. If the picture goes black, squeeze the **left grip** once. A pink mark in the top left means the alternate canvas rendering path is on. Squeeze again to return. Both use the same authorized video track.
@@ -34,6 +52,7 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 | Test | What to try |
 | --- | --- |
 | [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
+| [Timed lyrics](https://jjmata.github.io/bloom-dev/?test=timed) | Keep music playing separately and run timed cues directly on the stage monitor. |
 | [Singer monitor](https://jjmata.github.io/bloom-dev/?test=singer) | Sing without switching windows. You hear your own voice naturally plus a short room reflection. At zero room echo the vocal output is silent. Device latency can still affect the reflection. |
 | [Window frame](https://jjmata.github.io/bloom-dev/?test=frame) | Position a separate Quest window over a 3D frame. The two windows remain independent. Bloom cannot move or read Spotify. |
 | [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
@@ -90,6 +109,8 @@ node scripts/test-mic.mjs
 node scripts/test-monitor.mjs
 node scripts/test-mirror.mjs
 node scripts/test-screen.mjs
+node scripts/test-timeline.mjs
+node scripts/test-timed.mjs
 ```
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.

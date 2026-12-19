@@ -11,7 +11,7 @@ for (const filename of ['camera.js', 'scene.js']) {
   new Script(source, {filename}).runInContext(context)
 }
 
-let unit, aspect, probes = 0, error = 0, mipmaps = 0
+let unit, aspect, progress, probes = 0, error = 0, mipmaps = 0
 const copies = [], uploads = []
 function copy(kind, source) {
   assert.equal(unit, 4)
@@ -28,6 +28,7 @@ const gl = new Proxy({
   texSubImage2D(...args) { copy('update', args.at(-1)) },
   generateMipmap() { mipmaps++ },
   getError() { probes++; const result = error; error = 0; return result },
+  uniform1f(location, value) { progress = value },
   uniform2f(location, x, y) { aspect = [x, y] }
 }, {get: (obj, key) => obj[key] ?? (() => {})})
 
@@ -90,5 +91,10 @@ pair(card, 'allocate', null)
 pair(card, null, null)
 pair(card, 'clear', {...fit, video: false, guide: false})
 pair(card, 'allocate', {...fit, video: false, guide: true})
+assert.equal(progress, -1)
+for (const next of [0, .5, 1]) {
+  pair(card, null, {...fit, video:false, guide:true, progress:next})
+  assert.equal(progress, next, 'stereo timer advances without uploading the card again')
+}
 assert.equal(mipmaps, 2, 'only static cue cards and calibration guides get mipmaps')
 console.log('Passed stereo mirror uploads, frame retention, fallback and texture cleanup')

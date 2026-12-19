@@ -8,8 +8,8 @@ const scripts = ['camera.js', 'walk.js'].map(filename =>
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
-async function enterVR(arm = true, monitor) {
-  let now = 0, nextFrame, requests = 0, monitoring = true
+async function enterVR(arm = true, monitor, desk = {atMic() {}, paint() {}}) {
+  let now = 0, nextFrame, pageFrame, requests = 0, monitoring = true
   let lamp = 0
   const timers = new Map()
   function advance(ms) {
@@ -39,7 +39,7 @@ async function enterVR(arm = true, monitor) {
   const page = target({
     console, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
     performance: {now: () => now}, matchMedia: () => ({matches: false}),
-    requestAnimationFrame() {}, cancelAnimationFrame() {},
+    requestAnimationFrame(fn) { pageFrame = fn }, cancelAnimationFrame() {},
     setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
     clearTimeout: fn => timers.delete(fn),
     document: target({
@@ -58,7 +58,7 @@ async function enterVR(arm = true, monitor) {
     createBloom: () => ({moods: [Array(3).fill([0, 0, 0])], render() {}, setMic(value) { lamp = value }}),
     hall: {},
     BloomPA: {pickup: () => ({d: 0}), mixGraph: () => graph},
-    BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
+    BloomDesk: {makeDesk: () => desk}
   })
   if (monitor) page.BloomMonitor = monitor
   page.window = page
@@ -92,7 +92,7 @@ async function enterVR(arm = true, monitor) {
   }
   draw()
   if (arm) check(true)
-  return {draw, visible, check, stopped, session, track, page, ui, requests: () => requests}
+  return {draw, visible, check, stopped, session, track, page, ui, requests: () => requests, desktop: () => pageFrame(now)}
 }
 
 const right = {handedness: 'right'}
@@ -235,10 +235,104 @@ const end = (session, inputSource = right) => emit(session, 'squeezeend', {input
   emit(session, 'end')
   assert.deepEqual(events, ['tick', 'stop'])
 }
+{
+  const actions = [], cameras = []
+  let ticks = 0
+  const desk = {
+    enabled: true,
+    atMic(here) { cameras.push(here) },
+    paint() {},
+    step(delta) { actions.push(delta) },
+    timed: {
+      tick() { ticks++ },
+      toggle() { actions.push('toggle') },
+      nudge(delta) { actions.push(delta) }
+    }
+  }
+  const {session, page, draw, check, visible, desktop} = await enterVR(true, null, desk)
+  assert.equal(cameras[1], true, 'start on stage before arming the mic or entering VR')
+  assert.equal(ticks, 1)
+  const pad = handedness => ({handedness, gamepad: {mapping: 'xr-standard', axes: [0, 0, 0, 0],
+    buttons: Array.from({length: 6}, () => ({pressed: false}))}})
+  const left = pad('left'), right = pad('right')
+  session.inputSources = [left, right]
+  const grip = left.gamepad.buttons[1], [a, b] = right.gamepad.buttons.slice(4)
+  grip.pressed = a.pressed = true // Held on connection.
+  draw()
+  grip.pressed = a.pressed = false
+  draw()
+  start(session, left)
+  grip.pressed = true
+  draw()
+  start(session, left)
+  draw()
+  check(true)
+  grip.pressed = false
+  end(session, left)
+  draw()
+  assert.deepEqual(actions.splice(0), ['toggle'], 'event and polling share one grip latch')
+  a.pressed = true
+  draw()
+  draw()
+  a.pressed = false
+  b.pressed = true
+  draw()
+  draw()
+  b.pressed = false
+  right.gamepad.axes[3] = 1
+  draw()
+  draw()
+  right.gamepad.axes[3] = 0
+  draw()
+  assert.deepEqual(actions.splice(0), [.25, -.25, 1], 'one nudge or cue per press')
+  start(session, right)
+  check(false)
+  const before = ticks
+  visible('visible-blurred')
+  grip.pressed = a.pressed = true
+  draw(false)
+  visible('visible')
+  start(session, left)
+  draw()
+  check(false)
+  assert.equal(ticks, before + 2, 'clock keeps ticking through tracking and focus loss')
+  assert.deepEqual(actions, [], 'no held presses on refocus')
+  grip.pressed = a.pressed = false
+  draw()
+  grip.pressed = a.pressed = true
+  draw()
+  assert.deepEqual(actions.splice(0), ['toggle', .25], 'polling re-arms after release')
+  desk.enabled = false
+  grip.pressed = a.pressed = false
+  draw()
+  grip.pressed = b.pressed = true
+  draw()
+  assert.deepEqual(actions, [])
+  emit(session, 'end')
+
+  desk.enabled = true
+  desk.shown = true
+  const after = ticks
+  const key = (code, repeat = false) => emit(page, 'keydown', {code, repeat})
+  desktop()
+  assert.equal(ticks, after + 1, 'desktop clock resumes even with the desk open')
+  key('KeyT')
+  desk.shown = false
+  page.matches = () => true // Simulated focus in an input.
+  key('Comma')
+  delete page.matches
+  key('KeyT')
+  key('KeyT', true)
+  key('Comma')
+  key('Period')
+  key('Digit1')
+  key('KeyT')
+  assert.deepEqual(actions, ['toggle', -.25, .25], 'shortcuts apply on stage only')
+}
 for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track', 'ended']]) {
   const test = await enterVR()
   test.visible('visible-blurred')
   emit(test[source], event)
   test.stopped()
 }
-console.log('Passed right-grip toggles, lamp state, mic gating and XR mirror lifecycle tests')
+console.log('Passed grip toggles, lamp state, mic gating, XR mirror lifecycle and timed lyric controls')

@@ -78,7 +78,13 @@
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
+  const timed=G.BloomTests?.timed?G.createTimedLyrics({$,redraw,demo}):null;
+  if(timed){
+   listen=false;
+   $('editLyrics').onclick=()=>{listen=false;open()};
+  }
   function repaint(){
+   if(timed){timed.refresh();return}
    card=null;
    const label=lines.length?(i+1)+' / '+lines.length:'0 / 0';
    $('cueCount').textContent=label;$('previewCount').textContent=label;
@@ -91,10 +97,12 @@
   }
   function getCard(){return card||(card=drawCard(el('canvas'),lines,i))}
   function step(n){
+   if(timed){timed.step(n);return}
    const next=Math.max(0,Math.min(lines.length-1,i+n));
    if(next!==i){i=next;repaint()}
   }
   function revise(){
+   if(timed){timed.load(text.value);return}
    const kept=lines[i];
    lines=cueLines(text.value);
    i=lines[i]===kept?i:0;
@@ -159,7 +167,7 @@
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
   $('cueNext').onclick=$('previewNext').onclick=()=>step(1);
-  $('demoCues').onclick=()=>{text.value=demo.join('\n');i=0;on.checked=true;revise()};
+  $('demoCues').onclick=()=>{if(timed){timed.sample();return}text.value=demo.join('\n');i=0;on.checked=true;revise()};
   $('clearCues').onclick=()=>{text.value='';revise();text.focus()};
   text.oninput=revise;on.onchange=repaint;
   $('cueFile').onchange=async e=>{
@@ -174,18 +182,23 @@
   };
   repaint();
   return {
-   open,step,
+   open,step,timed,
    get shown(){return desk.open},
-   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
+   get enabled(){return !monitor?.active&&!!(on.checked&&(timed?timed.count:lines.length))},
    atMic(value){
     here=value;
+    if(timed){
+     $('cueBar').hidden=true;$('timePanel').hidden=!here;$('tip').hidden=false;
+     return;
+    }
     $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!timed&&!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(!monitor?.active)renderer.render(vp,eye,getCard());
+    if(timed)renderer.render(vp,eye,timed.card(),timed.fit);
+    else if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };

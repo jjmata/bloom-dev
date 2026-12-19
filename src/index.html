@@ -47,6 +47,23 @@
   <button id="full" class="disc" aria-label="Enter fullscreen" title="Fullscreen (F)"><svg><use href="#expand"/></svg></button>
  </div>
 </div>
+<aside id="timePanel" aria-label="Timed lyrics" hidden>
+ <div class="row timeTop">
+  <button id="editLyrics" aria-haspopup="dialog" aria-controls="desk">Load lyrics <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 14v6h16v-6"/></svg></button>
+  <span id="timeFormat">Sample</span>
+ </div>
+ <div class="row transport">
+  <button id="timePrev" aria-label="Previous lyric" title="Previous lyric ([)"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7Z"/></svg></button>
+  <button id="timePlay" title="Start or pause lyrics (T)">Start lyrics</button>
+  <button id="timeNext" aria-label="Next lyric" title="Next lyric (])"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7Z"/></svg></button>
+ </div>
+ <div class="row trim">
+  <button id="timeBack" aria-label="Move lyric clock back a quarter second">−0.25 s</button>
+  <button id="timeReset" title="Reset lyrics to the first line" aria-label="Reset lyrics to first line"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg><span id="timeValue">0:00</span></button>
+  <button id="timeAhead" aria-label="Advance lyric clock a quarter second">+0.25 s</button>
+ </div>
+ <p id="timeHint">Start on the first word. In VR, squeeze the left grip.</p>
+</aside>
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
   <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
@@ -89,6 +106,7 @@
  <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
+  <a id="try-timed" href="?test=timed"><strong>Timed lyrics</strong><span>Play music separately. Start the lyrics on the first word with the left grip. No screen sharing needed.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
@@ -131,19 +149,24 @@
  <section id="lyricView" hidden>
   <div class="deskStrip">
    <div class="row"><label for="cueText">Lyrics</label><button id="demoCues">Try sample</button></div>
-   <p>Paste your own or licensed lyrics, one line per cue. They stay on this page.</p>
+   <p id="cueIntro">Paste your own or licensed lyrics, one line per cue. They stay on this page.</p>
    <textarea id="cueText" rows="6" maxlength="32000" autocomplete="off" spellcheck="false" placeholder="One line per cue"></textarea>
    <div class="row">
-    <label class="loadText">Import .txt<input type="file" id="cueFile" accept=".txt,text/plain"></label>
+    <label class="loadText"><span id="cueImport">Import .txt</span><input type="file" id="cueFile" accept=".txt,text/plain"></label>
     <button id="clearCues">Clear</button>
+   </div>
+   <div id="cuePace" hidden>
+    <label for="cueSeconds">Seconds per line</label>
+    <input id="cueSeconds" type="range" min="1" max="10" step="0.25" value="4">
+    <output for="cueSeconds" id="paceLabel">4 s</output>
    </div>
    <p id="cueMessage" role="status">The sample is original. Replace it with your words.</p>
   </div>
   <div id="cueOutput">
-   <div class="row"><h3>Monitor preview</h3><label class="switch"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
+   <div class="row"><h3>Monitor preview</h3><label class="switch" id="showScreenLabel"><input type="checkbox" id="screenOn" checked>Show on stage</label></div>
    <div id="cuePreview"></div>
    <div class="row previewTools"><button id="previewPrev">Previous</button><span id="previewCount"></span><button id="previewNext">Next</button></div>
-   <p>Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+   <p id="cueDirections">Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
   </div>
  </section>
  <footer class="row">
@@ -176,6 +199,7 @@
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
+ <p id="timingHelp" hidden>Left grip starts or pauses the lyric clock. Flick the right stick up or down to align a line. A advances the clock by 0.25 s. B moves it back by 0.25 s. On desktop, use T and the period or comma keys.</p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
@@ -202,6 +226,6 @@
 </main>
 <script src="analytics.js"></script>
 <script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script>
-<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="walk.js"></script>
+<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="timeline.js"></script><script src="timed.js"></script><script src="desk.js"></script><script src="walk.js"></script>
 </body>
 </html>

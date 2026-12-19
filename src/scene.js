@@ -732,6 +732,7 @@ window.createCueScreen=function(gl){
  uniform vec3 eye;
  uniform sampler2D panel;
  uniform vec2 videoFit;
+ uniform float cueProgress;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
@@ -740,6 +741,9 @@ window.createCueScreen=function(gl){
   if(T.r<0.){
    vec2 st=(uv-.5)*videoFit+.5;
    vec3 glass=texture(panel,st).rgb;
+   // Animate the line timer without uploading a new lyric texture every frame.
+   if(cueProgress>=0. && uv.y>.926 && uv.y<.944 && uv.x>.045 && uv.x<.955)
+     glass=uv.x<.045+.91*cueProgress?vec3(1.,.65,.79):vec3(.23,.18,.24);
    if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
@@ -754,6 +758,7 @@ window.createCueScreen=function(gl){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
+ const progressLoc=gl.getUniformLocation(program,'cueProgress');
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -837,6 +842,7 @@ window.createCueScreen=function(gl){
    const ok=upload(source,fit,onUpload);
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.uniform1f(progressLoc,fit?.progress??-1);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);

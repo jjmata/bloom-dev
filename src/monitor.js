@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const tests=window.BloomTests;
+  if(tests?.timed)return;
   const dedicated=!!(tests?.frame||tests?.share);
   if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
   const $=id=>document.getElementById(id);

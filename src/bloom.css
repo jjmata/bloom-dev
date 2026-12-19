@@ -275,3 +275,34 @@ dd{margin:0;text-align:right;color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
 #mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
+
+/* Timed lyrics run on the stage clock, independent of the music window. */
+#timePanel{position:absolute;top:calc(max(env(safe-area-inset-top),clamp(18px,3.6vh,48px)) + 65px);left:var(--edge);width:270px;max-width:calc(100vw - 2 * var(--edge));padding:15px;border:1px solid #ffe4f333;border-radius:21px;background:linear-gradient(140deg,#301b30ed,#130f1bea);backdrop-filter:blur(18px);box-shadow:0 12px 35px #09030e45}
+.clean #timePanel{display:none}
+#timePanel .row{gap:6px}
+#timePanel button{min-height:39px;border-radius:28px;padding:0 10px;font-size:14px;font-weight:560}
+#timePanel button:disabled{opacity:.35;cursor:default}
+#timePanel button:hover:enabled{background:#fff2}
+#timePanel .timeTop{margin:0 3px 11px}
+#timePanel #editLyrics{min-height:29px;padding:0;font-size:16px;font-weight:590;gap:8px;color:#ffe1ef}
+#timePanel #editLyrics:hover{color:#fff;text-decoration:underline;text-underline-offset:4px;background:none}
+#editLyrics svg{width:16px;height:16px}
+#timeFormat{color:#d5bacd;font-size:13px}
+#timePanel .transport button{background:#fff1;border:1px solid #fff2}
+#timePanel .transport svg{width:17px;height:17px}
+#timePanel #timePlay{background:var(--pink);color:#2e1526;flex:1;font-weight:630;min-height:43px}
+#timePanel #timePlay:hover:enabled{background:#fff4fa}
+#timePanel .trim{margin:6px 0 0}
+#timePanel .trim button{font-size:13px;color:#eccfe1;font-variant-numeric:tabular-nums;white-space:nowrap;gap:5px;padding:0 7px;min-height:33px}
+#timePanel #timeReset{color:#fff}
+#timeReset svg{height:15px;width:15px}
+#timeHint{font-size:13px;line-height:1.45;margin:9px 2px 0;padding-top:11px;border-top:1px solid #ffffff1a;color:#dfd1de}
+#cuePace{display:flex;align-items:center;gap:8px;margin-top:16px}
+#cuePace label,#paceLabel{font-size:13px;white-space:nowrap}
+#cuePace input{accent-color:var(--pink);flex:1;min-width:48px;width:65px}
+#paceLabel{min-width:42px;text-align:right;color:var(--pink)}
+#timingHelp{color:var(--pink)}
+@media(max-width:1100px){#timePanel{width:242px;padding:12px}#timePanel .trim button{padding:0 4px}}
+@media(max-width:850px),(max-height:640px){#timeHint,#timeFormat{display:none}#timePanel{width:auto;padding:7px 10px;display:flex;align-items:center;gap:12px;border-radius:32px}#timePanel .timeTop,#timePanel .trim{margin:0}#timePanel #editLyrics{font-size:14px;padding-left:5px}#timePanel #timePlay{min-width:105px;min-height:36px}#timePanel button{min-height:36px}}
+@media(max-width:650px){#timePanel{top:125px;gap:7px;left:50%;transform:translateX(-50%);width:max-content}#timePanel .trim,#editLyrics svg{display:none}#timePanel #timePlay{min-width:90px;font-size:13px}#timePanel #editLyrics{font-size:13px;padding:0 3px}#timePanel button{padding:0 7px}}
+@media(max-height:490px){#timePanel{left:auto;right:var(--edge);transform:none;top:67px;max-width:calc(100vw - 150px);padding:5px 8px}#timePanel .trim,#timePanel #editLyrics svg{display:none}}

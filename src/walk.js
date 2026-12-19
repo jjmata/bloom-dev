@@ -237,6 +237,7 @@ let pageFrame=0;
 function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
+ desk.timed?.tick();
  if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
@@ -334,6 +335,12 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.BloomTests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
+  if(desk.timed&&desk.enabled&&view===1&&!e.target?.isContentEditable&&!e.target?.matches?.('input,textarea,select')){
+   if(e.code==='KeyT'){e.preventDefault();desk.timed.toggle();return}
+   if(e.code==='Comma'||e.code==='Period'){
+    e.preventDefault();desk.timed.nudge(e.code==='Period' ? .25 : -.25);return;
+   }
+  }
   if(desk.enabled&&(e.code==='BracketLeft'||e.code==='BracketRight')){
    e.preventDefault();desk.step(e.code==='BracketRight'?1:-1);return;
   }
@@ -366,7 +373,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||desk.timed?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -391,6 +398,7 @@ function visibilityXR(s){
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
  monitor?.xrState?.(s.visibilityState);
  xrAudio.grips=new WeakMap();
+ if(desk.timed)xrAudio.faceButtons=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
@@ -401,8 +409,10 @@ function visibilityXR(s){
 }
 // WebXR squeeze events and xr-standard button 1 can describe the same grip.
 // Latch each input until release. A held grip at entry or refocus is ignored.
-function rightGrip(s,source,event){
- if(session!==s||s.visibilityState!=='visible'||source.handedness!=='right'||source.hand)return;
+function controllerGrip(s,source,event){
+ if(session!==s||s.visibilityState!=='visible'||source.hand)return;
+ const left=source.handedness==='left';
+ if(source.handedness!=='right'&&!(left&&desk.timed))return;
  const pad=source.gamepad;
  const button=pad?.mapping==='xr-standard'&&pad.buttons?.[1];
  const grips=xrAudio.grips,prior=grips.get(source);
@@ -411,7 +421,7 @@ function rightGrip(s,source,event){
   grips.set(source,down?'down':'ready');return;
  }
  if(event==='start'){
-  if(prior&&prior!=='ready')return;
+  if((prior||(left&&button))&&prior!=='ready')return;
   grips.set(source,down?'down':'event');
  }else{
   if(!button)return;
@@ -424,7 +434,20 @@ function rightGrip(s,source,event){
   grips.set(source,'down');
   if(prior!=='ready')return;
  }
- if(voice){muteMic();xrAudio.toggles++}
+ if(left){if(desk.enabled)desk.timed.toggle()}
+ else if(voice){muteMic();xrAudio.toggles++}
+}
+// Sample both buttons on entry and refocus before accepting rising edges.
+function timedButtons(source){
+ const pad=source.gamepad;
+ if(source.handedness!=='right'||source.hand||pad?.mapping!=='xr-standard'||!pad.buttons?.[4])return;
+ const buttons=xrAudio.faceButtons,prior=buttons.get(source);
+ const down=(pad.buttons[4].pressed?1:0)|(pad.buttons[5]?.pressed?2:0);
+ buttons.set(source,down);
+ if(prior===undefined||!desk.enabled)return;
+ const pressed=down&~prior;
+ if(pressed===1)desk.timed.nudge(.25);
+ if(pressed===2)desk.timed.nudge(-.25);
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -483,7 +506,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
-  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
+  xrAudio={state:null,inGap:false,toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -501,13 +524,13 @@ vr.onclick=async()=>{
   });
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
-   if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
+   if(e.inputSource.handedness==='right'||desk.timed)controllerGrip(s,e.inputSource,'start');
    else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
    else if(monitor?.toggle&&e.inputSource.handedness==='left'){
     monitor.toggle();vx=vz=0;snap=cueHeld=false;
    }
   });
-  s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
+  s.addEventListener('squeezeend',e=>controllerGrip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -531,6 +554,7 @@ function xrFrame(now,frame){
   visibilityXR(s);
   if(alive&&s.visibilityState!=='hidden'){
    monitor?.tick?.();
+   desk.timed?.tick();
    paintXR(now,frame);
   }
   if(session===s)s.requestAnimationFrame(xrFrame);
@@ -561,7 +585,8 @@ function paintXR(now,frame){
  let turn=0,pager=0,dx=0,dy=0,pads=0;
  if(visible&&monitor?.editing)monitor.adjust(s.inputSources,dt);
  if(visible)for(const c of s.inputSources){
-  if(c.handedness==='right')rightGrip(s,c);
+  controllerGrip(s,c);
+  if(desk.timed)timedButtons(c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
   if(monitor?.editing)continue;
