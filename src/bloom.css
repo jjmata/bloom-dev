@@ -272,3 +272,6 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
 #frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
 #monitorHelp{color:var(--pink)}
+
+#mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
+#mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}

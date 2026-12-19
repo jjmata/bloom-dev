@@ -389,10 +389,10 @@ function lostPose(s){
 function visibilityXR(s){
  if(s!==session||xrAudio.state===s.visibilityState)return;
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
+ monitor?.xrState?.(s.visibilityState);
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
-  monitor?.stop?.();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
  }else if(s.visibilityState!=='visible')gateMic(true);
@@ -483,7 +483,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
-  xrAudio={state:'visible',inGap:false,grips:new WeakMap(),toggles:0,
+  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -502,6 +502,7 @@ vr.onclick=async()=>{
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
+   else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
    else if(monitor?.toggle&&e.inputSource.handedness==='left'){
     monitor.toggle();vx=vz=0;snap=cueHeld=false;
    }
@@ -528,7 +529,10 @@ function xrFrame(now,frame){
  const s=frame.session;if(s!==session)return;
  try{
   visibilityXR(s);
-  if(alive&&s.visibilityState!=='hidden')paintXR(now,frame);
+  if(alive&&s.visibilityState!=='hidden'){
+   monitor?.tick?.();
+   paintXR(now,frame);
+  }
   if(session===s)s.requestAnimationFrame(xrFrame);
  }catch(e){
   issue='VR paused because the headset could not render the stage ('+(e.name||'render error')+'). You can retry with Enter VR.';

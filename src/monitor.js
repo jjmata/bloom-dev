@@ -130,7 +130,7 @@
     const devices=navigator.mediaDevices,deskButton=$('deskMirror');
     $('shareTools').hidden=false;
     fallback.hidden=!dedicated;
-    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Squeeze the left grip to try the alternate picture if the screen goes black. Exit VR to stop sharing.';
     if(typeof devices?.getDisplayMedia!=='function'){
       button.hidden=true;
       $('monitorHelp').hidden=true;
@@ -138,8 +138,8 @@
       return;
     }
     fit.video=true;
-    let stream=null,video=null,request=0,pending=false;
-    const hint='Choose your Spotify tab or another window before VR. Video only, shown locally. Protected content may appear blank.';
+    let stream=null,video=null,feed=null,request=0,pending=false;
+    const hint='Choose the Spotify tab if available. Video stays on this device. Protected content may appear blank.';
     deskButton.hidden=false;
     function show(label,message='',sharing=false){
       $('shareLabel').textContent=deskButton.textContent=label;
@@ -150,21 +150,26 @@
     }
     show('Tab mirror',dedicated?hint:'');
     const release=s=>s?.getTracks().forEach(t=>t.stop());
-    function stop(message=''){
+    function stop(message='',reason='Stopped'){
       request++;
       if(!pending&&!stream)return;
       pending=false;
+      feed?.close(reason);feed=null;
       if(video){
         video.onerror=null;
-        video.pause();video.srcObject=null;
+        video.pause();video.srcObject=null;video.remove();
       }
       release(stream);stream=video=monitor.source=null;
       monitor.live=false;updateKeys();monitor.changed?.();monitor.invalidate?.();
       show('Tab mirror',message||(dedicated?hint:''));
     }
-    monitor.stop=()=>stop();
-    monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
-    window.addEventListener('pagehide',monitor.stop);
+    monitor.stop=()=>stop('','VR ended');
+    monitor.xrState=state=>feed?.xrState(state);
+    monitor.tick=()=>feed?.tick();
+    monitor.toggleCopy=()=>feed?.toggleCopy();
+    monitor.onUpload=()=>feed?.onUpload();
+    monitor.failed=()=>feed?.failed();
+    window.addEventListener('pagehide',()=>stop('','Page closed'));
     button.onclick=async()=>{
       if(pending||stream){stop();return}
       const id=++request;
@@ -181,15 +186,26 @@
         if(!track||track.readyState==='ended'||track.getSettings?.().displaySurface==='monitor'){
           stop('Select a single tab or window. Full-screen sharing is disabled.');return;
         }
-        track.addEventListener('ended',()=>{if(id===request)stop()},{once:true});
+        const finish=reason=>{
+          if(id!==request)return;
+          const message=reason==='Source ended'?'The browser ended sharing.':
+            reason==='Hidden timeout'?'Sharing ended while the headset was inactive.':
+            'Could not display this source. Try a smaller tab or window.';
+          stop(message,reason);
+        };
+        track.addEventListener('ended',()=>finish('Source ended'),{once:true});
         video=document.createElement('video');video.muted=true;video.playsInline=true;
-        video.onerror=()=>{if(id===request)monitor.failed()};
+        video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+        $('mirrorPreview').append(video);
         video.srcObject=stream;
-        await video.play();
-        if(id!==request)return;
-        pending=false;monitor.source=video;monitor.live=true;
+        const result=$('mirrorReport');
+        result.hidden=true;
+        feed=window.createMirrorFeed({monitor,track,video,finish,report:text=>{
+          result.textContent=text;result.hidden=false;
+        }});
+        pending=false;monitor.live=true;
         updateKeys();monitor.changed?.();monitor.invalidate?.();
-        show('Stop sharing','Live video only. Audio stays in the other app. Leaving VR ends sharing.',true);
+        show('Stop sharing','Video only. If the picture goes black, squeeze the left grip. Exit VR to stop sharing, then open ? for the mirror report.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':

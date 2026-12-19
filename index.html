@@ -281,6 +281,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
 #frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
 #monitorHelp{color:var(--pink)}
+
+#mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
+#mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
 </style>
 </head>
 <body>
@@ -324,6 +327,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
   <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+  <div id="mirrorPreview"></div>
   <p id="shareStatus" role="status"></p>
   <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
  </div>
@@ -447,6 +451,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
+ <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
  </section>
@@ -617,6 +622,262 @@ dd{margin:0;text-align:right;color:var(--pink)}
 })();
 
 </script><script>
+// One already-authorized video track. No new picker, audio, recording or network.
+// The XR render loop can outlive the browser's 2D video presentation loop.
+window.createMirrorFeed = function(config) {
+  'use strict';
+  const {monitor,track,video,finish,report}=config;
+  const now = () => performance.now();
+  const waiting = {videoWidth:0,videoHeight:0,readyState:0};
+  const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0, dark:0, checks:0});
+  const focus=stats(), panel=stats();
+  let state='', bucket=null, since=0, events=0, hidden=0, hiddenAt=0, hiddenTimer;
+  let closed=false, silent=!!track.muted, frame=null, reader=null, grabber=null;
+  let lastFrame=0, lastPlay=-Infinity, lastGrab=-Infinity, grabbing=false, failures=0;
+  let videoBad=false, playing=false, epoch=0;
+  const methods=new Set();
+  let copyMode=false, buffer=null, probe=null, lastCopy=-Infinity, lastCheck=-Infinity;
+  const sourceKind=track.getSettings?.().displaySurface;
+  function surface(w,h,read=false){
+    const c=document.createElement('canvas');
+    c.width=w;c.height=h;
+    return c.getContext('2d',{alpha:false,willReadFrequently:read});
+  }
+  // Dev diagnostics retain only counts of near-black inputs, never images.
+  function checkSignal(input,t){
+    if(!window.BloomTests||t-lastCheck<1000)return;
+    lastCheck=t;
+    try{
+      probe??=surface(24,14,true);
+      probe.drawImage(input,0,0,24,14);
+      const data=probe.getImageData(0,0,24,14).data;
+      bucket.checks++;
+      for(let i=0;i<data.length;i+=4)if(Math.max(data[i],data[i+1],data[i+2])>12)return;
+      bucket.dark++;
+    }catch{lastCheck=Infinity}
+    finally{probe?.clearRect(0,0,24,14)}
+  }
+  // An alternate upload path avoids handing a native video texture to WebGL.
+  // The pink mark is drawn locally, so it remains visible even on a black input.
+  function paintCopy(input,w,h,t){
+    if(t-lastCopy<80)return;
+    lastCopy=t;
+    const scale=Math.min(1,1024/w,768/h);
+    const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+    try{
+      if(!buffer||buffer.label||buffer.canvas.width!==width||buffer.canvas.height!==height)
+        buffer=surface(width,height);
+      buffer.drawImage(input,0,0,width,height);
+      buffer.fillStyle='#ffc2df';
+      buffer.fillRect(0,0,Math.ceil(width*.07),Math.ceil(height*.014));
+      monitor.fit.revision=(monitor.fit.revision||0)+1;
+      monitor.source=buffer.canvas;
+    }catch{toggleCopy()}
+  }
+  function waitingCard(label){
+    if(!copyMode||buffer?.label===label&&monitor.source===buffer.canvas)return;
+    try{
+      buffer=surface(640,360);
+      buffer.label=label;
+      buffer.fillStyle='#17121f';buffer.fillRect(0,0,640,360);
+      buffer.fillStyle='#ffc2df';buffer.fillRect(0,0,45,5);
+      buffer.textAlign='center';buffer.font='32px sans-serif';
+      buffer.fillText(label,320,185);
+      monitor.source=buffer.canvas;
+    }catch{toggleCopy()}
+  }
+  function toggleCopy(){
+    if(!bucket||closed)return;
+    copyMode=!copyMode;lastCopy=-Infinity;
+    if(copyMode)methods.add('canvas');
+    else{
+      buffer=null;
+      monitor.source=silent?waiting:frame||video;
+    }
+  }
+  function count(t){
+    if(bucket){
+      const span=Math.max(0,t-since);
+      bucket.ms+=span;
+      if(silent)bucket.mutedMs+=span;
+      if(video.paused)bucket.pausedMs+=span;
+    }
+    since=t;
+  }
+  function describe(label,b){
+    const sec=ms=>(ms/1000).toFixed(1)+'s';
+    return label+' '+sec(b.ms)+' · '+b.ticks+' XR frames\n'+
+      b.direct+' direct · '+b.grabs+' snapshots · '+b.uploads+' uploads\n'+
+      'Source muted '+sec(b.mutedMs)+' · Preview paused '+sec(b.pausedMs)+
+      (b.checks?'\nBlack samples '+b.dark+' / '+b.checks:'');
+  }
+  function close(reason){
+    if(closed)return;
+    closed=true;epoch++;
+    clearTimeout(hiddenTimer);
+    count(now());
+    cancelReader();
+    frame?.close();frame=grabber=buffer=probe=null;
+    track.removeEventListener('mute',onMute);
+    track.removeEventListener('unmute',onUnmute);
+    video.onerror=null;
+    monitor.source=null;
+    if(state){
+      const source=({browser:'Tab',window:'Window'})[sourceKind]||'Video';
+      const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
+        describe('In VR',focus)];
+      if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
+      lines.push('Mute events '+events+' · Hidden '+hidden+' · '+reason);
+      report(lines.join('\n'));
+    }
+  }
+  function resume(){
+    if(closed||silent||state==='hidden'||videoBad||playing)return;
+    lastPlay=now();playing=true;
+    try{
+      Promise.resolve(video.play()).catch(e=>{
+        if(!state&&!closed&&!silent&&e.name!=='AbortError')finish('Video unavailable');
+      }).finally(()=>{playing=false});
+    }catch{playing=false;videoBad=true}
+  }
+  function onMute(){
+    count(now());silent=true;events++;
+    // Do not replace the last valid texture with a temporary blank signal.
+    monitor.source=waiting;
+  }
+  function onUnmute(){
+    count(now());silent=false;
+    if(state!=='hidden'){monitor.source=frame||video;resume()}
+  }
+  function present(next,kind){
+    if(closed||silent||track.muted||state==='hidden'){next.close();return}
+    frame?.close();frame=next;
+    if(!copyMode)monitor.source=frame;
+    if(bucket)bucket[kind]++;
+  }
+  function cancelReader(){
+    const old=reader;reader=null;
+    if(old)old.cancel().catch(()=>{});
+  }
+  async function readFrames(active){
+    try{
+      while(active===reader){
+        const {done,value}=await active.read();
+        if(done)break;
+        if(active!==reader){value.close();break}
+        lastFrame=now();
+        present(value,'direct');
+      }
+    }catch{
+      // A driver may expose the API but reject a display track.
+    }finally{
+      if(reader===active)reader=null;
+      active.releaseLock();
+    }
+  }
+  function beginXR(){
+    lastFrame=now();
+    if(typeof window.MediaStreamTrackProcessor==='function'){
+      try{
+        const processor=new window.MediaStreamTrackProcessor({track,maxBufferSize:1});
+        reader=processor.readable.getReader();
+        methods.add('direct');readFrames(reader);
+      }catch{}
+    }
+    if(typeof window.ImageCapture==='function'){
+      try{grabber=new window.ImageCapture(track)}catch{}
+    }
+    if(!reader&&!grabber)methods.add('preview');
+  }
+  // Only sample the same live track if direct frames aren't arriving.
+  // At most one snapshot can be in flight, and a late result cannot take
+  // precedence over a newer direct frame or survive a visibility change.
+  async function grab(t){
+    const current=epoch;
+    grabbing=true;lastGrab=t;methods.add('snapshot');
+    try{
+      const bitmap=await grabber.grabFrame();
+      if(current!==epoch||closed||(reader&&lastFrame>=t))bitmap.close();
+      else{present(bitmap,'grabs');failures=0}
+    }catch{
+      if(current===epoch&&++failures>=3)grabber=null;
+    }finally{grabbing=false}
+  }
+  function preview(){
+    if(videoBad){finish('Video unavailable');return}
+    if(frame){frame.close();frame=null}
+    if(!copyMode||!buffer)monitor.source=video;
+    methods.add('preview');
+    if(video.paused)resume();
+  }
+  function tick(){
+    if(closed||!bucket)return;
+    const t=now();
+    count(t);bucket.ticks++;
+    if(track.readyState==='ended'){finish('Source ended');return}
+    if(!!track.muted!==silent){if(track.muted)onMute();else onUnmute()}
+    if(silent){waitingCard('Shared video paused');return}
+    if(video.paused&&t-lastPlay>1200)resume();
+    const input=frame||video;
+    const w=input.displayWidth||input.width||input.videoWidth;
+    const h=input.displayHeight||input.height||input.videoHeight;
+    if(w&&h&&(frame||video.readyState>=2)){
+      checkSignal(input,t);
+      if(copyMode)paintCopy(input,w,h,t);
+    }else waitingCard('Waiting for video');
+    if(reader&&t-lastFrame<1250)return;
+    if(grabber){
+      if(!grabbing&&t-lastGrab>=80)grab(t);
+      // A frozen grabFrame promise must never freeze rendering.
+      if(!grabbing||t-lastGrab<1400)return;
+      grabber=null;epoch++;
+    }
+    if(videoBad||(frame&&video.readyState>=2&&!video.paused))preview();
+  }
+  function xrState(next){
+    if(closed||state===next)return;
+    const t=now();count(t);epoch++;lastCheck=-Infinity;lastCopy=-Infinity;
+    if(!state)beginXR();
+    if(state==='hidden'){
+      clearTimeout(hiddenTimer);
+      if(t-hiddenAt>=15000){finish('Hidden timeout');return}
+      track.enabled=true;
+    }
+    state=next;
+    bucket=next==='visible'?focus:next==='visible-blurred'?panel:null;
+    if(next==='hidden'){
+      // No usable video while fully hidden. Allow short headset transitions
+      // without discarding the user's source selection.
+      hidden++;hiddenAt=t;track.enabled=false;
+      monitor.source=waiting;
+      hiddenTimer=setTimeout(()=>{if(!closed&&state==='hidden')finish('Hidden timeout')},15000);
+    }else if(!silent){
+      monitor.source=frame||video;
+      if(video.paused)resume();
+    }
+  }
+  function failed(){
+    if(closed)return;
+    if(copyMode&&monitor.source===buffer?.canvas){toggleCopy();return}
+    if(frame){
+      // A rejected VideoFrame may still work through ImageBitmap or video.
+      if('displayWidth' in frame)cancelReader();
+      else{grabber=null;epoch++}
+      preview();
+    }else finish('Upload failed');
+  }
+  track.addEventListener('mute',onMute);
+  track.addEventListener('unmute',onUnmute);
+  video.onerror=()=>{
+    videoBad=true;
+    if(!reader&&!grabber)finish('Video unavailable');
+  };
+  monitor.source=silent?waiting:video;
+  resume();
+  return {tick,xrState,toggleCopy,failed,close,onUpload(){if(bucket&&!closed)bucket.uploads++}};
+};
+
+</script><script>
 // The frame stays in the XR room. Only its dimensions and pose are saved.
 (() => {
   'use strict';
@@ -749,7 +1010,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
     const devices=navigator.mediaDevices,deskButton=$('deskMirror');
     $('shareTools').hidden=false;
     fallback.hidden=!dedicated;
-    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Squeeze the left grip to try the alternate picture if the screen goes black. Exit VR to stop sharing.';
     if(typeof devices?.getDisplayMedia!=='function'){
       button.hidden=true;
       $('monitorHelp').hidden=true;
@@ -757,8 +1018,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
       return;
     }
     fit.video=true;
-    let stream=null,video=null,request=0,pending=false;
-    const hint='Choose your Spotify tab or another window before VR. Video only, shown locally. Protected content may appear blank.';
+    let stream=null,video=null,feed=null,request=0,pending=false;
+    const hint='Choose the Spotify tab if available. Video stays on this device. Protected content may appear blank.';
     deskButton.hidden=false;
     function show(label,message='',sharing=false){
       $('shareLabel').textContent=deskButton.textContent=label;
@@ -769,21 +1030,26 @@ dd{margin:0;text-align:right;color:var(--pink)}
     }
     show('Tab mirror',dedicated?hint:'');
     const release=s=>s?.getTracks().forEach(t=>t.stop());
-    function stop(message=''){
+    function stop(message='',reason='Stopped'){
       request++;
       if(!pending&&!stream)return;
       pending=false;
+      feed?.close(reason);feed=null;
       if(video){
         video.onerror=null;
-        video.pause();video.srcObject=null;
+        video.pause();video.srcObject=null;video.remove();
       }
       release(stream);stream=video=monitor.source=null;
       monitor.live=false;updateKeys();monitor.changed?.();monitor.invalidate?.();
       show('Tab mirror',message||(dedicated?hint:''));
     }
-    monitor.stop=()=>stop();
-    monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
-    window.addEventListener('pagehide',monitor.stop);
+    monitor.stop=()=>stop('','VR ended');
+    monitor.xrState=state=>feed?.xrState(state);
+    monitor.tick=()=>feed?.tick();
+    monitor.toggleCopy=()=>feed?.toggleCopy();
+    monitor.onUpload=()=>feed?.onUpload();
+    monitor.failed=()=>feed?.failed();
+    window.addEventListener('pagehide',()=>stop('','Page closed'));
     button.onclick=async()=>{
       if(pending||stream){stop();return}
       const id=++request;
@@ -800,15 +1066,26 @@ dd{margin:0;text-align:right;color:var(--pink)}
         if(!track||track.readyState==='ended'||track.getSettings?.().displaySurface==='monitor'){
           stop('Select a single tab or window. Full-screen sharing is disabled.');return;
         }
-        track.addEventListener('ended',()=>{if(id===request)stop()},{once:true});
+        const finish=reason=>{
+          if(id!==request)return;
+          const message=reason==='Source ended'?'The browser ended sharing.':
+            reason==='Hidden timeout'?'Sharing ended while the headset was inactive.':
+            'Could not display this source. Try a smaller tab or window.';
+          stop(message,reason);
+        };
+        track.addEventListener('ended',()=>finish('Source ended'),{once:true});
         video=document.createElement('video');video.muted=true;video.playsInline=true;
-        video.onerror=()=>{if(id===request)monitor.failed()};
+        video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+        $('mirrorPreview').append(video);
         video.srcObject=stream;
-        await video.play();
-        if(id!==request)return;
-        pending=false;monitor.source=video;monitor.live=true;
+        const result=$('mirrorReport');
+        result.hidden=true;
+        feed=window.createMirrorFeed({monitor,track,video,finish,report:text=>{
+          result.textContent=text;result.hidden=false;
+        }});
+        pending=false;monitor.live=true;
         updateKeys();monitor.changed?.();monitor.invalidate?.();
-        show('Stop sharing','Live video only. Audio stays in the other app. Leaving VR ends sharing.',true);
+        show('Stop sharing','Video only. If the picture goes black, squeeze the left grip. Exit VR to stop sharing, then open ? for the mirror report.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
@@ -1888,14 +2165,61 @@ window.createCueScreen=function(gl){
  gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const black=new Uint8Array([5,4,8,255]);
+ let pose=null,stamp=-1,width=0,height=0,kind='',probeUpdate=false,rejected=null;
  function blank(){
    gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,black);
    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-   previous=null;
+   previous=null;stamp=-1;width=height=0;kind='';
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
- let pose=null,frame=-1,width=0,height=0,rejected=null;
- function render(vp,eye,source,fit=null){
+ function upload(source,fit,onUpload){
+   if(fit&&!fit.video&&!fit.guide)source=null;
+   if(source&&source===rejected)return false;
+   rejected=null;
+   let nextKind='',w=0,h=0,nextStamp=-1;
+   if(fit?.video&&source){
+     // VideoFrame and ImageBitmap are immutable. The caller owns their lifetimes.
+     const element='videoWidth' in source,raw='displayWidth' in source;
+     w=element?source.videoWidth:raw?source.displayWidth:source.width;
+     h=element?source.videoHeight:raw?source.displayHeight:source.height;
+     if(source.ended)source=null;
+     else if(!w||!h||(element&&source.readyState<2)){
+       // An XR focus transition can briefly drop readyState. Keep valid pixels
+       // and their aspect ratio until fresh data arrives or sharing stops.
+       if(kind){stamp=-1;return true}
+       source=null;
+     }else{
+       nextKind=element?'video':raw?'frame':'bitmap';
+       if(element)nextStamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
+       else if(source.getContext)nextStamp=fit.revision;
+     }
+   }
+   if(!source&&!previous)return true;
+   if(source===previous&&kind===nextKind&&stamp===nextStamp&&width===w&&height===h)return true;
+   const update=nextKind&&kind===nextKind&&width===w&&height===h;
+   // Probe each video upload path once per format or size. Querying the GPU on
+   // every frame can stall the headset. Some unsupported sources only flag GL errors.
+   const probe=nextKind&&(!update||probeUpdate);
+   gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+   try{
+     if(!source){blank();return true}
+     if(w>limit||h>limit)throw Error('Mirror exceeds texture limit');
+     if(probe)gl.getError?.();
+     if(update)gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     else{
+       gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+       gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,nextKind?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+       if(!nextKind)gl.generateMipmap(t);
+     }
+     if(probe&&gl.getError?.())throw Error('Unsupported mirror source');
+     previous=source;stamp=nextStamp;width=w;height=h;kind=nextKind;probeUpdate=!update;
+   }catch{
+     rejected=source;blank();return false;
+   }finally{gl.activeTexture(gl.TEXTURE0+3)}
+   if(nextKind)onUpload?.(source);
+   return true;
+ }
+ function render(vp,eye,source,fit=null,onUpload){
    if(!fit&&!source)return;
    const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
        fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
@@ -1903,40 +2227,13 @@ window.createCueScreen=function(gl){
      geometry(fit);pose=fit?{...fit}:null;
      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
    }
-   const video=fit?.video&&source&&'videoWidth' in source;
-   let ratio=1,stamp=-1;
-   if(source!==rejected)rejected=null;
-   if(video){
-     if(source.videoWidth>limit||source.videoHeight>limit)rejected=source;
-     if(source===rejected||source.readyState<2||source.ended||!source.videoWidth||!source.videoHeight)source=null;
-     else{
-       stamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
-       ratio=(fit.width/fit.height)*(source.videoHeight/source.videoWidth);
-     }
-   }else if(fit&&!fit.guide)source=null;
-   // No per-eye copies, mip generation or reallocations for live video.
-   const resized=video&&source&&(width!==source.videoWidth||height!==source.videoHeight);
-   if(source!==previous||resized||(source&&frame!==stamp)){
-     gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
-     try{
-       if(!source)blank();
-       else if(video&&source===previous&&!resized){
-         gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
-       }else{
-         gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-         gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,video?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
-         if(!video)gl.generateMipmap(t);
-       }
-       previous=source;frame=stamp;width=source?.videoWidth;height=source?.videoHeight;
-     }catch{
-       rejected=source;blank();
-     }finally{gl.activeTexture(gl.TEXTURE0+3)}
-   }
+   const ok=upload(source,fit,onUpload);
+   const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
-   return !rejected;
+   return ok;
  }
  return {render};
 };
@@ -2443,7 +2740,7 @@ window.createCueScreen=function(gl){
     if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
     if(!monitor?.active)renderer.render(vp,eye,getCard());
-    else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
+    else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };
  }
@@ -2842,10 +3139,10 @@ function lostPose(s){
 function visibilityXR(s){
  if(s!==session||xrAudio.state===s.visibilityState)return;
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
+ monitor?.xrState?.(s.visibilityState);
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
-  monitor?.stop?.();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
  }else if(s.visibilityState!=='visible')gateMic(true);
@@ -2936,7 +3233,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
-  xrAudio={state:'visible',inGap:false,grips:new WeakMap(),toggles:0,
+  xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -2955,6 +3252,7 @@ vr.onclick=async()=>{
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
    if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
+   else if(monitor?.live&&e.inputSource.handedness==='left')monitor.toggleCopy?.();
    else if(monitor?.toggle&&e.inputSource.handedness==='left'){
     monitor.toggle();vx=vz=0;snap=cueHeld=false;
    }
@@ -2981,7 +3279,10 @@ function xrFrame(now,frame){
  const s=frame.session;if(s!==session)return;
  try{
   visibilityXR(s);
-  if(alive&&s.visibilityState!=='hidden')paintXR(now,frame);
+  if(alive&&s.visibilityState!=='hidden'){
+   monitor?.tick?.();
+   paintXR(now,frame);
+  }
   if(session===s)s.requestAnimationFrame(xrFrame);
  }catch(e){
   issue='VR paused because the headset could not render the stage ('+(e.name||'render error')+'). You can retry with Enter VR.';

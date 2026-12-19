@@ -186,7 +186,7 @@
     if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
     if(!monitor?.active)renderer.render(vp,eye,getCard());
-    else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
+    else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };
  }

@@ -50,6 +50,7 @@
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
   <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+  <div id="mirrorPreview"></div>
   <p id="shareStatus" role="status"></p>
   <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
  </div>
@@ -173,6 +174,7 @@
  <p id="xrDetails">Checking VR availability…</p>
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
+ <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Right grip</dt><dd>Middle finger toggles mic mute</dd></dl>
  </section>
@@ -199,7 +201,7 @@
 </dialog>
 </main>
 <script src="analytics.js"></script>
-<script src="lab.js"></script><script src="monitor.js"></script>
+<script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script>
 <script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="walk.js"></script>
 </body>
 </html>

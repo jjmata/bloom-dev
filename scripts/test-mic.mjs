@@ -8,7 +8,7 @@ const scripts = ['camera.js', 'walk.js'].map(filename =>
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
-async function enterVR(arm = true) {
+async function enterVR(arm = true, monitor) {
   let now = 0, nextFrame, requests = 0, monitoring = true
   let lamp = 0
   const timers = new Map()
@@ -60,6 +60,7 @@ async function enterVR(arm = true) {
     BloomPA: {pickup: () => ({d: 0}), mixGraph: () => graph},
     BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
   })
+  if (monitor) page.BloomMonitor = monitor
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
@@ -201,10 +202,43 @@ const end = (session, inputSource = right) => emit(session, 'squeezeend', {input
   end(session)
   assert.equal(requests(), 0, 'grip never requests unarmed mic access')
 }
+{
+  // Quest can change XR visibility without delivering a frame in between.
+  const events = []
+  const {draw, session, visible, check, stopped} = await enterVR(true, {
+    active: true, live: true,
+    xrState(state) { events.push(state) },
+    tick() { events.push('tick') },
+    toggleCopy() { events.push('copy') },
+    stop() { events.push('stop') }
+  })
+  assert.deepEqual(events.splice(0), ['visible', 'tick'])
+  start(session, {handedness:'left'})
+  assert.deepEqual(events.splice(0), ['copy'])
+  check(true)
+  visible('visible-blurred')
+  check(false)
+  draw()
+  draw(false) // The mirror can receive frames even while head tracking is lost.
+  visible('visible')
+  draw()
+  check(true)
+  assert.deepEqual(events.splice(0), ['visible-blurred', 'tick', 'tick', 'visible', 'tick'])
+  visible('visible-blurred')
+  visible('hidden')
+  stopped() // Hidden XR ends the mic but leaves sharing under the mirror's control.
+  draw()
+  visible('visible')
+  assert.deepEqual(events.splice(0), ['visible-blurred', 'hidden', 'visible'])
+  draw()
+  stopped()
+  emit(session, 'end')
+  assert.deepEqual(events, ['tick', 'stop'])
+}
 for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track', 'ended']]) {
   const test = await enterVR()
   test.visible('visible-blurred')
   emit(test[source], event)
   test.stopped()
 }
-console.log('Passed right-grip event and button toggles, lamp state, mic gating and shutdown tests')
+console.log('Passed right-grip toggles, lamp state, mic gating and XR mirror lifecycle tests')

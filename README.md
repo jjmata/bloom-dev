@@ -19,7 +19,13 @@ On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on th
 
 Before entering VR, select **Mic → Enable mic**. While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The stand reads green **LIVE** or red **MUTE** and goes dark when powered off. The grip never requests microphone access. The right index trigger still changes lighting.
 
-Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. Hiding the immersive session or exiting VR ends both mic capture and tab sharing. To see the number of grip toggles, open **?** after VR.
+Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. To see the number of grip toggles, open **?** after VR.
+
+### If the mirror turns black
+
+Choose the Spotify **tab** in the picker if offered. In VR, Bloom reads the shared video track directly where supported. It falls back to individual frames or a muted video preview. If the picture goes black, squeeze the **left grip** once. A pink mark in the top left means the alternate canvas rendering path is on. Squeeze again to return. Both use the same authorized video track.
+
+Compare 10 seconds in focused VR with 10 seconds under the headset switcher. Exit VR and open **?** to see the local mirror report. It counts incoming direct frames, snapshots, texture uploads and how long the source was muted. On bloom-dev the report also counts near-black input samples taken about once a second. Samples are discarded immediately. The counts stay on the page. Black samples can include intentionally dark content. If Quest stops supplying the picture, Bloom can only wait for it to resume.
 
 ## Soundcheck on bloom-dev
 
@@ -82,6 +88,8 @@ node scripts/build.mjs --check
 node scripts/test-analytics.mjs
 node scripts/test-mic.mjs
 node scripts/test-monitor.mjs
+node scripts/test-mirror.mjs
+node scripts/test-screen.mjs
 ```
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.

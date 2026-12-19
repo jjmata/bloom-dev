@@ -772,14 +772,61 @@ window.createCueScreen=function(gl){
  gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const black=new Uint8Array([5,4,8,255]);
+ let pose=null,stamp=-1,width=0,height=0,kind='',probeUpdate=false,rejected=null;
  function blank(){
    gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,black);
    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-   previous=null;
+   previous=null;stamp=-1;width=height=0;kind='';
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
- let pose=null,frame=-1,width=0,height=0,rejected=null;
- function render(vp,eye,source,fit=null){
+ function upload(source,fit,onUpload){
+   if(fit&&!fit.video&&!fit.guide)source=null;
+   if(source&&source===rejected)return false;
+   rejected=null;
+   let nextKind='',w=0,h=0,nextStamp=-1;
+   if(fit?.video&&source){
+     // VideoFrame and ImageBitmap are immutable. The caller owns their lifetimes.
+     const element='videoWidth' in source,raw='displayWidth' in source;
+     w=element?source.videoWidth:raw?source.displayWidth:source.width;
+     h=element?source.videoHeight:raw?source.displayHeight:source.height;
+     if(source.ended)source=null;
+     else if(!w||!h||(element&&source.readyState<2)){
+       // An XR focus transition can briefly drop readyState. Keep valid pixels
+       // and their aspect ratio until fresh data arrives or sharing stops.
+       if(kind){stamp=-1;return true}
+       source=null;
+     }else{
+       nextKind=element?'video':raw?'frame':'bitmap';
+       if(element)nextStamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
+       else if(source.getContext)nextStamp=fit.revision;
+     }
+   }
+   if(!source&&!previous)return true;
+   if(source===previous&&kind===nextKind&&stamp===nextStamp&&width===w&&height===h)return true;
+   const update=nextKind&&kind===nextKind&&width===w&&height===h;
+   // Probe each video upload path once per format or size. Querying the GPU on
+   // every frame can stall the headset. Some unsupported sources only flag GL errors.
+   const probe=nextKind&&(!update||probeUpdate);
+   gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+   try{
+     if(!source){blank();return true}
+     if(w>limit||h>limit)throw Error('Mirror exceeds texture limit');
+     if(probe)gl.getError?.();
+     if(update)gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     else{
+       gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+       gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,nextKind?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+       if(!nextKind)gl.generateMipmap(t);
+     }
+     if(probe&&gl.getError?.())throw Error('Unsupported mirror source');
+     previous=source;stamp=nextStamp;width=w;height=h;kind=nextKind;probeUpdate=!update;
+   }catch{
+     rejected=source;blank();return false;
+   }finally{gl.activeTexture(gl.TEXTURE0+3)}
+   if(nextKind)onUpload?.(source);
+   return true;
+ }
+ function render(vp,eye,source,fit=null,onUpload){
    if(!fit&&!source)return;
    const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
        fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
@@ -787,40 +834,13 @@ window.createCueScreen=function(gl){
      geometry(fit);pose=fit?{...fit}:null;
      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
    }
-   const video=fit?.video&&source&&'videoWidth' in source;
-   let ratio=1,stamp=-1;
-   if(source!==rejected)rejected=null;
-   if(video){
-     if(source.videoWidth>limit||source.videoHeight>limit)rejected=source;
-     if(source===rejected||source.readyState<2||source.ended||!source.videoWidth||!source.videoHeight)source=null;
-     else{
-       stamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
-       ratio=(fit.width/fit.height)*(source.videoHeight/source.videoWidth);
-     }
-   }else if(fit&&!fit.guide)source=null;
-   // No per-eye copies, mip generation or reallocations for live video.
-   const resized=video&&source&&(width!==source.videoWidth||height!==source.videoHeight);
-   if(source!==previous||resized||(source&&frame!==stamp)){
-     gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
-     try{
-       if(!source)blank();
-       else if(video&&source===previous&&!resized){
-         gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
-       }else{
-         gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-         gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,video?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
-         if(!video)gl.generateMipmap(t);
-       }
-       previous=source;frame=stamp;width=source?.videoWidth;height=source?.videoHeight;
-     }catch{
-       rejected=source;blank();
-     }finally{gl.activeTexture(gl.TEXTURE0+3)}
-   }
+   const ok=upload(source,fit,onUpload);
+   const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
-   return !rejected;
+   return ok;
  }
  return {render};
 };

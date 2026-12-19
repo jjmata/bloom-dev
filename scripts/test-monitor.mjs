@@ -3,17 +3,18 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['lab.js', 'monitor.js', 'desk.js'].map(filename =>
+const scripts = ['lab.js', 'mirror.js', 'monitor.js', 'desk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const storage = new Map()
 function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
   const ui = {}
   const el = () => Object.assign(new EventTarget(), {
-    classList: {toggle() {}}, append() {}, setAttribute() {}, querySelector: el,
+    classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
     getContext: () => ({fillRect() {}, stroke() {}, lineTo() {}, moveTo() {}, fillText() {}, beginPath() {}}),
     async play() {}, pause() {}
   })
   const page = Object.assign(new EventTarget(), {
+    clearTimeout, setTimeout, performance,
     location: new URL(test ? site + '?test=' + test : site), URLSearchParams,
     document: {getElementById: id => ui[id] ||= el(), createElement: el, querySelectorAll: () => []},
     localStorage: {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)},
