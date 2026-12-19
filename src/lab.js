@@ -7,9 +7,9 @@
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['focus','singer','frame','share'].includes(selected) ? selected : 'original';
+  const choice = ['singer','frame','share'].includes(selected) ? selected : 'original';
   const tests = window.BloomTests = {
-    choice, share: choice === 'share', frame: choice === 'frame', focus: choice === 'focus', singer: choice === 'singer',
+    choice, share: choice === 'share', frame: choice === 'frame', singer: choice === 'singer',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -20,15 +20,11 @@
   $('labClose').onclick = () => menu.close();
   menu.addEventListener('keydown', e => e.stopPropagation());
 
-  if (tests.focus || tests.singer) {
+  if (tests.singer) {
     $('testNote').hidden = false;
-    $('mixTitle').textContent = tests.focus ? 'Mic continuity' : 'Singer monitor';
-    $('testNote').textContent = tests.focus
-      ? 'Your mic stays live while a Quest panel has focus. Hiding Bloom or leaving VR turns it off. Check ? after VR for a session report.'
-      : 'Hear your voice naturally, with a short room tail. At zero echo, there is no vocal playback.';
-    if (tests.singer) {
-      $('levelLabel').textContent = 'Room level';
-      $('echoLabel').textContent = 'Room echo';
-    }
+    $('mixTitle').textContent = 'Singer monitor';
+    $('testNote').textContent = 'Hear your voice naturally, with a short room tail. At zero echo, there is no vocal playback.';
+    $('levelLabel').textContent = 'Room level';
+    $('echoLabel').textContent = 'Room echo';
   }
 })();

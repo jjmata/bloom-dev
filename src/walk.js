@@ -33,12 +33,12 @@ function setMicLamp(on,amount=0){
  scene.setMic?.(on,amount);
 }
 function voiceDisplay(){
- const on=!!voice,active=on&&!muted;
+ const on=!!voice,active=on&&!muted&&!blocked&&!voice.track.muted;
  power.textContent=waiting?'Cancel':on?'Turn off mic':'Enable mic';
  power.setAttribute('aria-pressed',String(on));
- micButton.setAttribute('aria-label',on?'Live mic settings':'Stage microphone settings');
+ micButton.setAttribute('aria-label',on?(active?'Live mic settings':'Muted mic settings'):'Stage microphone settings');
  micButton.setAttribute('aria-pressed',String(on));
- $('micName').textContent=on?(muted?'Muted':'Live'):'Mic';
+ $('micName').textContent=on?(active?'Live':'Muted'):'Mic';
  $('micCut').hidden=!on;
  $('micMini').hidden=!on;
  $('mixLight').setAttribute('data-on',String(active));
@@ -84,14 +84,15 @@ function sampleVoice(now,eye,pitch,head,heading){
  voice.graph.track(p);
  if(now-lastMeterAt<34&&now>=lastMeterAt)return;
  lastMeterAt=now;
- meter=muted||blocked?0:max(voice.graph.level(),meter*.81);
+ const silent=muted||blocked||voice.track.muted;
+ meter=silent?0:max(voice.graph.level(),meter*.81);
  const scaled='scaleX('+meter.toFixed(3)+')';
  $('meterFill').style.transform=scaled;$('miniFill').style.transform=scaled;
  const str=p.d<1?Math.round(p.d*100)+' cm':p.d.toFixed(1)+' m';
  if(str!==lastText){
   lastText=str;range.textContent=str;readout.textContent=str+' from mic';
  }
- setMicLamp(muted||blocked?-1:1,meter);
+ setMicLamp(silent?-1:1,meter);
  if(!playing)dirty=true;
 }
 function micMessage(err){
@@ -131,8 +132,11 @@ async function toggleMic(){
      if(voice===task||waiting===task){micOff('Microphone disconnected.');tell('Microphone disconnected')}
    });
    track.addEventListener('mute',()=>{
-     if(voice===task&&xrAudio&&!muted&&!blocked)xrAudio.deviceMutes++;
+     if(voice!==task)return;
+     if(xrAudio&&!muted&&!blocked)xrAudio.deviceMutes++;
+     voiceDisplay();
    });
+   track.addEventListener('unmute',()=>{if(voice===task)voiceDisplay()});
    if(!await resumed)throw new Error('Audio suspended');
    if(waiting!==task)return;
    if(document.hidden&&!session){micOff();return}
@@ -373,41 +377,54 @@ let anchor=true,xrCount=0,xrFirst=0,xrLast=0,seenEyes=0,seenPads=0,issue='';
 let xrMicSeen=false;
 // Local diagnostics count state transitions, never samples or sound levels.
 let xrAudio=null,frameAnchor=null;
-const gapGrace=250;
 function gateMic(suspend){
  if(!voice||blocked===suspend)return;
  if(suspend&&!muted)xrAudio.pauses++;
- blocked=suspend;setAudible();
+ blocked=suspend;setAudible();voiceDisplay();
 }
-function clearGap(){
- if(xrAudio.gapStart===null)return;
- clearTimeout(xrAudio.timer);xrAudio.gapStart=null;
-}
-function lostPose(s,now){
- if(s.visibilityState==='visible-blurred')return; // The focus policy already applies.
- if(xrAudio.gapStart===null){
-  xrAudio.gaps++;xrAudio.gapStart=now;
-  // Frames may stop altogether after tracking drops.
-  if(xrAudio.hold&&voice)xrAudio.timer=setTimeout(()=>{
-   if(session===s&&s.visibilityState==='visible'&&xrAudio.gapStart!==null)gateMic(true);
-  },gapGrace);
- }
- if(!xrAudio.hold||now-xrAudio.gapStart>=gapGrace)gateMic(true);
+function lostPose(s){
+ if(s.visibilityState!=='visible'||xrAudio.inGap)return;
+ xrAudio.inGap=true;xrAudio.gaps++;gateMic(true);
 }
 function visibilityXR(s){
  if(s!==session||xrAudio.state===s.visibilityState)return;
- clearGap();
- xrAudio.state=s.visibilityState;
+ xrAudio.state=s.visibilityState;xrAudio.inGap=false;
+ xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden'){
   monitor?.stop?.();
   if(voice&&!muted&&!blocked)xrAudio.pauses++;
   if(voice||waiting){xrAudio.stopped=true;micOff('Mic off while the headset is inactive.')}
- }else if(!xrAudio.hold){
-  gateMic(s.visibilityState!=='visible');
- }
- // In continuity mode a prior tracking mute is lifted only on a good visible pose.
+ }else if(s.visibilityState!=='visible')gateMic(true);
+ // Only a visible frame with valid tracking may reopen the gate. Manual mute wins.
  last=0;previous=null;vx=vz=0;snap=false;
+}
+// WebXR squeeze events and xr-standard button 1 can describe the same grip.
+// Latch each input until release. A held grip at entry or refocus is ignored.
+function rightGrip(s,source,event){
+ if(session!==s||s.visibilityState!=='visible'||source.handedness!=='right'||source.hand)return;
+ const pad=source.gamepad;
+ const button=pad?.mapping==='xr-standard'&&pad.buttons?.[1];
+ const grips=xrAudio.grips,prior=grips.get(source);
+ const down=button&&(button.pressed||button.value>=.75);
+ if(event==='end'){
+  grips.set(source,down?'down':'ready');return;
+ }
+ if(event==='start'){
+  if(prior&&prior!=='ready')return;
+  grips.set(source,down?'down':'event');
+ }else{
+  if(!button)return;
+  if(!down){
+   // Some browsers deliver the event a frame before the gamepad state.
+   // Two neutral samples also recover if squeezeend was dropped.
+   if((button.value??0)<=.3)grips.set(source,prior==='event'?'releasing':'ready');
+   return;
+  }
+  grips.set(source,'down');
+  if(prior!=='ready')return;
+ }
+ if(voice){muteMic();xrAudio.toggles++}
 }
 let canEnter=false;
 function showState(label,description,ok=false){
@@ -433,11 +450,10 @@ async function checkVR(){
 function resetTracking(){cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
 function endVR(s){
  if(session!==s)return;
- clearGap();
  const details=$('focusReport');
  if(details&&xrCount){
-  const {hold,blurs,gaps,pauses,deviceMutes,stopped}=xrAudio;
-  details.textContent=(hold?'Mic continuity':'Standard mic')+' · Focus losses '+blurs+
+  const {toggles,blurs,gaps,pauses,deviceMutes,stopped}=xrAudio;
+  details.textContent='Right grip toggles '+toggles+' · Focus losses '+blurs+
    ' · Tracking gaps '+gaps+' · Bloom mic pauses '+pauses+' · Device mutes '+deviceMutes+
    (stopped?' · Headset hidden, mic turned off':'');
   details.hidden=false;
@@ -467,7 +483,7 @@ vr.onclick=async()=>{
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
   xrMicSeen=false;
-  xrAudio={hold:window.BloomTests?.focus===true,state:'visible',gapStart:null,
+  xrAudio={state:'visible',inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
@@ -485,11 +501,12 @@ vr.onclick=async()=>{
   });
   s.addEventListener('squeezestart',e=>{
    if(session!==s||s.visibilityState!=='visible')return;
-   if(e.inputSource.handedness==='right')muteMic();
+   if(e.inputSource.handedness==='right')rightGrip(s,e.inputSource,'start');
    else if(monitor?.toggle&&e.inputSource.handedness==='left'){
     monitor.toggle();vx=vz=0;snap=cueHeld=false;
    }
   });
+  s.addEventListener('squeezeend',e=>rightGrip(s,e.inputSource,'end'));
   s.addEventListener('selectstart',e=>{
    if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
@@ -521,9 +538,9 @@ function xrFrame(now,frame){
 function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
- if(!pose||!layer){lostPose(s,now);previous=null;last=0;vx=vz=0;return}
- clearGap();
- const holding=xrAudio.hold&&s.visibilityState==='visible-blurred';
+ if(!pose||!layer){lostPose(s);previous=null;last=0;vx=vz=0;return}
+ xrAudio.inGap=false;
+ const visible=s.visibilityState==='visible';
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
  lightTick(dt);
  const h=pose.transform.matrix,px=h[12],py=h[13],pz=h[14];
@@ -536,10 +553,11 @@ function paintXR(now,frame){
    const x=px-previous[0],z=pz-previous[1];
    if(hypot(x,z)<.6)C.step(cam.eye,x*cos(heading)-z*sin(heading),x*sin(heading)+z*cos(heading));
  }
- previous=holding?null:[px,pz];
+ previous=visible?[px,pz]:null;
  let turn=0,pager=0,dx=0,dy=0,pads=0;
- if(s.visibilityState==='visible'&&monitor?.editing)monitor.adjust(s.inputSources,dt);
- if(s.visibilityState!=='visible-blurred')for(const c of s.inputSources){
+ if(visible&&monitor?.editing)monitor.adjust(s.inputSources,dt);
+ if(visible)for(const c of s.inputSources){
+  if(c.handedness==='right')rightGrip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
   if(monitor?.editing)continue;
@@ -553,9 +571,9 @@ function paintXR(now,frame){
  if(Math.abs(turn)>.72&&!snap&&!cueHeld){heading+=Math.sign(turn)*PI/6;snap=true;vx=vz=0}
  if(Math.abs(turn)<.28)snap=false;
  cam.yaw=heading+localYaw;
- if(!holding)move(dt,Math.abs(dx)>.15?dx:0,Math.abs(dy)>.15?dy:0,cam.yaw,true);
- if(voice&&!holding){
-  gateMic(s.visibilityState==='visible-blurred');
+ if(visible)move(dt,Math.abs(dx)>.15?dx:0,Math.abs(dy)>.15?dy:0,cam.yaw,true);
+ if(voice&&visible){
+  gateMic(false);
   sampleVoice(now,[cam.eye[0],py+lift,cam.eye[2]],0,h,heading);
  }
  const cs=cos(heading),sn=sin(heading);

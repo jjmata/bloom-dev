@@ -102,7 +102,7 @@ in vec2 uv;
 in vec3 w,n,col;
 flat in int type;
 uniform sampler2D screen,foliage,pit,meadow;
-uniform vec3 micLight;
+uniform vec4 micLight;
 out vec4 finalColor;
 float noise(vec2 p){
  vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
@@ -163,7 +163,9 @@ void main(){
  vec3 v=normalize(eye-w);
  float dist=distance(w,eye);
  vec3 c=vec3(0.);
- if(type==9){c=micLight;}else if(type==8){
+ if(type==9){
+   c=micLight.rgb*(micLight.w>0.?col.g:micLight.w<0.?col.r:col.b);
+ }else if(type==8){
     // Shadowed heads and shoulders fill the ground plane beneath the standing rows.
     vec2 tile=w.xz*vec2(2.3,2.1);
     vec2 g=floor(tile),q=fract(tile)-.5;
@@ -259,11 +261,32 @@ const flares=[];
 function star(p,size,color,strength=1,twinkle=0){
  flares.push(...p,size,...color,strength,twinkle)
 }
-buildRig({tube,box,light,indicator:(a,b,r)=>tube(a,b,r,0x20212b,24,9)});
-const micLight=new Float32Array([.095,.09,.11]);
+// Clip a small LED display below the mic's level ring. Each cell stores its
+// MUTE, LIVE and off masks in RGB, so switching states needs no geometry uploads.
+function indicator(a,b,r){
+ tube(a,b,r,0xffffff,24,9);
+ const y=a[1]-.027,z=a[2];
+ box([0,y,z-.015],[.084,.032,.014],0x292933);
+ box([0,y,z-.022],[.079,.027,.002],0x08080a);
+ const glyph={
+  L:[16,16,16,16,16,16,31], I:[31,4,4,4,4,4,31],
+  V:[17,17,17,17,17,10,4], E:[31,16,16,30,16,16,31],
+  M:[17,27,21,21,17,17,17], U:[17,17,17,17,17,17,14], T:[31,4,4,4,4,4,4]
+ };
+ const cell=(word,i,j,bit)=>(glyph[word[i]][j]&bit)?1:0;
+ for(let i=0;i<4;i++)for(let j=0;j<7;j++)for(let k=0;k<5;k++){
+  const bit=16>>k,mute=cell('MUTE',i,j,bit),live=cell('LIVE',i,j,bit);
+  if(!mute&&!live)continue;
+  const x=(11-i*6-k)*.003,h=y+(3-j)*.003;
+  const at=(u,v)=>[x+u*.0014,h+v*.0014,z-.0232];
+  quad(at(1,1),at(-1,1),at(-1,-1),at(1,-1),[mute,live,0],9);
+ }
+}
+buildRig({tube,box,light,indicator});
+const micLight=new Float32Array([.095,.09,.11,0]);
 function setMic(on,level=0){
- const n=.58+level*1.4;
- micLight.set(on===1?[.22*n,n,.73*n]:on===-1?[1.2,.14,.27]:[.095,.09,.11]);
+ const n=.96+level*.85;
+ micLight.set(on===1?[.22*n,n,.73*n,1]:on===-1?[1.4,.14,.22,-1]:[.095,.09,.11,0]);
 }
 // Vertical drapery and the shadowed void in place of the video wall.
 quad([-15,12.24,-17.83],[15,12.24,-17.83],[15,-2.3,-17.83],[-15,-2.3,-17.83],white,7);
@@ -583,7 +606,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  }
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  if(clear){gl.clearColor(.018,.012,.034,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
- let u=use(surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
+ let u=use(surface);gl.uniform4fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
  gl.uniform1i(u.screen,0);gl.uniform1i(u.foliage,1);gl.uniform1i(u.pit,2);gl.uniform1i(u.meadow,3);
  draw(hard);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);

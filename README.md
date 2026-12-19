@@ -11,7 +11,15 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
 4. Put on headphones and start at low volume. Select **Mic → Enable mic**, allow access and walk closer to the stand. Adjust the PA level and echo to taste. Bloom monitors your voice locally without recording or uploading it.
 
-**Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and advance your cues manually. The player requires an internet connection and may offer only a preview.
+**Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and use your own cues or mirror the player tab. The player requires an internet connection and may offer only a preview.
+
+## Spotify and the Quest mic
+
+On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
+
+Before entering VR, select **Mic → Enable mic**. While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The stand reads green **LIVE** or red **MUTE** and goes dark when powered off. The grip never requests microphone access. The right index trigger still changes lighting.
+
+Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. Hiding the immersive session or exiting VR ends both mic capture and tab sharing. To see the number of grip toggles, open **?** after VR.
 
 ## Soundcheck on bloom-dev
 
@@ -19,11 +27,10 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 
 | Test | What to try |
 | --- | --- |
-| [Original](https://jjmata.github.io/bloom-dev/?test=original) | Sing the same passage twice, bringing the Spotify window into focus between verses. After leaving VR, open **?** and note the counts. |
-| [Mic continuity](https://jjmata.github.io/bloom-dev/?test=focus) | Repeat the passage and focus change with the same audio device. The mic stays live during visible XR blur and tolerates momentary tracking gaps up to 250 ms. Right grip still mutes. Hiding or ending the XR session switches the mic off. |
+| [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
 | [Singer monitor](https://jjmata.github.io/bloom-dev/?test=singer) | Sing without switching windows. You hear your own voice naturally plus a short room reflection. At zero room echo the vocal output is silent. Device latency can still affect the reflection. |
 | [Window frame](https://jjmata.github.io/bloom-dev/?test=frame) | Position a separate Quest window over a 3D frame. The two windows remain independent. Bloom cannot move or read Spotify. |
-| [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Before VR, choose an individual tab or window in a supported browser. Try ordinary text first. Bloom displays the video locally and requests no shared audio. Protected content may be blank. Stop via the browser, the stop button, or by exiting VR. |
+| [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
 
 **Fitting the frame.** Start at the mic facing forward. In adjustment mode, use the left stick to position the frame and the right stick to resize it. Hold the left trigger to change rotation and depth with the left stick and tilt with the right. Squeeze the left grip to lock the fit locally and resume walking, or squeeze again to edit. Position your Quest window by hand. The frame stays fixed in your room during virtual movement. If you recenter the headset or start elsewhere, adjust the fit again. On desktop, use **Adjust → Reset → Lock** to restore the initial fit.
 
@@ -57,7 +64,7 @@ Downloads, local previews and forks skip the tag. If you move the public site, u
 | Change position | 1 balcony, 2 mic, 3 runway, 4 overhead | Left trigger switches between mic and runway |
 | Change lighting | L | Right trigger |
 | Previous or next line | [ or ] | Right stick up or down |
-| Microphone | V opens settings or turns off an active mic | Right grip toggles mute |
+| Microphone | V opens settings or turns off an active mic | Right middle-finger grip toggles mute |
 
 For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and enable the mic before selecting **Enter VR**. If the button is missing, open **?** for the browser's VR status.
 
