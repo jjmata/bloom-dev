@@ -10,8 +10,12 @@
   tools.addEventListener('keydown',e=>{
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
   });
-  const landscape={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
-  const portrait={x:-.80,y:.92,z:-8.55,width:.72,height:1.48,tilt:25,yaw:35};
+  // Keep the phone low and angled toward the singer, even when it rotates.
+  const phoneStand={x:-.80,y:.56,z:-8.55,tilt:37,yaw:35};
+  const portrait={...phoneStand,width:.36,height:.74};
+  const landscape=phone
+    ? {...phoneStand,width:.65,height:.37}
+    : {x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
   const monitor=window.BloomMonitor={fit:phone?portrait:landscape,live:false,get active(){return dedicated||this.live}};
   $('monitorHelp').hidden=false;
   function updateKeys(){

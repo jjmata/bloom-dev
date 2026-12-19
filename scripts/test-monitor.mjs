@@ -53,7 +53,8 @@ for (const name of ['nod', 'jump']) {
   })
   assert(page.BloomTests.phone && !page.BloomTests.share && monitor.active && !monitor.live)
   const portrait = monitor.fit
-  assert(portrait.height > portrait.width && portrait.y > portrait.height * .55)
+  assert.deepEqual([portrait.width, portrait.height], [.36, .74])
+  assert(portrait.y > portrait.height * .55 && portrait.y + portrait.height / 2 < 1)
   function connect(extra = []) {
     const track = Object.assign(new EventTarget(), {stop() { this.stopped = true }})
     receiver.onStream({getTracks: () => [track, ...extra], getVideoTracks: () => [track]})
@@ -72,7 +73,8 @@ for (const name of ['nod', 'jump']) {
   assert.equal(monitor.fit, portrait)
   Object.assign(video, {videoWidth: 2532, videoHeight: 1170})
   video.onresize()
-  assert(monitor.fit.width > monitor.fit.height)
+  assert.deepEqual([monitor.fit.width, monitor.fit.height], [.65, .37])
+  for (const key of ['x', 'y', 'z', 'tilt', 'yaw']) assert.equal(monitor.fit[key], portrait[key])
   Object.assign(video, {videoWidth: 900, videoHeight: 1600})
   monitor.tick()
   assert.equal(monitor.fit, portrait)
@@ -108,6 +110,7 @@ const {page, ui, monitor} = load('share', {
     return new Promise((resolve, reject) => { pending = {resolve, reject} })
   }
 })
+assert.deepEqual([monitor.fit.width, monitor.fit.height], [1.30, .74])
 const choose = ui.shareButton.onclick
 function fakeStream(displaySurface = 'browser') {
   const track = Object.assign(new EventTarget(), {
