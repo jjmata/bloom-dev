@@ -348,6 +348,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-nod" href="?test=nod"><strong>Head nods</strong><span>Nod to the beat. Watch the front rows bounce and the stands sway.</span></a>
+  <a id="try-jump" href="?test=jump"><strong>Crowd jumps</strong><span>Some fans jump after you. Others sit it out. Press J on desktop to preview.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
  <p>The mic starts automatically in VR. Squeeze the right grip to switch between LIVE and MUTE.</p>
@@ -426,6 +427,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
  <p id="nodHelp" hidden>In VR, nod gently to a steady beat three or four times. On desktop, drag the stage view up and down. The crowd keeps time briefly when you stop.</p>
+ <p id="jumpHelp" hidden>In VR, Bloom looks for a quick rise and landing. Only try a small hop if you have clear space. On desktop, press J at the mic. Give the crowd a breather between tries.</p>
  <section id="xrHelp">
  <h3>Quest Browser</h3>
  <p id="xrDetails">Checking VR availability…</p>
@@ -579,15 +581,16 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const requested = new URLSearchParams(location.search).get('test');
-  const choice = ['share', 'nod'].includes(requested) ? requested : 'original';
+  const choice = ['share', 'nod', 'jump'].includes(requested) ? requested : 'original';
   window.BloomTests = {
-    choice, share: choice === 'share', nod: choice === 'nod',
+    choice, share: choice === 'share', nod: choice === 'nod', jump: choice === 'jump',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
   link.setAttribute('aria-current','page');
   $('testName').textContent = choice === 'original' ? 'Tests' : link.querySelector('strong').textContent;
   $('nodHelp').hidden = !window.BloomTests.nod;
+  $('jumpHelp').hidden = !window.BloomTests.jump;
   $('labBtn').hidden = false;
   $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
   $('labClose').onclick = () => menu.close();
@@ -1260,6 +1263,7 @@ window.createBloom=function(gl,images){
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math, TAU=2*PI,arc=TAU/3;
 const {norm,cross}=BloomCam;
 const nodMode=!!window.BloomTests?.nod;
+const jumpCrowd=window.BloomTests?.jump?window.createBloomJumpCrowd():null;
 const rhythm=new Float32Array(2);
 function setRhythm(beat,strength){rhythm[0]=beat;rhythm[1]=strength}
 let seed=765435;
@@ -1286,7 +1290,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -1332,18 +1336,28 @@ vec3 pool(vec2 p){
 vec3 exposure(vec3 c){return c/(.88+.33*c);}
 `;
 // Only the two audience vertex shaders need the experimental motion.
-// A section shares one phase, with smaller, later reactions in the stands.
+// Fan groups and phone lights use the same spatial sections and timing.
 const crowdMotion=nodMode?`
 #define CROWD_MOTION
 uniform vec2 rhythm;
-vec3 followCrowd(vec2 center,float member){
+vec3 followCrowd(vec2 center,float member,float upper){
  float stands=smoothstep(9.,21.,length(center));
  float phase=3.141593*(rhythm.x-.05-.11*stands-.13*(member-.5));
  float amount=rhythm.y*smoothstep(.04,.52,member);
  float dip=-cos(2.*phase)*mix(.115,.035,stands);
  float lean=sin(phase)*mix(.055,.235,stands);
  vec2 side=mix(vec2(1.,0.),vec2(center.y,-center.x)/max(1.,length(center)),stands);
- return amount*vec3(side.x*lean,dip,side.y*lean);
+ return upper*amount*vec3(side.x*lean,dip,side.y*lean);
+}
+`:jumpCrowd?`
+#define CROWD_MOTION
+uniform vec4 jumps[24];
+vec3 followCrowd(vec2 center,float member,float upper){
+ float angle=atan(center.x,-center.y)+3.141593;
+ int wedge=clamp(int(angle*(6./3.141593)),0,11);
+ int section=wedge+(length(center)<14.?0:12);
+ float lift=jumps[section][clamp(int(4.*member),0,3)];
+ return vec3(0.,lift<0.?lift*upper:lift,0.);
 }
 `:'';
 const surfaceVS=shared+crowdMotion+`
@@ -1370,7 +1384,7 @@ void main(){
 #ifdef CROWD_MOTION
    // The crowd texture is unlit. Its normal slot holds the group's centre
    // and variation seed, so both ends lean together with feet planted.
-   w+=followCrowd(normal.xy,normal.z)*((1.-attr.y)/.861);
+   w+=followCrowd(normal.xy,normal.z,(1.-attr.y)/.861);
 #endif
  }
  if(eye.y>19.&&type==0&&w.y>8.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -1655,7 +1669,7 @@ function fans(x,z,angle,width,h,base,lightness=1){
  const dx=cos(angle)*width*.5,dz=-sin(angle)*width*.5;
  const seg=width/(4.2*h);
  const u=rnd(0,1),u2=u+(random()>.5?seg:-seg);
- quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode?[x,z,u]:undefined);
+ quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode||jumpCrowd?[x,z,u]:undefined);
 }
 // Curved packed sections read in depth from the balcony and from either wing.
 for(let j=0;j<14;j++){
@@ -1766,7 +1780,7 @@ void main(){
  if(seed>0.){
    energy*=.6+.4*sin(seed*1119.+clock*1.45+sin(seed*87.+clock*.92));
 #ifdef CROWD_MOTION
-   p+=followCrowd(P.xz,seed);
+   p+=followCrowd(P.xz,seed,1.);
 #endif
    p.x+=.064*sin(seed*191.+clock*1.6);p.y+=.08*cos(clock*1.72+seed*274.);
  }
@@ -1871,17 +1885,19 @@ function lightPlot(time,palette){
  for(const sign of [-1,1])haze([sign*16,10.25,28.35],[sign*(3+sin(time*.325)*7),.04,-11.1],cue(sign+1),.23,2.1,.064);
  prepare(paths,mist,13);prepare(lights,lamps,9);
 }
-let lastT,prev='';let colors;
+let lastT,prev='';let colors,jumpOffsets;
 function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=true,immersive=false){
  const key=String(preset);
  if(lastT!==time||prev!==key){
   colors=typeof preset==='number'?moods[preset]:preset;
   lightPlot(time,colors);lastT=time;prev=key;
+  if(jumpCrowd)jumpOffsets=jumpCrowd.sample(time);
  }
  function use(obj){
   gl.useProgram(obj.p);const u=obj.u;
   gl.uniform3fv(u.pink,colors[0]);gl.uniform3fv(u.blue,colors[1]);gl.uniform3fv(u.gold,colors[2]);
   gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.clock,time);
+  if(u['jumps[0]']!==null)gl.uniform4fv(u['jumps[0]'],jumpOffsets);
   if(u.rhythm!==null)gl.uniform2fv(u.rhythm,rhythm);
   if(u['lamp[0]']!==null)gl.uniform4fv(u['lamp[0]'],spotData);
   if(u['beams[0]']!==null)gl.uniform4fv(u['beams[0]'],floorData);
@@ -1898,7 +1914,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  draw(glitter,gl.POINTS);draw(lights,gl.POINTS);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
-return {render,moods,setMic,setRhythm};
+return {render,moods,setMic,setRhythm,jumpCrowd};
 };
 
 
@@ -2694,6 +2710,113 @@ window.createBloomRhythm=function(){
 };
 
 </script><script>
+// Detect a short hop from physical headset height in metres, before locomotion.
+window.createBloomJump=function(){
+ 'use strict';
+ let last,y,standing,speed,ready,cooldown,start,takeoff,peak,top;
+ function reset(){last=start=null}
+ function update(now,height){
+  if(!Number.isFinite(height)){reset();return false}
+  const dt=now-last;
+  if(last!==null&&dt===0)return false;
+  // Learn a fresh resting height after tracking gaps or recentering.
+  if(last===null||dt<0||dt>.12||Math.abs(height-y)>.008+3.4*dt){
+   last=now;y=standing=height;speed=0;ready=now+.45;cooldown=now;start=null;
+   return false;
+  }
+  speed+=((height-y)/dt-speed)*(1-Math.exp(-dt/.024));
+  last=now;y=height;
+  // Keep the landing and its rebound out of the resting height estimate.
+  if(now<cooldown)return false;
+  if(start===null){
+   // Follow the upper end of walking motion. A dip before a hop should
+   // barely lower the reference, even when the knees bend quite deeply.
+   if(now<ready||speed<.75||y<standing){
+    standing=y>=standing?y:standing+(y-standing)*(1-Math.exp(-dt/2));
+    return false;
+   }
+   start=top=now;takeoff=peak=y;
+  }
+  if(y>peak){peak=y;top=now}
+  const rise=peak-standing,age=now-start;
+  // Require a fast return towards the starting height. A rise or a
+  // sustained change of posture alone should never fire the response.
+  if(age>.55||now-top>.30||rise>.5){
+   standing=peak;start=null;
+  }else if(speed<-.65&&y<standing+.05){
+   start=null;
+   if(peak-takeoff>.025&&now-top>.05&&rise>=.095){
+    cooldown=now+Math.max(.12,.42-age);
+    return true;
+   }
+   standing=peak;
+  }
+  return false;
+ }
+ reset();
+ return {update,reset};
+};
+
+// Twelve wedges each in the pit and stands. Each has four groups with their
+// own timing. Send just their vertical displacements to the GPU for both eyes.
+window.createBloomJumpCrowd=function(random){
+ 'use strict';
+ random??=Math.random;
+ const offsets=new Float32Array(24*4);
+ const groups=Array.from(offsets,(_,i)=>{
+  const a=(Math.floor(i/4)%12+.5)*Math.PI/6-Math.PI;
+  const pit=i<48,r=pit?6:28;
+  return {x:r*Math.sin(a),z:-r*Math.cos(a),pit,
+   eagerness:(pit ? .94 : .53)*(.55+.45*random()),recovery:3+random()*5};
+ });
+ let lastCue,pressure,until;
+ function reset(){
+  lastCue=until=-Infinity;pressure=0;offsets.fill(0);
+  for(const g of groups){g.end=-Infinity;g.fatigue=0}
+ }
+ function cue(time,x,z){
+  const gap=time-lastCue;
+  if(gap<.36)return;
+  // Interest wanes across the room. Only those who jump get tired.
+  pressure*=Math.exp(-gap/4);
+  for(const g of groups){
+   g.fatigue*=Math.exp(-gap/g.recovery);
+   if(time<g.end||random()>g.eagerness*(1-g.fatigue)/(1+.48*pressure))continue;
+   const distance=Math.hypot(g.x-x,g.z-z);
+   g.start=time+.05+.011*distance+.21*random();
+   g.height=(g.pit ? .16 : .09)*(1+random())*(1-.45*g.fatigue);
+   g.flight=Math.sqrt(8*g.height/9.81);
+   // A few enthusiastic groups carry on for another hop on their own.
+   g.again=random()<.16*(1-g.fatigue)/(1+pressure);
+   g.end=g.start+(.3+g.flight)*(g.again?2:1);
+   g.fatigue=Math.min(1,g.fatigue+(g.again ? .85 : .58));
+   until=Math.max(until,g.end);
+  }
+  lastCue=time;pressure++;
+ }
+ function sample(time){
+  if(until===-Infinity)return offsets;
+  if(time>=until){until=-Infinity;offsets.fill(0);return offsets}
+  for(let i=0;i<groups.length;i++){
+   const g=groups[i];
+   let t=time-g.start;
+   if(time>=g.end||t<0){offsets[i]=0;continue}
+   const duration=.3+g.flight;
+   if(g.again&&t>=duration)t-=duration;
+   // Knees flex before takeoff and absorb the landing. The whole body
+   // travels on a ballistic arc for the intervening flight.
+   t-=.12;
+   if(t<0)offsets[i]=-.065*Math.sin(Math.PI*(-t)/.12);
+   else if(t<g.flight)offsets[i]=4.905*t*(g.flight-t);
+   else offsets[i]=-.085*Math.sin(Math.PI*(t-g.flight)/.18);
+  }
+  return offsets;
+ }
+ reset();
+ return {cue,sample,reset};
+};
+
+</script><script>
 (async()=>{
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('arena'),stage=$('stage'),box=$('manual');
@@ -2885,8 +3008,10 @@ setMix();voiceDisplay();
 
 const monitor=window.BloomMonitor;
 const nods=window.BloomTests?.nod?window.createBloomRhythm():null;
-let lastNodBpm=0,shownBpm=0;
+const jumps=window.BloomTests?.jump?window.createBloomJump():null;
+let lastNodBpm=0,shownBpm=0,jumpCount=0;
 function resetCrowd(){
+ if(jumps){jumps.reset();scene.jumpCrowd.reset()}
  if(!nods)return;
  nods.reset();scene.setRhythm(0,0);
  shownBpm=0;$('testName').textContent='Head nods';
@@ -3092,6 +3217,7 @@ window.addEventListener('keydown',e=>{
  }
  keys.add(k);
  if(k==='Space')pause();
+ if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
  if(/^Digit[1-4]$/.test(k))choose(Number(k.at(-1))-1);
@@ -3104,7 +3230,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||nods||jumps?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -3206,6 +3332,7 @@ function endVR(s){
   const fps=xrCount>1&&xrLast>xrFirst?' · '+Math.round((xrCount-1)*1000/(xrLast-xrFirst))+' frames/s':'';
   report.textContent='Last session · '+(seenEyes===2?'stereo':seenEyes+' view')+fps+' · '+seenPads+' controller'+(seenPads===1?'':'s')+' · '+(useFloor?'floor tracked':'estimated height');
   if(nods)report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
+  if(jumps)report.textContent+=' · Jumps detected '+jumpCount;
   report.hidden=false;
  }
  if(issue){info.textContent=issue;tell(issue)}
@@ -3223,7 +3350,7 @@ vr.onclick=async()=>{
   s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
-  xrMicSeen=false;lastNodBpm=0;
+  xrMicSeen=false;lastNodBpm=jumpCount=0;
   xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
@@ -3281,7 +3408,11 @@ function xrFrame(now,frame){
 function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
- if(!pose||!layer){if(nods)followNods(now,null);lostPose(s);previous=null;last=0;vx=vz=0;return}
+ if(!pose||!layer){
+  if(nods)followNods(now,null);
+  jumps?.reset();
+  lostPose(s);previous=null;last=0;vx=vz=0;return;
+ }
  xrAudio.inGap=false;
  const visible=s.visibilityState==='visible';
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
@@ -3290,6 +3421,10 @@ function paintXR(now,frame){
  // The viewer's forward vector is -Z. Read pitch once for both eyes, even
  // when the system switcher has controller focus and poses still arrive.
  if(nods)followNods(now,Math.asin(clamp(-h[9],-1,1)));
+ // Physical head height only. Ignore simulated positions during tracking loss.
+ if(jumps&&playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
+  jumpCount++;scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
+ }
  const localYaw=Math.atan2(-h[8],h[10]);
  if(anchor){
    heading=cam.yaw-localYaw;anchor=false;

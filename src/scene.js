@@ -4,6 +4,7 @@ window.createBloom=function(gl,images){
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math, TAU=2*PI,arc=TAU/3;
 const {norm,cross}=BloomCam;
 const nodMode=!!window.BloomTests?.nod;
+const jumpCrowd=window.BloomTests?.jump?window.createBloomJumpCrowd():null;
 const rhythm=new Float32Array(2);
 function setRhythm(beat,strength){rhythm[0]=beat;rhythm[1]=strength}
 let seed=765435;
@@ -30,7 +31,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -76,18 +77,28 @@ vec3 pool(vec2 p){
 vec3 exposure(vec3 c){return c/(.88+.33*c);}
 `;
 // Only the two audience vertex shaders need the experimental motion.
-// A section shares one phase, with smaller, later reactions in the stands.
+// Fan groups and phone lights use the same spatial sections and timing.
 const crowdMotion=nodMode?`
 #define CROWD_MOTION
 uniform vec2 rhythm;
-vec3 followCrowd(vec2 center,float member){
+vec3 followCrowd(vec2 center,float member,float upper){
  float stands=smoothstep(9.,21.,length(center));
  float phase=3.141593*(rhythm.x-.05-.11*stands-.13*(member-.5));
  float amount=rhythm.y*smoothstep(.04,.52,member);
  float dip=-cos(2.*phase)*mix(.115,.035,stands);
  float lean=sin(phase)*mix(.055,.235,stands);
  vec2 side=mix(vec2(1.,0.),vec2(center.y,-center.x)/max(1.,length(center)),stands);
- return amount*vec3(side.x*lean,dip,side.y*lean);
+ return upper*amount*vec3(side.x*lean,dip,side.y*lean);
+}
+`:jumpCrowd?`
+#define CROWD_MOTION
+uniform vec4 jumps[24];
+vec3 followCrowd(vec2 center,float member,float upper){
+ float angle=atan(center.x,-center.y)+3.141593;
+ int wedge=clamp(int(angle*(6./3.141593)),0,11);
+ int section=wedge+(length(center)<14.?0:12);
+ float lift=jumps[section][clamp(int(4.*member),0,3)];
+ return vec3(0.,lift<0.?lift*upper:lift,0.);
 }
 `:'';
 const surfaceVS=shared+crowdMotion+`
@@ -114,7 +125,7 @@ void main(){
 #ifdef CROWD_MOTION
    // The crowd texture is unlit. Its normal slot holds the group's centre
    // and variation seed, so both ends lean together with feet planted.
-   w+=followCrowd(normal.xy,normal.z)*((1.-attr.y)/.861);
+   w+=followCrowd(normal.xy,normal.z,(1.-attr.y)/.861);
 #endif
  }
  if(eye.y>19.&&type==0&&w.y>8.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -399,7 +410,7 @@ function fans(x,z,angle,width,h,base,lightness=1){
  const dx=cos(angle)*width*.5,dz=-sin(angle)*width*.5;
  const seg=width/(4.2*h);
  const u=rnd(0,1),u2=u+(random()>.5?seg:-seg);
- quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode?[x,z,u]:undefined);
+ quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode||jumpCrowd?[x,z,u]:undefined);
 }
 // Curved packed sections read in depth from the balcony and from either wing.
 for(let j=0;j<14;j++){
@@ -510,7 +521,7 @@ void main(){
  if(seed>0.){
    energy*=.6+.4*sin(seed*1119.+clock*1.45+sin(seed*87.+clock*.92));
 #ifdef CROWD_MOTION
-   p+=followCrowd(P.xz,seed);
+   p+=followCrowd(P.xz,seed,1.);
 #endif
    p.x+=.064*sin(seed*191.+clock*1.6);p.y+=.08*cos(clock*1.72+seed*274.);
  }
@@ -615,17 +626,19 @@ function lightPlot(time,palette){
  for(const sign of [-1,1])haze([sign*16,10.25,28.35],[sign*(3+sin(time*.325)*7),.04,-11.1],cue(sign+1),.23,2.1,.064);
  prepare(paths,mist,13);prepare(lights,lamps,9);
 }
-let lastT,prev='';let colors;
+let lastT,prev='';let colors,jumpOffsets;
 function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=true,immersive=false){
  const key=String(preset);
  if(lastT!==time||prev!==key){
   colors=typeof preset==='number'?moods[preset]:preset;
   lightPlot(time,colors);lastT=time;prev=key;
+  if(jumpCrowd)jumpOffsets=jumpCrowd.sample(time);
  }
  function use(obj){
   gl.useProgram(obj.p);const u=obj.u;
   gl.uniform3fv(u.pink,colors[0]);gl.uniform3fv(u.blue,colors[1]);gl.uniform3fv(u.gold,colors[2]);
   gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.clock,time);
+  if(u['jumps[0]']!==null)gl.uniform4fv(u['jumps[0]'],jumpOffsets);
   if(u.rhythm!==null)gl.uniform2fv(u.rhythm,rhythm);
   if(u['lamp[0]']!==null)gl.uniform4fv(u['lamp[0]'],spotData);
   if(u['beams[0]']!==null)gl.uniform4fv(u['beams[0]'],floorData);
@@ -642,7 +655,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  draw(glitter,gl.POINTS);draw(lights,gl.POINTS);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
-return {render,moods,setMic,setRhythm};
+return {render,moods,setMic,setRhythm,jumpCrowd};
 };
 
 

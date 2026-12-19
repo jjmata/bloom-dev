@@ -189,8 +189,10 @@ setMix();voiceDisplay();
 
 const monitor=window.BloomMonitor;
 const nods=window.BloomTests?.nod?window.createBloomRhythm():null;
-let lastNodBpm=0,shownBpm=0;
+const jumps=window.BloomTests?.jump?window.createBloomJump():null;
+let lastNodBpm=0,shownBpm=0,jumpCount=0;
 function resetCrowd(){
+ if(jumps){jumps.reset();scene.jumpCrowd.reset()}
  if(!nods)return;
  nods.reset();scene.setRhythm(0,0);
  shownBpm=0;$('testName').textContent='Head nods';
@@ -396,6 +398,7 @@ window.addEventListener('keydown',e=>{
  }
  keys.add(k);
  if(k==='Space')pause();
+ if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
  if(/^Digit[1-4]$/.test(k))choose(Number(k.at(-1))-1);
@@ -408,7 +411,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||nods||jumps?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -510,6 +513,7 @@ function endVR(s){
   const fps=xrCount>1&&xrLast>xrFirst?' · '+Math.round((xrCount-1)*1000/(xrLast-xrFirst))+' frames/s':'';
   report.textContent='Last session · '+(seenEyes===2?'stereo':seenEyes+' view')+fps+' · '+seenPads+' controller'+(seenPads===1?'':'s')+' · '+(useFloor?'floor tracked':'estimated height');
   if(nods)report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
+  if(jumps)report.textContent+=' · Jumps detected '+jumpCount;
   report.hidden=false;
  }
  if(issue){info.textContent=issue;tell(issue)}
@@ -527,7 +531,7 @@ vr.onclick=async()=>{
   s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
   session=s;cancelAnimationFrame(pageFrame);
   xrFirst=xrLast=xrCount=seenEyes=seenPads=0;
-  xrMicSeen=false;lastNodBpm=0;
+  xrMicSeen=false;lastNodBpm=jumpCount=0;
   xrAudio={state:null,inGap:false,grips:new WeakMap(),toggles:0,
     blurs:0,gaps:0,pauses:0,deviceMutes:0,stopped:false};
   s.addEventListener('end',()=>endVR(s));
@@ -585,7 +589,11 @@ function xrFrame(now,frame){
 function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
- if(!pose||!layer){if(nods)followNods(now,null);lostPose(s);previous=null;last=0;vx=vz=0;return}
+ if(!pose||!layer){
+  if(nods)followNods(now,null);
+  jumps?.reset();
+  lostPose(s);previous=null;last=0;vx=vz=0;return;
+ }
  xrAudio.inGap=false;
  const visible=s.visibilityState==='visible';
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
@@ -594,6 +602,10 @@ function paintXR(now,frame){
  // The viewer's forward vector is -Z. Read pitch once for both eyes, even
  // when the system switcher has controller focus and poses still arrive.
  if(nods)followNods(now,Math.asin(clamp(-h[9],-1,1)));
+ // Physical head height only. Ignore simulated positions during tracking loss.
+ if(jumps&&playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
+  jumpCount++;scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
+ }
  const localYaw=Math.atan2(-h[8],h[10]);
  if(anchor){
    heading=cam.yaw-localYaw;anchor=false;

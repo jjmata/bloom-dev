@@ -23,7 +23,7 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') 
   return {page, ui, monitor: page.BloomMonitor}
 }
 for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']) {
-  for (const name of ['share', 'nod']) assert.equal(load(name, {}, site).page.BloomTests, undefined)
+  for (const name of ['share', 'nod', 'jump']) assert.equal(load(name, {}, site).page.BloomTests, undefined)
 }
 for (const name of ['focus', 'original', 'unknown']) {
   assert.equal(load(name).monitor, undefined)
@@ -36,9 +36,10 @@ for (const name of ['frame', 'singer', 'timed']) {
   assert.equal(monitor.active, false)
 }
 
-{
-  const {page, monitor} = load('nod', {getDisplayMedia() { assert.fail('Unexpected capture') }})
-  assert.equal(page.BloomTests.nod, true)
+for (const name of ['nod', 'jump']) {
+  const {page, monitor} = load(name, {getDisplayMedia() { assert.fail('Unexpected capture') }})
+  assert.equal(page.BloomTests.nod, name === 'nod')
+  assert.equal(page.BloomTests.jump, name === 'jump')
   assert.equal(page.BloomTests.share, false)
   assert.equal(monitor.active, false)
 }

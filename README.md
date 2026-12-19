@@ -37,9 +37,12 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 | --- | --- |
 | [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
 | [Head nods](https://jjmata.github.io/bloom-dev/?test=nod) | Nod gently to the beat three or four times. The pit bounces and the stands sway. Pause for five beats to let the crowd settle. |
+| [Crowd jumps](https://jjmata.github.io/bloom-dev/?test=jump) | Press **J** at the mic on desktop to preview a jump. In VR, Bloom estimates a hop from headset height. Only try it if you have room. |
 | [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
 
 Head nods use headset pitch only. Bloom estimates your tempo locally, even with the mic muted. On desktop, drag up and down in On stage or Runway to preview it. Look for the tempo in the flask button, or check **?** after VR for the last detected tempo. If the lights are paused, resume them first.
+
+Crowd jumps run separately from head nods. Nearby groups tend to respond first, a few jump twice, and repeated cues draw fewer jumps until the crowd recovers. After VR, **?** shows the number of detected hops. A similar head movement can register too. Both tests use local motion data only.
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
 
@@ -92,6 +95,7 @@ node scripts/test-monitor.mjs
 node scripts/test-mirror.mjs
 node scripts/test-screen.mjs
 node scripts/test-rhythm.mjs
+node scripts/test-jump.mjs
 ```
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.
