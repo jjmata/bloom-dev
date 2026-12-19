@@ -49,7 +49,7 @@
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
-  <button id="shareButton">Share a tab or window</button>
+  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
   <p id="shareStatus" role="status"></p>
   <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
  </div>
@@ -89,7 +89,7 @@
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
-  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Choose a window or tab to show on stage. Requires browser support and permission.</span></a>
+  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -124,6 +124,7 @@
     <span>Load a link to listen here.</span>
    </div>
    <div id="playerHost" hidden></div>
+   <button id="deskMirror" hidden>Tab mirror</button>
    <p id="playNote">For the performance, start your song in the music app, then return to Bloom and enable your mic.</p>
   </div>
  </section>

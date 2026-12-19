@@ -272,6 +272,12 @@ dd{margin:0;text-align:right;color:var(--pink)}
 @media(max-width:650px){#monitorTools{top:129px;max-height:calc(100% - 218px);padding:10px 12px}}
 @media(max-height:420px){#monitorTools{top:72px;left:auto;right:var(--edge);max-height:calc(100% - 142px)}}
 #shareButton{width:100%}
+#monitorTools.compact{width:auto;padding:0;border-radius:25px;background:var(--glass)}
+#monitorTools.compact button{border:0;background:transparent;min-height:41px;padding:8px 17px;color:#fff2f9}
+#monitorTools.compact button:hover{background:#fff2}
+#shareButton svg{width:18px;height:18px}
+#deskMirror{width:100%;margin-top:14px;padding:9px 14px;background:#ffbad218;color:var(--pink);border:1px solid #ffbdd836;border-radius:22px;font-size:15px}
+#deskMirror:hover{background:#ffbad22c}
 #monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
 #frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
 #monitorHelp{color:var(--pink)}
@@ -317,7 +323,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
  <div id="shareTools" hidden>
-  <button id="shareButton">Share a tab or window</button>
+  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
   <p id="shareStatus" role="status"></p>
   <a id="frameFallback" href="?test=frame">Try window frame instead →</a>
  </div>
@@ -357,7 +363,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
-  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Choose a window or tab to show on stage. Requires browser support and permission.</span></a>
+  <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -392,6 +398,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
     <span>Load a link to listen here.</span>
    </div>
    <div id="playerHost" hidden></div>
+   <button id="deskMirror" hidden>Tab mirror</button>
    <p id="playNote">For the performance, start your song in the music app, then return to Bloom and enable your mic.</p>
   </div>
  </section>
@@ -619,7 +626,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
 (() => {
   'use strict';
   const tests=window.BloomTests;
-  if(!tests?.frame&&!tests?.share)return;
+  const dedicated=!!(tests?.frame||tests?.share);
+  if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
   const $=id=>document.getElementById(id);
   const tools=$('monitorTools');
   tools.hidden=false;
@@ -627,10 +635,13 @@ dd{margin:0;text-align:right;color:var(--pink)}
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
   });
   const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
-  const monitor=tests.monitor={fit};
+  const monitor=window.BloomMonitor={fit,live:false,get active(){return dedicated||this.live}};
   $('monitorHelp').hidden=false;
-  for(const row of document.querySelectorAll('.lyricKey'))row.hidden=true;
-  if(tests.share){setupMirror();return}
+  function updateKeys(){
+    for(const row of document.querySelectorAll('.lyricKey'))row.hidden=monitor.active;
+  }
+  updateKeys();
+  if(!tests?.frame){setupMirror();return}
   $('monitorHelp').textContent='Left grip switches between adjusting the frame and walking. When adjusting, move it with the left stick and resize with the right. Hold the left trigger for turn and depth on the left stick and tilt on the right.';
   const key='bloom-dev.window-frame.v1';
   const axes=[
@@ -740,19 +751,30 @@ dd{margin:0;text-align:right;color:var(--pink)}
   // Only a user gesture can request a surface. Track lifetime is independent of the mic.
   function setupMirror(){
     const button=$('shareButton'),status=$('shareStatus'),fallback=$('frameFallback');
-    const devices=navigator.mediaDevices;
+    const devices=navigator.mediaDevices,deskButton=$('deskMirror');
     $('shareTools').hidden=false;
-    $('monitorHelp').textContent='Choose a tab or window before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    fallback.hidden=!dedicated;
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
     if(typeof devices?.getDisplayMedia!=='function'){
       button.hidden=true;
+      $('monitorHelp').hidden=true;
       status.textContent='This browser cannot share a tab or window with Bloom. You can still position a separate Quest window over a frame.';
       return;
     }
     fit.video=true;
     let stream=null,video=null,request=0,pending=false;
-    status.textContent='Choose a separate tab or window before VR. Video only, shown locally. Protected content may appear blank.';
+    const hint='Choose your Spotify tab or another window before VR. Video only, shown locally. Protected content may appear blank.';
+    deskButton.hidden=false;
+    function show(label,message='',sharing=false){
+      $('shareLabel').textContent=deskButton.textContent=label;
+      status.textContent=message;status.hidden=!message;
+      fallback.hidden=!dedicated||sharing;
+      tools.classList.toggle('sharing',sharing);
+      tools.classList.toggle('compact',!dedicated&&!message);
+    }
+    show('Tab mirror',dedicated?hint:'');
     const release=s=>s?.getTracks().forEach(t=>t.stop());
-    function stop(message='Sharing stopped.'){
+    function stop(message=''){
       request++;
       if(!pending&&!stream)return;
       pending=false;
@@ -761,10 +783,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
         video.pause();video.srcObject=null;
       }
       release(stream);stream=video=monitor.source=null;
-      monitor.live=false;monitor.invalidate?.();
-      button.textContent='Share a tab or window';
-      status.textContent=message;
-      fallback.hidden=false;tools.classList.remove('sharing');
+      monitor.live=false;updateKeys();monitor.changed?.();monitor.invalidate?.();
+      show('Tab mirror',message||(dedicated?hint:''));
     }
     monitor.stop=()=>stop();
     monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
@@ -772,12 +792,11 @@ dd{margin:0;text-align:right;color:var(--pink)}
     button.onclick=async()=>{
       if(pending||stream){stop();return}
       const id=++request;
-      pending=true;tools.classList.add('sharing');
-      button.textContent='Cancel sharing';fallback.hidden=true;
-      status.textContent='Select a tab or window in the browser picker.';
+      pending=true;
+      show('Cancel sharing','Choose the Spotify tab or another window in the browser picker.',true);
       try{
         const chosen=await devices.getDisplayMedia({
-          video:{frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
+          video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
           audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
         });
         if(id!==request){release(chosen);return}
@@ -792,9 +811,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
         video.srcObject=stream;
         await video.play();
         if(id!==request)return;
-        pending=false;monitor.source=video;monitor.live=true;monitor.invalidate?.();
-        button.textContent='Stop sharing';
-        status.textContent='Live video only. Audio stays in the other app. Leaving VR ends sharing.';
+        pending=false;monitor.source=video;monitor.live=true;
+        updateKeys();monitor.changed?.();monitor.invalidate?.();
+        show('Stop sharing','Live video only. Audio stays in the other app. Leaving VR ends sharing.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':
@@ -2293,8 +2312,8 @@ window.createCueScreen=function(gl){
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
-  const monitor=G.BloomTests?.monitor;
-  if(monitor)$('showCues').hidden=true;
+  const monitor=G.BloomMonitor;
+  if(monitor?.active)$('showCues').hidden=true;
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
@@ -2304,7 +2323,7 @@ window.createCueScreen=function(gl){
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;
+   $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;
    $('tip').hidden=!$('cueBar').hidden;
    if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
@@ -2361,6 +2380,14 @@ window.createCueScreen=function(gl){
   function open(){
    freeze();desk.showModal();switchMode(listen);
   }
+  if(monitor?.stop){
+   $('deskMirror').onclick=()=>{close();$('shareButton').onclick()};
+   monitor.changed=()=>{
+    $('showCues').hidden=monitor.active;
+    if(monitor.live){switchMode(true);go()}
+    repaint();
+   };
+  }
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
   desk.addEventListener('cancel',eject);desk.addEventListener('close',eject);
   window.addEventListener('pagehide',eject);
@@ -2388,16 +2415,16 @@ window.createCueScreen=function(gl){
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !monitor&&!!(on.checked&&lines.length)},
+   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
    atMic(value){
     here=value;
-    $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
+    $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(!monitor)renderer.render(vp,eye,getCard());
+    if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
    }
   };
@@ -2567,7 +2594,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
-const monitor=window.BloomTests?.monitor;
+const monitor=window.BloomMonitor;
 if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
  $,freeze:stop,redraw:()=>{dirty=true},go:()=>choose(1),showMix:openMix,
@@ -2577,7 +2604,7 @@ let cueHeld=false;
 function choose(n){
  stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
- if(!monitor&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
+ if(!monitor?.active&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
    cam.center=n===0?[0,1.69,-3.4]:[0,0,-4.52];
@@ -2770,7 +2797,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -2880,7 +2907,7 @@ vr.onclick=async()=>{
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
   visibilityXR(s);
-  stop();if(!walking||monitor)choose(1);resetTracking();
+  stop();if(!walking||monitor?.active)choose(1);resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
   let room;

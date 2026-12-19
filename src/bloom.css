@@ -263,6 +263,12 @@ dd{margin:0;text-align:right;color:var(--pink)}
 @media(max-width:650px){#monitorTools{top:129px;max-height:calc(100% - 218px);padding:10px 12px}}
 @media(max-height:420px){#monitorTools{top:72px;left:auto;right:var(--edge);max-height:calc(100% - 142px)}}
 #shareButton{width:100%}
+#monitorTools.compact{width:auto;padding:0;border-radius:25px;background:var(--glass)}
+#monitorTools.compact button{border:0;background:transparent;min-height:41px;padding:8px 17px;color:#fff2f9}
+#monitorTools.compact button:hover{background:#fff2}
+#shareButton svg{width:18px;height:18px}
+#deskMirror{width:100%;margin-top:14px;padding:9px 14px;background:#ffbad218;color:var(--pink);border:1px solid #ffbdd836;border-radius:22px;font-size:15px}
+#deskMirror:hover{background:#ffbad22c}
 #monitorTools.sharing #shareButton{background:var(--pink);color:#351423}
 #frameFallback{display:inline-block;color:var(--pink);font-size:13px;margin:10px 2px 0;text-underline-offset:3px}
 #monitorHelp{color:var(--pink)}

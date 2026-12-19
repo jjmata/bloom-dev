@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const tests=window.BloomTests;
-  if(!tests?.frame&&!tests?.share)return;
+  const dedicated=!!(tests?.frame||tests?.share);
+  if(!dedicated&&typeof navigator.mediaDevices?.getDisplayMedia!=='function')return;
   const $=id=>document.getElementById(id);
   const tools=$('monitorTools');
   tools.hidden=false;
@@ -10,10 +11,13 @@
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
   });
   const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
-  const monitor=tests.monitor={fit};
+  const monitor=window.BloomMonitor={fit,live:false,get active(){return dedicated||this.live}};
   $('monitorHelp').hidden=false;
-  for(const row of document.querySelectorAll('.lyricKey'))row.hidden=true;
-  if(tests.share){setupMirror();return}
+  function updateKeys(){
+    for(const row of document.querySelectorAll('.lyricKey'))row.hidden=monitor.active;
+  }
+  updateKeys();
+  if(!tests?.frame){setupMirror();return}
   $('monitorHelp').textContent='Left grip switches between adjusting the frame and walking. When adjusting, move it with the left stick and resize with the right. Hold the left trigger for turn and depth on the left stick and tilt on the right.';
   const key='bloom-dev.window-frame.v1';
   const axes=[
@@ -123,19 +127,30 @@
   // Only a user gesture can request a surface. Track lifetime is independent of the mic.
   function setupMirror(){
     const button=$('shareButton'),status=$('shareStatus'),fallback=$('frameFallback');
-    const devices=navigator.mediaDevices;
+    const devices=navigator.mediaDevices,deskButton=$('deskMirror');
     $('shareTools').hidden=false;
-    $('monitorHelp').textContent='Choose a tab or window before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
+    fallback.hidden=!dedicated;
+    $('monitorHelp').textContent='Select Tab mirror and choose the Spotify tab before entering VR. Stop sharing in the browser or leave VR to end the mirror.';
     if(typeof devices?.getDisplayMedia!=='function'){
       button.hidden=true;
+      $('monitorHelp').hidden=true;
       status.textContent='This browser cannot share a tab or window with Bloom. You can still position a separate Quest window over a frame.';
       return;
     }
     fit.video=true;
     let stream=null,video=null,request=0,pending=false;
-    status.textContent='Choose a separate tab or window before VR. Video only, shown locally. Protected content may appear blank.';
+    const hint='Choose your Spotify tab or another window before VR. Video only, shown locally. Protected content may appear blank.';
+    deskButton.hidden=false;
+    function show(label,message='',sharing=false){
+      $('shareLabel').textContent=deskButton.textContent=label;
+      status.textContent=message;status.hidden=!message;
+      fallback.hidden=!dedicated||sharing;
+      tools.classList.toggle('sharing',sharing);
+      tools.classList.toggle('compact',!dedicated&&!message);
+    }
+    show('Tab mirror',dedicated?hint:'');
     const release=s=>s?.getTracks().forEach(t=>t.stop());
-    function stop(message='Sharing stopped.'){
+    function stop(message=''){
       request++;
       if(!pending&&!stream)return;
       pending=false;
@@ -144,10 +159,8 @@
         video.pause();video.srcObject=null;
       }
       release(stream);stream=video=monitor.source=null;
-      monitor.live=false;monitor.invalidate?.();
-      button.textContent='Share a tab or window';
-      status.textContent=message;
-      fallback.hidden=false;tools.classList.remove('sharing');
+      monitor.live=false;updateKeys();monitor.changed?.();monitor.invalidate?.();
+      show('Tab mirror',message||(dedicated?hint:''));
     }
     monitor.stop=()=>stop();
     monitor.failed=()=>stop('Could not display this source. Try a smaller tab or window.');
@@ -155,12 +168,11 @@
     button.onclick=async()=>{
       if(pending||stream){stop();return}
       const id=++request;
-      pending=true;tools.classList.add('sharing');
-      button.textContent='Cancel sharing';fallback.hidden=true;
-      status.textContent='Select a tab or window in the browser picker.';
+      pending=true;
+      show('Cancel sharing','Choose the Spotify tab or another window in the browser picker.',true);
       try{
         const chosen=await devices.getDisplayMedia({
-          video:{frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
+          video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
           audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
         });
         if(id!==request){release(chosen);return}
@@ -175,9 +187,9 @@
         video.srcObject=stream;
         await video.play();
         if(id!==request)return;
-        pending=false;monitor.source=video;monitor.live=true;monitor.invalidate?.();
-        button.textContent='Stop sharing';
-        status.textContent='Live video only. Audio stays in the other app. Leaving VR ends sharing.';
+        pending=false;monitor.source=video;monitor.live=true;
+        updateKeys();monitor.changed?.();monitor.invalidate?.();
+        show('Stop sharing','Live video only. Audio stays in the other app. Leaving VR ends sharing.',true);
       }catch(e){
         if(id!==request)return;
         stop(e.name==='NotAllowedError'||e.name==='AbortError'?'No window shared. Permission was declined or the picker was closed.':

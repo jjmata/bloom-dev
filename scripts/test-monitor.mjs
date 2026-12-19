@@ -3,18 +3,18 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['lab.js', 'monitor.js'].map(filename =>
+const scripts = ['lab.js', 'monitor.js', 'desk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const storage = new Map()
 function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
   const ui = {}
   const el = () => Object.assign(new EventTarget(), {
-    classList: {add() {}, remove() {}}, append() {}, setAttribute() {}, querySelector: el,
+    classList: {toggle() {}}, append() {}, setAttribute() {}, querySelector: el,
     getContext: () => ({fillRect() {}, stroke() {}, lineTo() {}, moveTo() {}, fillText() {}, beginPath() {}}),
     async play() {}, pause() {}
   })
   const page = Object.assign(new EventTarget(), {
-    location: new URL(site + '?test=' + test), URLSearchParams,
+    location: new URL(test ? site + '?test=' + test : site), URLSearchParams,
     document: {getElementById: id => ui[id] ||= el(), createElement: el, querySelectorAll: () => []},
     localStorage: {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)},
     navigator: {mediaDevices}
@@ -22,7 +22,7 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') 
   page.window = page
   const ctx = createContext(page)
   for (const script of scripts) script.runInContext(ctx)
-  return {page, ui, monitor: page.BloomTests?.monitor}
+  return {page, ui, monitor: page.BloomMonitor}
 }
 for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']) {
   assert.equal(load('share', {}, site).page.BloomTests, undefined)
@@ -56,6 +56,7 @@ const {page, ui, monitor} = load('share', {
   getDisplayMedia(options) {
     count++
     assert.equal(options.audio, false)
+    assert.equal(options.video.displaySurface, 'browser')
     return new Promise((resolve, reject) => { pending = {resolve, reject} })
   }
 })
@@ -94,4 +95,29 @@ for (const event of ['ended', 'button', 'failed', 'pagehide', 'exit']) {
   if (event === 'exit') monitor.stop()
   assert(track.stopped && !video.srcObject && !monitor.source && !monitor.live)
 }
-console.log('Passed soundcheck isolation, frame fitting and video-only sharing tests')
+// The main stage switches between user cues and a live mirror without a page reload.
+const main = load('', page.navigator.mediaDevices)
+let moves = 0
+const desk = main.page.BloomDesk.makeDesk({
+  $: main.page.document.getElementById, go: () => { moves++; desk.atMic(true) }, redraw() {}
+})
+const savedLyrics = 'One line\nAnother line'
+main.ui.cueText.value = savedLyrics
+main.ui.cueText.oninput()
+desk.step(1)
+assert(desk.enabled && !main.monitor.active)
+const before = count
+main.ui.deskMirror.onclick()
+assert.equal(count, before + 1)
+const chosen = fakeStream()
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(moves, 1)
+assert(!desk.enabled && main.monitor.active && main.ui.cueBar.hidden)
+assert.equal(main.ui.shareLabel.textContent, 'Stop sharing')
+await main.ui.shareButton.onclick()
+assert(chosen.stopped && !main.monitor.active && desk.enabled && !main.ui.cueBar.hidden)
+assert.equal(main.ui.cueText.value, savedLyrics)
+assert.equal(main.ui.cueCount.textContent, '2 / 2')
+assert.equal(main.ui.shareLabel.textContent, 'Tab mirror')
+assert.equal(count, before + 1, 'no automatic recapture')
+console.log('Passed frame fitting, mirror cleanup and restoration of stage lyrics')

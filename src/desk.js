@@ -73,8 +73,8 @@
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
-  const monitor=G.BloomTests?.monitor;
-  if(monitor)$('showCues').hidden=true;
+  const monitor=G.BloomMonitor;
+  if(monitor?.active)$('showCues').hidden=true;
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
@@ -84,7 +84,7 @@
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;
+   $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;
    $('tip').hidden=!$('cueBar').hidden;
    if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
@@ -141,6 +141,14 @@
   function open(){
    freeze();desk.showModal();switchMode(listen);
   }
+  if(monitor?.stop){
+   $('deskMirror').onclick=()=>{close();$('shareButton').onclick()};
+   monitor.changed=()=>{
+    $('showCues').hidden=monitor.active;
+    if(monitor.live){switchMode(true);go()}
+    repaint();
+   };
+  }
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
   desk.addEventListener('cancel',eject);desk.addEventListener('close',eject);
   window.addEventListener('pagehide',eject);
@@ -168,16 +176,16 @@
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !monitor&&!!(on.checked&&lines.length)},
+   get enabled(){return !monitor?.active&&!!(on.checked&&lines.length)},
    atMic(value){
     here=value;
-    $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
+    $('cueBar').hidden=!!monitor?.active||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor&&(!on.checked||!lines.length)))return;
+    if(!gl.createShader||!document.createElement||(!monitor?.active&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(!monitor)renderer.render(vp,eye,getCard());
+    if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
    }
   };
