@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110d18">
+<meta name="referrer" content="no-referrer">
+<title>Bloom · Mirror phone</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ctext font-size='43' y='41'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--pink:#ffd4e6;--secondary:#d2c3d1}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff8fb;
+ font:16px/1.48 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(ellipse 95% 64% at 60% -10%,#74354f,transparent 82%),radial-gradient(ellipse 95% 56% at 0 35%,#392143,transparent 85%),#110d18}
+main{width:min(100%,440px);padding:max(24px,env(safe-area-inset-top)) 25px max(22px,env(safe-area-inset-bottom));text-align:center}
+header{color:var(--pink);font:italic 46px/1 Georgia,serif;letter-spacing:-.055em;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:clamp(34px,7svh,70px)}
+svg{height:46px;width:46px;fill:none;stroke:currentColor;stroke-width:1.12;filter:drop-shadow(0 0 7px #ffadd295)}
+h1{margin:0 0 11px;font:normal 37px/1.12 Georgia,serif;letter-spacing:-.045em}
+p{margin:0 0 19px;color:var(--secondary);text-wrap:pretty}
+strong{color:#fff8fc;font-weight:600}
+a{color:var(--pink);text-underline-offset:3px}
+label{font-size:13px;letter-spacing:.04em;font-weight:590;color:var(--pink);display:block;margin:26px 0 9px}
+input,output{display:block;background:#140f1ca6;width:100%;border:1px solid #ffd9e96b;border-radius:18px;padding:14px 0 14px .22em;font:570 34px/1.4 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.22em;text-align:center;color:#fff}
+input::placeholder{color:#b699ad}
+input:focus{outline:2px solid #f7bdd5;outline-offset:3px}
+button{font:600 17px system-ui;cursor:pointer;color:#361623;background:var(--pink);width:100%;min-height:54px;border:0;border-radius:30px;margin-top:14px;touch-action:manipulation}
+button:disabled{opacity:.57;cursor:default}
+button:active{transform:scale(.985)}
+#cancel{color:var(--pink);background:transparent;border:1px solid #fff3;margin-top:10px}
+#status{margin:15px 0 0;color:#ffe3c3;font-size:15px}
+footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#bcafc2;padding:17px 0 0;border-top:1px solid #ffffff1f;text-wrap:pretty}
+#privacy{font-size:15px;margin:17px 0 4px}
+#elapsed{display:flex;align-items:center;justify-content:center;gap:10px;font-size:32px;letter-spacing:.045em;font-variant-numeric:tabular-nums;color:#edfffa;margin:25px 0}
+#elapsed::before{content:"";border-radius:50%;height:10px;width:10px;background:#73eac1;box-shadow:0 0 18px #77ffd8}
+@media(max-height:620px){header{margin-bottom:16px;font-size:36px}main{padding-top:16px}h1{font-size:30px}footer{margin-top:20px}}
+</style>
+</head>
+<body>
+<main>
+ <header><svg viewBox="-21 -21 42 42" aria-hidden="true">
+  <ellipse id="petal" rx="5.4" ry="19"/><use href="#petal" transform="rotate(30)"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(150)"/><circle r="3.7"/>
+ </svg>Bloom</header>
+ <form id="pair">
+  <h1>Pair with your stage</h1>
+  <p>On Quest, open <a href="../?test=phone">Mirror phone</a> and select <strong>Get pairing code</strong>. Keep both devices on the same Wi-Fi.</p>
+  <label for="pin">Six-digit stage code</label>
+  <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
+  <button id="connect" type="submit" disabled>Pair with stage</button>
+ </form>
+ <section id="check" hidden>
+  <h1>Check your stage</h1>
+  <p>Only share if the same four digits appear on your stage monitor.</p>
+  <output id="match" aria-label="Match number"></output>
+  <p id="privacy">Choose <strong>Share Entire Screen</strong>. Everything visible on your screen can appear in VR, including notifications. Turn on Focus for privacy.</p>
+  <button id="share" type="button">Share screen</button>
+ </section>
+ <section id="live" hidden>
+  <h1>You're on stage</h1>
+  <div id="elapsed"><time id="timer">00:00</time></div>
+  <p>Check that the clock moves on the monitor. Switch to Spotify or Apple Music and open lyrics. Leave Safari open and the phone unlocked.</p>
+  <p>Play music on your phone or speakers. Some apps may pause playback or hide content while sharing.</p>
+ </section>
+ <p role="status" id="status" hidden></p>
+ <button type="button" id="cancel" hidden>Cancel</button>
+ <footer>Bloom sends screen video only. Music stays on the phone. No phone mic access. Pairing uses PeerJS Cloud. The picture travels directly between your devices.</footer>
+ <noscript>Open this page in Safari with JavaScript enabled.</noscript>
+</main>
+<script src="peerjs-1.5.5.min.js"></script>
+<script src="link.js"></script>
+<script src="sender.js"></script>
+</body>
+</html>

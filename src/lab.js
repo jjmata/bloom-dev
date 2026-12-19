@@ -7,9 +7,9 @@
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const requested = new URLSearchParams(location.search).get('test');
-  const choice = ['share', 'nod', 'jump'].includes(requested) ? requested : 'original';
+  const choice = ['share', 'nod', 'jump', 'phone'].includes(requested) ? requested : 'original';
   window.BloomTests = {
-    choice, share: choice === 'share', nod: choice === 'nod', jump: choice === 'jump',
+    choice, phone: choice === 'phone', share: choice === 'share', nod: choice === 'nod', jump: choice === 'jump',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);

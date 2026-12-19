@@ -1,0 +1,143 @@
+// Exercise both ends of the phone link without a signaling service or a display picker.
+import { strict as assert } from 'node:assert'
+import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { webcrypto as crypto } from 'node:crypto'
+import { Script } from 'node:vm'
+
+const script = new Script(readFileSync(new URL('../phone/link.js', import.meta.url), 'utf8'))
+const settle = () => new Promise(resolve => setImmediate(resolve))
+const peers = new Map(), timers = new Set(), sent = [], ice = []
+class Channel extends EventEmitter {
+  send(data) { queueMicrotask(() => this.remote.emit('data', structuredClone(data))) }
+  close() {
+    if (!this.open) return
+    this.open = this.remote.open = false
+    queueMicrotask(() => { this.emit('close'); this.remote.emit('close') })
+  }
+}
+class Peer extends EventEmitter {
+  constructor(id) {
+    super()
+    this.id = id
+    peers.set(id, this)
+    queueMicrotask(() => this.emit('open', id))
+  }
+  connect(id, options) {
+    const other = peers.get(id)
+    const local = new Channel()
+    queueMicrotask(() => {
+      if (!other) return this.emit('error', {type:'peer-unavailable'})
+      const remote = new Channel()
+      Object.assign(local, {...options, peer:id, remote})
+      Object.assign(remote, {...options, peer:this.id, remote:local})
+      other.emit('connection', remote)
+      local.open = remote.open = true
+      remote.emit('open')
+      local.emit('open')
+    })
+    return local
+  }
+  disconnect() { peers.delete(this.id) }
+  destroy() { this.disconnect() }
+}
+const track = kind => Object.assign(new EventTarget(), {
+  kind, readyState:'live', stop() { this.readyState = 'ended' }
+})
+class MediaStream {
+  constructor(tracks = [track('video')]) { this.tracks = tracks }
+  getTracks() { return [...this.tracks] }
+  getVideoTracks() { return this.tracks.filter(t => t.kind === 'video') }
+  getAudioTracks() { return this.tracks.filter(t => t.kind === 'audio') }
+}
+class RTCPeerConnection {
+  addTrack(t) { sent.push(t.kind) }
+  getReceivers() { return [this.receiver] }
+  async createOffer() { return {type:'offer', sdp:'offer'} }
+  async createAnswer() { return {type:'answer', sdp:'answer'} }
+  async setLocalDescription(desc) {
+    // An ICE candidate can arrive before the opposite side receives the SDP.
+    this.onicecandidate({candidate:{toJSON:() => desc.type}})
+    this.localDescription = {toJSON:() => desc}
+    if (desc.type === 'answer') this.connected()
+  }
+  connected() { this.connectionState = 'connected'; this.onconnectionstatechange() }
+  async addIceCandidate(value) { ice.push([value, this.remoteDescription.type]) }
+  async setRemoteDescription(desc) {
+    this.remoteDescription = desc
+    if (desc.type === 'offer') this.ontrack(this.receiver = {track:track('video')})
+    else this.connected()
+  }
+  close() { this.closed = true }
+}
+function open(code) {
+  const page = {crypto, Peer, RTCPeerConnection, MediaStream,
+    setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
+  page.window = page
+  script.runInNewContext(page)
+  const state = {videos:[], ends:[]}
+  state.link = page.BloomPhoneLink({code,
+    onCode(value) { state.code = value }, onMatch(value) { state.match = value },
+    onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
+    onLive() { state.live = true }
+  })
+  return state
+}
+async function pair() {
+  const stage = open()
+  await settle()
+  assert.match(stage.code, /^\d{6}$/)
+  const phone = open(stage.code)
+  await settle()
+  assert.match(stage.match, /^\d{4}$/)
+  assert.equal(stage.match, phone.match, 'both devices see the same confirmation')
+  assert.equal(peers.size, 0, 'paired devices retire their public IDs')
+  assert.equal(stage.videos.length, 0, 'pairing alone never sends a picture')
+  return {stage, phone}
+}
+for (const stoppedBy of ['stage', 'browser']) {
+  const {stage, phone} = await pair()
+  sent.length = ice.length = 0
+  const audio = track('audio')
+  const stream = new MediaStream([track('video'), audio])
+  await phone.link.share(stream)
+  await settle()
+  assert.deepEqual(sent, ['video'])
+  assert.equal(audio.readyState, 'ended', 'discard unexpected audio at the source')
+  assert.deepEqual(ice, [['offer','offer'], ['answer','answer']])
+  assert(stage.live && phone.live)
+  assert.equal(timers.size, 0, 'a connected video session does not expire')
+  assert.equal(stage.videos.length, 1)
+  assert.equal(stage.videos[0].getVideoTracks().length, 1)
+  assert.equal(stage.videos[0].getAudioTracks().length, 0)
+  if (stoppedBy === 'stage') stage.link.close()
+  else stream.getVideoTracks()[0].dispatchEvent(new Event('ended'))
+  await settle()
+  assert.equal(stream.getTracks()[0].readyState, 'ended', 'both exit paths release phone capture')
+  assert.equal(phone.ends.length, 1)
+  if (stoppedBy === 'browser') assert.equal(stage.ends.length, 1)
+}
+{
+  const {stage, phone} = await pair()
+  phone.link.close()
+  await settle()
+  const late = new MediaStream()
+  await phone.link.share(late)
+  assert.equal(late.getTracks()[0].readyState, 'ended', 'release late picker results')
+  assert.equal(stage.videos.length, 0)
+}
+{
+  const stage = open()
+  await settle()
+  for (const expire of [...timers]) expire()
+  assert.match(stage.ends[0], /expired/)
+}
+{
+  const phone = open('123456')
+  await settle()
+  assert.equal(phone.ends.length, 1, 'unknown stage code ends the attempt')
+  assert(!phone.match)
+}
+assert.equal(peers.size, 0)
+assert.equal(timers.size, 0)
+console.log('Passed phone pairing, video-only streaming, teardown and invalid code checks')

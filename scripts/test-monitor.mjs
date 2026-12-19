@@ -5,14 +5,14 @@ import { Script, createContext } from 'node:vm'
 
 const scripts = ['lab.js', 'mirror.js', 'monitor.js', 'desk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
-function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
+function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/', createPhoneReceiver) {
   const ui = {}
   const el = () => Object.assign(new EventTarget(), {
     classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
     async play() {}, pause() {}
   })
   const page = Object.assign(new EventTarget(), {
-    clearTimeout, setTimeout, performance,
+    clearTimeout, setTimeout, performance, createPhoneReceiver,
     location: new URL(test ? site + '?test=' + test : site), URLSearchParams,
     document: {getElementById: id => ui[id] ||= el(), createElement: el, querySelectorAll: () => []},
     navigator: {mediaDevices}
@@ -23,7 +23,7 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') 
   return {page, ui, monitor: page.BloomMonitor}
 }
 for (const site of ['file:///tmp/index.html', 'https://jjmata.github.io/bloom/']) {
-  for (const name of ['share', 'nod', 'jump']) assert.equal(load(name, {}, site).page.BloomTests, undefined)
+  for (const name of ['share', 'nod', 'jump', 'phone']) assert.equal(load(name, {}, site).page.BloomTests, undefined)
 }
 for (const name of ['focus', 'original', 'unknown']) {
   assert.equal(load(name).monitor, undefined)
@@ -43,6 +43,58 @@ for (const name of ['nod', 'jump']) {
   assert.equal(page.BloomTests.share, false)
   assert.equal(monitor.active, false)
 }
+// The stage receives phone video without using any Quest display picker.
+{
+  let receiver, stops = []
+  const {page, monitor, ui} = load('phone', {}, undefined, callbacks => {
+    assert(!receiver, 'one receiver per test')
+    receiver = callbacks
+    return {stop(message) { stops.push(message) }}
+  })
+  assert(page.BloomTests.phone && !page.BloomTests.share && monitor.active && !monitor.live)
+  const portrait = monitor.fit
+  assert(portrait.height > portrait.width && portrait.y > portrait.height * .55)
+  function connect(extra = []) {
+    const track = Object.assign(new EventTarget(), {stop() { this.stopped = true }})
+    receiver.onStream({getTracks: () => [track, ...extra], getVideoTracks: () => [track]})
+    return track
+  }
+  const audio = {stop() { this.stopped = true }}
+  assert(connect([audio]).stopped && audio.stopped && !monitor.live)
+  assert.match(stops.pop(), /single live video/)
+  monitor.stop()
+  assert.equal(stops.length, 1, 'VR exit cancels even a pending pairing')
+  monitor.xrState('visible')
+  const first = connect(), video = monitor.source
+  assert(monitor.live && video.muted && video.playsInline && video.srcObject)
+  Object.assign(video, {videoWidth: 1170, videoHeight: 2532})
+  video.onresize()
+  assert.equal(monitor.fit, portrait)
+  Object.assign(video, {videoWidth: 2532, videoHeight: 1170})
+  video.onresize()
+  assert(monitor.fit.width > monitor.fit.height)
+  Object.assign(video, {videoWidth: 900, videoHeight: 1600})
+  monitor.tick()
+  assert.equal(monitor.fit, portrait)
+  receiver.onStop()
+  assert(first.stopped && !video.srcObject && !monitor.live && monitor.active && !monitor.source)
+  assert.match(ui.mirrorReport.textContent, /Phone disconnected/)
+  assert.equal(stops.length, 1, 'a remote stop cannot recurse into transport teardown')
+  stops = []
+  for (const event of ['ended', 'failed', 'pagehide', 'exit']) {
+    const track = connect()
+    first.dispatchEvent(new Event('ended'))
+    assert(monitor.live, 'ignore stale end events')
+    if (event === 'ended') track.dispatchEvent(new Event('ended'))
+    if (event === 'failed') monitor.failed()
+    if (event === 'pagehide') page.dispatchEvent(new Event('pagehide'))
+    if (event === 'exit') monitor.stop()
+    assert(track.stopped && !monitor.source && !monitor.live && monitor.active)
+    assert.equal(stops.length, 1)
+    stops = []
+  }
+}
+
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)
 assert.match(unsupported.shareStatus.textContent, /manual lyrics/)
@@ -72,7 +124,7 @@ assert(!monitor.live)
 attempt = choose()
 const display = fakeStream('monitor')
 await attempt
-assert(display.stopped && !monitor.source)
+assert(display.stopped && !monitor.source && ui.shareLabel.textContent === 'Tab mirror')
 attempt = choose()
 await choose() // Cancel before a picker result.
 const late = fakeStream()
@@ -116,4 +168,4 @@ assert.equal(main.ui.cueText.value, savedLyrics)
 assert.equal(main.ui.cueCount.textContent, '2 / 2')
 assert.equal(main.ui.shareLabel.textContent, 'Tab mirror')
 assert.equal(count, before + 1, 'no automatic recapture')
-console.log('Passed test fallback, mirror cleanup and restoration of stage lyrics')
+console.log('Passed phone rotation and cleanup, test fallback, tab mirror and stage lyrics')

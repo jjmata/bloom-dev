@@ -48,6 +48,12 @@
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
+ <div id="phonePanel" hidden>
+  <strong>Open on your phone</strong>
+  <a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a>
+  <span id="phoneCaption" hidden></span>
+  <output id="phoneNumber" hidden></output>
+ </div>
  <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
  <div id="mirrorPreview"></div>
  <p id="shareStatus" role="status"></p>
@@ -80,6 +86,7 @@
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-nod" href="?test=nod"><strong>Head nods</strong><span>Nod to the beat. Watch the front rows bounce and the stands sway.</span></a>
   <a id="try-jump" href="?test=jump"><strong>Crowd jumps</strong><span>Some fans jump after you. Others sit it out. Press J on desktop to preview.</span></a>
+  <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Show the phone screen on the mic monitor.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
  <p>The mic starts automatically in VR. Squeeze the right grip to mute or unmute. The ring glows green when live and red when muted.</p>
@@ -191,7 +198,7 @@
 </dialog>
 </main>
 <script src="analytics.js"></script>
-<script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script>
+<script src="lab.js"></script><script src="mirror.js"></script><script src="phone.js"></script><script src="monitor.js"></script>
 <script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="walk.js"></script>
 </body>
 </html>

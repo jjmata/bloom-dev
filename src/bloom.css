@@ -267,3 +267,16 @@ dd{margin:0;text-align:right;color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
 #mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
+
+/* Pairing controls are confined to the phone Soundcheck. */
+#monitorTools.phone{width:min(306px,calc(100vw - var(--edge)*2));padding:18px;background:linear-gradient(145deg,#331e30ed,#120e1bec);border-color:#ffd5e644}
+#phonePanel{display:grid;gap:6px;margin-bottom:16px}
+#phonePanel strong{font-weight:600;letter-spacing:-.02em}
+#phonePanel a{color:var(--pink);font-size:15px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;text-underline-offset:3px}
+#phoneCaption{margin-top:8px;font-size:13px;color:#ead1e1}
+#phoneNumber{font:600 36px/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.09em}
+#monitorTools.phone button{min-height:44px;font-size:15px}
+#monitorTools.phone:not(.sharing) button{background:var(--pink);color:#351423}
+#monitorTools.phone.sharing button{color:var(--pink);background:#fff1}
+#monitorTools.phone p{font-size:14px}
+#monitorTools.phone #mirrorPreview video{max-height:145px}
