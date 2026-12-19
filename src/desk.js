@@ -73,6 +73,8 @@
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
+  const monitor=G.BloomTests?.monitor;
+  if(monitor)$('showCues').hidden=true;
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
@@ -82,7 +84,7 @@
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!here||!on.checked||!lines.length;
+   $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;
    $('tip').hidden=!$('cueBar').hidden;
    if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
@@ -166,16 +168,17 @@
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !!(on.checked&&lines.length)},
+   get enabled(){return !monitor&&!!(on.checked&&lines.length)},
    atMic(value){
     here=value;
-    $('cueBar').hidden=!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
+    $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!on.checked||!lines.length||!gl.createShader||!document.createElement)return;
+    if(!gl.createShader||!document.createElement||(!monitor&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    renderer.render(vp,eye,getCard());
+    if(!monitor)renderer.render(vp,eye,getCard());
+    else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
    }
   };
  }

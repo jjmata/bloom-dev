@@ -159,6 +159,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
+const monitor=window.BloomTests?.monitor;
+if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
  $,freeze:stop,redraw:()=>{dirty=true},go:()=>choose(1),showMix:openMix,
  quiet:()=>{if(voice||waiting)micOff('Mic off while listening.');if(sound)toggleAudio()}
@@ -167,7 +169,7 @@ let cueHeld=false;
 function choose(n){
  stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
- if(!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
+ if(!monitor&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
    cam.center=n===0?[0,1.69,-3.4]:[0,0,-4.52];
@@ -360,7 +362,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(0);$('loading').hidden=true;
+layout();choose(monitor?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -370,7 +372,7 @@ let busy=false,snap=false,heading=0,previous=null,lift=0,useFloor=true;
 let anchor=true,xrCount=0,xrFirst=0,xrLast=0,seenEyes=0,seenPads=0,issue='';
 let xrMicSeen=false;
 // Local diagnostics count state transitions, never samples or sound levels.
-let xrAudio=null;
+let xrAudio=null,frameAnchor=null;
 const gapGrace=250;
 function gateMic(suspend){
  if(!voice||blocked===suspend)return;
@@ -441,7 +443,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- session=null;space=null;resetTracking();stop();
+ monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
@@ -469,7 +471,7 @@ vr.onclick=async()=>{
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
   visibilityXR(s);
-  stop();if(!walking)choose(1);resetTracking();
+  stop();if(!walking||monitor)choose(1);resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
   let room;
@@ -477,12 +479,18 @@ vr.onclick=async()=>{
   catch{room=await s.requestReferenceSpace('local');useFloor=false}
   if(session!==s)return;
   space=room;lift=0;
-  space.addEventListener('reset',()=>{if(session===s)resetTracking()});
+  space.addEventListener('reset',()=>{
+   if(session===s){frameAnchor=null;resetTracking()}
+  });
   s.addEventListener('squeezestart',e=>{
-   if(session===s&&s.visibilityState==='visible'&&e.inputSource.handedness==='right')muteMic();
+   if(session!==s||s.visibilityState!=='visible')return;
+   if(e.inputSource.handedness==='right')muteMic();
+   else if(monitor?.toggle&&e.inputSource.handedness==='left'){
+    monitor.toggle();vx=vz=0;snap=cueHeld=false;
+   }
   });
   s.addEventListener('selectstart',e=>{
-   if(session!==s||s.visibilityState==='hidden'||s.visibilityState==='visible-blurred')return;
+   if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
    else cue((look+1)%scene.moods.length);
   });
@@ -529,9 +537,11 @@ function paintXR(now,frame){
  }
  previous=holding?null:[px,pz];
  let turn=0,pager=0,dx=0,dy=0,pads=0;
+ if(s.visibilityState==='visible'&&monitor?.editing)monitor.adjust(s.inputSources,dt);
  if(s.visibilityState!=='visible-blurred')for(const c of s.inputSources){
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
+  if(monitor?.editing)continue;
   if(c.handedness==='right'){
    if(desk.enabled&&Math.abs(a[j+1])>Math.abs(a[j]))pager=a[j+1];else turn=a[j];
   }
@@ -550,6 +560,8 @@ function paintXR(now,frame){
  const cs=cos(heading),sn=sin(heading);
  const origin=[cam.eye[0]-px*cs+pz*sn,lift,cam.eye[2]-px*sn-pz*cs];
  const base=C.view(origin,heading,0);
+ // A manually pinned Quest window lives in room space, independent of stick locomotion.
+ if(window.BloomTests?.frame&&!frameAnchor)frameAnchor={origin,base,cs,sn};
  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
  gl.enable(gl.SCISSOR_TEST);
  let drewView=false;
@@ -561,7 +573,12 @@ function paintXR(now,frame){
    gl.scissor(port.x,port.y,port.width,port.height);
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
-   scene.render(vp,eye,clock,colors,port.height,true,true);desk.paint(gl,vp,eye);
+   scene.render(vp,eye,clock,colors,port.height,true,true);
+   if(frameAnchor){
+    const a=frameAnchor;
+    const fixedVP=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,a.base));
+    desk.paint(gl,fixedVP,[a.origin[0]+p.x*a.cs-p.z*a.sn,a.origin[1]+p.y,a.origin[2]+p.x*a.sn+p.z*a.cs]);
+   }else desk.paint(gl,vp,eye);
    drewView=true;
   }
  }finally{gl.disable(gl.SCISSOR_TEST)}

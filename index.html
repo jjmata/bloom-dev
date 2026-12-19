@@ -255,6 +255,22 @@ dd{margin:0;text-align:right;color:var(--pink)}
 @media(max-width:800px){.top:has(#labBtn:not([hidden])) h1{display:none}#labBtn{margin-left:0}}
 @media(max-width:650px){#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px;padding:0 14px}.top:has(#labBtn:not([hidden])) h1{display:flex}#testMenu{padding:20px}}
 @media(max-width:570px){.top:has(#labBtn:not([hidden])) h1{display:none}}
+
+/* The monitor is adjusted in the live stage view. */
+#monitorTools{position:absolute;top:calc(max(env(safe-area-inset-top),clamp(18px,3.6vh,48px)) + 64px);left:var(--edge);width:min(272px,calc(100vw - var(--edge)*2));max-height:calc(100% - 198px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:#18121ee8;backdrop-filter:blur(18px);border:1px solid #fff3;border-radius:20px;padding:14px;color:#fdf8fd;box-shadow:0 8px 22px #08030c38}
+.clean #monitorTools:not(.sharing){display:none}
+#monitorTools p{font-size:13px;line-height:1.48;color:#dbcedb;margin:10px 2px 0}
+#monitorTools .fitRow{display:flex;gap:8px;align-items:center;font-size:13px;color:#efdee9}
+#monitorTools button{font-size:14px;font-weight:580;border:1px solid #fffeff32;border-radius:24px;padding:8px 15px;background:#fff1;color:#fff}
+#monitorTools button:hover{background:#fff3}
+#monitorTools #adjust{flex:1}
+#monitorTools #fitLock{background:var(--pink);color:#301526;min-width:38%}
+#sliders{margin:12px 0}
+#sliders label{display:grid;grid-template-columns:46px 1fr 49px;align-items:center;gap:6px;font-size:13px;min-height:34px}
+#sliders output{text-align:right;font-variant-numeric:tabular-nums;color:var(--pink)}
+#sliders input{width:100%;margin:0;accent-color:#ffb1d3;cursor:pointer;touch-action:none}
+@media(max-width:650px){#monitorTools{top:129px;max-height:calc(100% - 218px);padding:10px 12px}}
+@media(max-height:420px){#monitorTools{top:72px;left:auto;right:var(--edge);max-height:calc(100% - 142px)}}
 </style>
 </head>
 <body>
@@ -295,6 +311,16 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <button id="full" class="disc" aria-label="Enter fullscreen" title="Fullscreen (F)"><svg><use href="#expand"/></svg></button>
  </div>
 </div>
+<aside id="monitorTools" hidden aria-label="External monitor">
+ <div id="frameTools" hidden>
+  <div class="fitRow"><button id="adjust" aria-controls="fitControls" aria-expanded="false">Fit frame</button><button id="fitLock" hidden>Lock</button></div>
+  <div id="fitControls" hidden>
+   <div id="sliders"></div>
+   <div class="fitRow"><button id="fitReset">Reset</button><span>Left grip in VR</span></div>
+  </div>
+  <p id="fitNote" role="status"></p>
+ </div>
+</aside>
 <div class="bottom hud">
  <div class="lighting" role="group" aria-label="Lighting presets">
   <div id="look" aria-live="polite">Rose dusk</div>
@@ -321,6 +347,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
+  <a id="try-frame" href="?test=frame"><strong>Window frame</strong><span>Fit a 3D frame around a separate Quest window. Use the left grip to adjust or lock.</span></a>
   <a id="try-focus" href="?test=focus"><strong>Mic continuity</strong><span>Keep the mic live while a Quest panel has focus. Compare pauses under ? after VR.</span></a>
   <a id="try-singer" href="?test=singer"><strong>Singer monitor</strong><span>Hear a little room ambience without a delayed copy of your voice.</span></a>
  </nav>
@@ -550,9 +577,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const selected = new URLSearchParams(location.search).get('test');
-  const choice = ['focus','singer'].includes(selected) ? selected : 'original';
+  const choice = ['focus','singer','frame'].includes(selected) ? selected : 'original';
   const tests = window.BloomTests = {
-    choice, focus: choice === 'focus', singer: choice === 'singer',
+    choice, frame: choice === 'frame', focus: choice === 'focus', singer: choice === 'singer',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
@@ -574,6 +601,126 @@ dd{margin:0;text-align:right;color:var(--pink)}
       $('echoLabel').textContent = 'Room echo';
     }
   }
+})();
+
+</script><script>
+// The frame stays in the XR room. Only its dimensions and pose are saved.
+(() => {
+  'use strict';
+  const tests=window.BloomTests;
+  if(!tests?.frame)return;
+  const $=id=>document.getElementById(id);
+  const tools=$('monitorTools');
+  tools.hidden=false;
+  tools.addEventListener('keydown',e=>{
+    if(e.code==='Space'||e.code.startsWith('Arrow'))e.stopPropagation();
+  });
+  const fit={x:-.94,y:.94,z:-8.33,width:1.30,height:.74,tilt:22,yaw:35};
+  const monitor=tests.monitor={fit};
+  const key='bloom-dev.window-frame.v1';
+  const axes=[
+    ['right','Across',-2.5,2.5],['up','Level',.32,2.2],['depth','Depth',.65,3],
+    ['width','Width',.48,2.6],['height','Height',.28,1.6],
+    ['yaw','Turn',-70,70],['tilt','Tilt',-25,65]
+  ];
+  const defaults={right:.045-fit.x,up:fit.y,depth:fit.z+9.665,width:fit.width,height:fit.height,yaw:fit.yaw,tilt:fit.tilt};
+  const pose={...defaults},controls={};
+  const note=$('fitNote');
+  let saved=false,guide;
+  try{
+    const data=JSON.parse(localStorage.getItem(key));
+    if(data&&axes.every(([name])=>Number.isFinite(data[name]))){
+      for(const [name] of axes)pose[name]=data[name];
+      saved=true;
+    }
+  }catch{}
+  function drawGuide(){
+    const sheet=document.createElement('canvas');
+    sheet.width=1280;sheet.height=720;
+    const c=sheet.getContext('2d');
+    c.fillStyle='#110e19';c.fillRect(0,0,1280,720);
+    c.strokeStyle='#ffadce';c.lineWidth=8;
+    for(const x of [24,1256])for(const y of [24,696]){
+      c.beginPath();c.moveTo(x+(x===24?80:-80),y);c.lineTo(x,y);c.lineTo(x,y+(y===24?80:-80));c.stroke();
+    }
+    c.textAlign='center';c.fillStyle='#ffd5e6';c.font='italic 82px Georgia, serif';
+    c.fillText('Fit your window',640,143);
+    c.font='500 48px sans-serif';c.fillStyle='#fff7fc';
+    c.fillText('Left stick moves  ·  Right stick resizes',640,271);
+    c.fillText('Hold left trigger for angles and depth',640,354);
+    c.font='44px sans-serif';c.fillStyle='#c7bbcf';
+    c.fillText('Left stick turns and moves in or out',640,436);
+    c.fillText('Right stick tilts up or down',640,499);
+    c.font='bold 52px sans-serif';c.fillStyle='#ffc7dd';
+    c.fillText('Left grip to lock',640,634);
+    return sheet;
+  }
+  function apply(){
+    for(const [name,,lo,hi] of axes)pose[name]=Math.min(hi,Math.max(lo,pose[name]));
+    pose.up=Math.max(pose.up,.09+(pose.height/2+.03)*Math.cos(pose.tilt*Math.PI/180));
+    Object.assign(fit,{x:.045-pose.right,y:pose.up,z:pose.depth-9.665,
+      width:pose.width,height:pose.height,yaw:pose.yaw,tilt:pose.tilt});
+    monitor.invalidate?.();
+  }
+  function sync(){
+    for(const [name] of axes){
+      const [input,out]=controls[name];
+      input.value=pose[name];
+      out.textContent=input.step==='1'?Math.round(pose[name])+'°':pose[name].toFixed(2)+' m';
+    }
+  }
+  function expand(open){
+    $('fitControls').hidden=!open;
+    $('adjust').setAttribute('aria-expanded',String(open));
+    $('adjust').textContent=open?'Hide sliders':(monitor.editing?'Adjust':'Fit frame');
+  }
+  function edit(on){
+    monitor.editing=fit.guide=on;
+    monitor.source=on?(guide||=drawGuide()):null;
+    $('fitLock').hidden=!on;
+    note.textContent=on?'Left grip locks the frame in VR. Position your Quest window over it.':'Frame locked. Left grip to adjust in VR.';
+    sync();expand(false);monitor.invalidate?.();
+  }
+  monitor.toggle=()=>{
+    if(!monitor.editing){edit(true);return}
+    edit(false);
+    try{localStorage.setItem(key,JSON.stringify(pose))}
+    catch{note.textContent='Frame locked for this session. Storage unavailable.'}
+  };
+  function axis(v){return Math.abs(v)>.16?Math.sign(v)*(Math.abs(v)-.16)/.84:0}
+  monitor.adjust=(sources,dt)=>{
+    let lx=0,ly=0,rx=0,ry=0,angles=false;
+    for(const c of sources){
+      const pad=c.gamepad,a=pad?.axes;
+      if(c.handedness==='left')angles=!!pad?.buttons?.[0]?.pressed;
+      if(!a||a.length<2)continue;
+      const j=a.length>=4?2:0;
+      if(c.handedness==='left'){lx=axis(a[j]);ly=-axis(a[j+1])}
+      if(c.handedness==='right'){rx=axis(a[j]);ry=-axis(a[j+1])}
+    }
+    if(!dt||!(lx||ly||rx||ry))return;
+    if(angles){
+      pose.yaw+=lx*dt*50;pose.depth+=ly*dt*.95;pose.tilt+=ry*dt*45;
+    }else{
+      pose.right+=lx*dt*.85;pose.up+=ly*dt*.7;
+      pose.width+=rx*dt*.85;pose.height+=ry*dt*.7;
+    }
+    apply();
+  };
+  monitor.sync=sync;
+  for(const [name,title,min,max] of axes){
+    const row=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
+    row.textContent=title;input.type='range';input.min=min;input.max=max;
+    input.step=['yaw','tilt'].includes(name)?'1':'.01';
+    input.id='fit-'+name;out.setAttribute('for',input.id);
+    input.oninput=()=>{pose[name]=input.valueAsNumber;apply();sync()};
+    controls[name]=[input,out];
+    row.append(input,out);$('sliders').append(row);
+  }
+  $('adjust').onclick=()=>{if(!monitor.editing)edit(true);expand($('fitControls').hidden)};
+  $('fitReset').onclick=()=>{Object.assign(pose,defaults);apply();sync()};
+  $('fitLock').onclick=monitor.toggle;
+  $('frameTools').hidden=false;apply();edit(!saved);
 })();
 
 </script>
@@ -1474,14 +1621,18 @@ return {render,moods,setMic};
 window.createCueScreen=function(gl){
  'use strict';
  const {cross,norm}=BloomCam;
- const add=(a,b,s=1)=>a.map((x,i)=>x+b[i]*s),sub=(a,b)=>add(a,b,-1);
- const hub=[-.88,.57,-8.48],front=norm(sub([.045,1.63,-9.665],hub));
- const right=norm(cross([0,1,0],front)),up=cross(front,right);
- const at=(x,y,z=0)=>add(add(add(hub,right,x),up,y),front,z);
- const data=[],dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
+ const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
+ const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
+ // Only adjustments rebuild the mesh. Both eyes share one GPU buffer.
+ let data=null,cursor=0;
  function quad(a,b,c,d,col){
   const normal=norm(cross(sub(b,a),sub(d,a)));
-  const v=(p,x,y)=>data.push(...p,...normal,x,y,...col);
+  const v=(p,x,y)=>{
+   data[cursor++]=p[0];data[cursor++]=p[1];data[cursor++]=p[2];
+   data[cursor++]=normal[0];data[cursor++]=normal[1];data[cursor++]=normal[2];
+   data[cursor++]=x;data[cursor++]=y;
+   data[cursor++]=col[0];data[cursor++]=col[1];data[cursor++]=col[2];
+  };
   v(a,0,0);v(b,0,1);v(c,1,1);v(c,1,1);v(d,1,0);v(a,0,0);
  }
  function box(space,x,y,z,w,h,d,col){
@@ -1499,48 +1650,62 @@ window.createCueScreen=function(gl){
    p=u;q=v;
   }
  }
- // Rounded folded-metal bezel, bevel and rubber case.
- function contour(w,h,z){
-  const rr=.012;
-  return Array.from({length:24},(_,k)=>{
-   const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
-   return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
-     (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
-  });
+ function geometry(fit){
+  cursor=0;
+  const hub=fit?[fit.x,fit.y,fit.z]:[-.88,.57,-8.48];
+  const yaw=(fit?.yaw||0)*Math.PI/180,tilt=(fit?.tilt||0)*Math.PI/180;
+  const facing=[Math.sin(yaw),0,-Math.cos(yaw)];
+  const front=fit?add([0,Math.sin(tilt),0],facing,Math.cos(tilt)):norm(sub([.045,1.63,-9.665],hub));
+  const right=norm(cross([0,1,0],fit?facing:front)),up=cross(front,right);
+  const sx=fit?fit.width/1.15:1,sy=fit?fit.height/.575:1;
+  const at=(x,y,z=0)=>add(add(add(hub,right,x*sx),up,y*sy),front,z);
+  // Rounded folded-metal bezel, bevel and rubber case.
+  function contour(w,h,z){
+   const rr=.012;
+   return Array.from({length:24},(_,k)=>{
+    const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
+    return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
+      (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
+   });
+  }
+  const rings=[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
+    [.601,.3135,-.044],[.593,.3055,-.052]].map(args=>contour(...args));
+  for(let i=0;i<24;i++){
+   const k=(i+1)%24;
+   for(let m=0;m<5;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],[rim,dark,alloy,caseColor,rim][m]);
+   const p=at(0,0,-.052);quad(rings[5][k],rings[5][i],p,p,dark);
+  }
+  quad(at(-.575,.2875),at(-.575,-.2875),at(.575,-.2875),at(.575,.2875),[-1,0,0]);
+  box(at,0,-.008,-.072,.744,.335,.052,caseColor);
+  for(let k=-9;k<=9;k++)box(at,k*.033,.104,-.099,.01,.05,.004,dark);
+  for(const s of [-1,1]){
+   for(const t of [-1,1])rod(at(.587*s,.299*t,.006),at(.587*s,.299*t,.009),.0036,alloy,9);
+   box(at,s*.231,-.038,-.109,.042,.266,.028,rim);
+  }
+  box(at,0,-.065,-.133,.514,.048,.039,caseColor);
+  box(at,.503,-.3,.008,.037,.006,.004,[0,-1,0]);
+  const world=(x,y,z)=>[x,y,z];
+  // Both feet land on the deck even where the panel overhangs the pit.
+  const feet=fit?[-1,1].map(side=>{
+    const [x,,z]=at(.23*side,0);
+    return [x,.041,Math.min(-8.66,z-.14)];
+  }):[[-.606,.041,-8.63],[-1.174,.041,-8.79]];
+  for(const [index,foot] of feet.entries()){
+   const [x,y,z]=foot,knuckle=at(index ? .23 : -.23,-.065,-.15);
+   box(world,x,.015,z,.112,.03,.395,dark);
+   box(world,x,.036,z,.082,.019,.344,rim);
+   rod([x,y,z-.074],knuckle,.025,caseColor,10);
+   rod([x,y,z+.142],knuckle,.013,alloy);
+   rod(add(knuckle,right,-.042),add(knuckle,right,.042),.036,rim,12);
+  }
+  rod(feet[0],feet[1],.014,caseColor);
+  const lead=(x,y,z)=>fit?[feet[0][0]+x+.606,y,feet[0][2]+z+8.63]:[x,y,z];
+  const cable=[at(-.158,-.163,-.098),at(-.158,-.241,-.098),...[[-.665,.114,-8.536],
+   [-.68,.021,-8.64],[-.71,.008,-8.83],[-.78,.008,-8.989],[-.945,.008,-9.096],
+   [-1.44,.008,-9.24],[-2.12,.008,-9.72],[-2.87,.008,-10.12]].map(p=>lead(...p))];
+  cable.slice(1).forEach((b,k)=>rod(cable[k],b,k===0 ? .014 : .007,dark));
+  box(world,...lead(-.779,.014,-8.99),.127,.004,.039,caseColor);
  }
- const rings=[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
-   [.601,.3135,-.044],[.593,.3055,-.052]].map(args=>contour(...args));
- for(let i=0;i<24;i++){
-  const k=(i+1)%24;
-  for(let m=0;m<5;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],[rim,dark,alloy,caseColor,rim][m]);
-  const p=at(0,0,-.052);quad(rings[5][k],rings[5][i],p,p,dark);
- }
- quad(at(-.575,.2875),at(-.575,-.2875),at(.575,-.2875),at(.575,.2875),[-1,0,0]);
- box(at,0,-.008,-.072,.744,.335,.052,caseColor);
- for(let k=-9;k<=9;k++)box(at,k*.033,.104,-.099,.01,.05,.004,dark);
- for(const s of [-1,1]){
-  for(const t of [-1,1])rod(at(.587*s,.299*t,.006),at(.587*s,.299*t,.009),.0036,alloy,9);
-  box(at,s*.231,-.038,-.109,.042,.266,.028,rim);
- }
- box(at,0,-.065,-.133,.514,.048,.039,caseColor);
- box(at,.503,-.3,.008,.037,.006,.004,[0,-1,0]);
- const world=(x,y,z)=>[x,y,z];
- // Both feet land on the deck even where the panel overhangs the pit.
- const feet=[[-.606,.041,-8.63],[-1.174,.041,-8.79]];
- for(const [index,foot] of feet.entries()){
-  const [x,y,z]=foot,knuckle=at(index ? .23 : -.23,-.065,-.15);
-  box(world,x,.015,z,.112,.03,.395,dark);
-  box(world,x,.036,z,.082,.019,.344,rim);
-  rod([x,y,z-.074],knuckle,.025,caseColor,10);
-  rod([x,y,z+.142],knuckle,.013,alloy);
-  rod(add(knuckle,right,-.042),add(knuckle,right,.042),.036,rim,12);
- }
- rod(feet[0],feet[1],.014,caseColor);
- const cable=[at(-.158,-.163,-.098),at(-.158,-.241,-.098),[-.665,.114,-8.536],
-  [-.68,.021,-8.64],[-.71,.008,-8.83],[-.78,.008,-8.989],[-.945,.008,-9.096],
-  [-1.44,.008,-9.24],[-2.12,.008,-9.72],[-2.87,.008,-10.12]];
- cable.slice(1).forEach((b,k)=>rod(cable[k],b,k===0 ? .014 : .007,dark));
- box(world,-.779,.014,-8.99,.127,.004,.039,caseColor);
 
  const program=gl.createProgram();
  function shader(type,src){
@@ -1564,13 +1729,16 @@ window.createCueScreen=function(gl){
  in vec2 uv;
  uniform vec3 eye;
  uniform sampler2D panel;
+ uniform vec2 videoFit;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
   float edge=1.-clamp(abs(dot(n,V)),0.,1.);
   vec3 col;
   if(T.r<0.){
-   vec3 glass=texture(panel,uv).rgb;
+   vec2 st=(uv-.5)*videoFit+.5;
+   vec3 glass=texture(panel,st).rgb;
+   if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
   else{
@@ -1583,10 +1751,12 @@ window.createCueScreen=function(gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
- const texLoc=gl.getUniformLocation(program,'panel'),tex=gl.createTexture(),vao=gl.createVertexArray();
+ const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
+ const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ data=[];geometry(null);data=new Float32Array(data);
+ gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
  const count=data.length/11;
  let off=0,previous=null;
  [3,3,2,3].forEach((n,i)=>{
@@ -1594,21 +1764,61 @@ window.createCueScreen=function(gl){
    gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,off);off+=n*4;
  });
  gl.bindVertexArray(null);
- function render(vp,eye,source){
-   if(!source)return;
-   if(source!==previous){
-    const t=gl.TEXTURE_2D;
-    gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
-    gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE0+3);previous=source;
+ const t=gl.TEXTURE_2D,limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+ gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const black=new Uint8Array([5,4,8,255]);
+ function blank(){
+   gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,black);
+   gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+   previous=null;
+ }
+ blank();gl.activeTexture(gl.TEXTURE0+3);
+ let pose=null,frame=-1,width=0,height=0,rejected=null;
+ function render(vp,eye,source,fit=null){
+   if(!fit&&!source)return;
+   const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
+       fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
+   if(moved){
+     geometry(fit);pose=fit?{...fit}:null;
+     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
+   }
+   const video=fit?.video&&source&&'videoWidth' in source;
+   let ratio=1,stamp=-1;
+   if(source!==rejected)rejected=null;
+   if(video){
+     if(source.videoWidth>limit||source.videoHeight>limit)rejected=source;
+     if(source===rejected||source.readyState<2||source.ended||!source.videoWidth||!source.videoHeight)source=null;
+     else{
+       stamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
+       ratio=(fit.width/fit.height)*(source.videoHeight/source.videoWidth);
+     }
+   }else if(fit&&!fit.guide)source=null;
+   // No per-eye copies, mip generation or reallocations for live video.
+   const resized=video&&source&&(width!==source.videoWidth||height!==source.videoHeight);
+   if(source!==previous||resized||(source&&frame!==stamp)){
+     gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+     try{
+       if(!source)blank();
+       else if(video&&source===previous&&!resized){
+         gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+       }else{
+         gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+         gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,video?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+         if(!video)gl.generateMipmap(t);
+       }
+       previous=source;frame=stamp;width=source?.videoWidth;height=source?.videoHeight;
+     }catch{
+       rejected=source;blank();
+     }finally{gl.activeTexture(gl.TEXTURE0+3)}
    }
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
+   return !rejected;
  }
  return {render};
 };
@@ -2002,6 +2212,8 @@ window.createCueScreen=function(gl){
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
+  const monitor=G.BloomTests?.monitor;
+  if(monitor)$('showCues').hidden=true;
   let lines=demo.slice(),i=0,card=null,listen=true,here=false,renderer=null,frame=null;
   const el=name=>document.createElement(name);
   text.value=demo.join('\n');on.checked=true;
@@ -2011,7 +2223,7 @@ window.createCueScreen=function(gl){
    $('cueCount').textContent=label;$('previewCount').textContent=label;
    for(const name of ['cuePrev','previewPrev'])$(name).disabled=i<=0;
    for(const name of ['cueNext','previewNext'])$(name).disabled=i>=lines.length-1;
-   $('cueBar').hidden=!here||!on.checked||!lines.length;
+   $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;
    $('tip').hidden=!$('cueBar').hidden;
    if(desk.open&&!listen&&document.createElement)$('cuePreview').replaceChildren(getCard());
    redraw();
@@ -2095,16 +2307,17 @@ window.createCueScreen=function(gl){
   return {
    open,step,
    get shown(){return desk.open},
-   get enabled(){return !!(on.checked&&lines.length)},
+   get enabled(){return !monitor&&!!(on.checked&&lines.length)},
    atMic(value){
     here=value;
-    $('cueBar').hidden=!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
+    $('cueBar').hidden=!!monitor||!here||!on.checked||!lines.length;$('tip').hidden=!$('cueBar').hidden;
    },
    restore(){renderer=null},
    paint(gl,vp,eye){
-    if(!on.checked||!lines.length||!gl.createShader||!document.createElement)return;
+    if(!gl.createShader||!document.createElement||(!monitor&&(!on.checked||!lines.length)))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    renderer.render(vp,eye,getCard());
+    if(!monitor)renderer.render(vp,eye,getCard());
+    else if(renderer.render(vp,eye,monitor.source,monitor.fit)===false)monitor.failed?.();
    }
   };
  }
@@ -2273,6 +2486,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
+const monitor=window.BloomTests?.monitor;
+if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
  $,freeze:stop,redraw:()=>{dirty=true},go:()=>choose(1),showMix:openMix,
  quiet:()=>{if(voice||waiting)micOff('Mic off while listening.');if(sound)toggleAudio()}
@@ -2281,7 +2496,7 @@ let cueHeld=false;
 function choose(n){
  stop();view=n;cam=C.startCamera(n,aspect);walking=n===1||n===2;
  desk.atMic(n===1);
- if(!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
+ if(!monitor&&!desk.enabled&&n===1)cam=voice?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
    cam.center=n===0?[0,1.69,-3.4]:[0,0,-4.52];
@@ -2474,7 +2689,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(0);$('loading').hidden=true;
+layout();choose(monitor?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
@@ -2484,7 +2699,7 @@ let busy=false,snap=false,heading=0,previous=null,lift=0,useFloor=true;
 let anchor=true,xrCount=0,xrFirst=0,xrLast=0,seenEyes=0,seenPads=0,issue='';
 let xrMicSeen=false;
 // Local diagnostics count state transitions, never samples or sound levels.
-let xrAudio=null;
+let xrAudio=null,frameAnchor=null;
 const gapGrace=250;
 function gateMic(suspend){
  if(!voice||blocked===suspend)return;
@@ -2555,7 +2770,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- session=null;space=null;resetTracking();stop();
+ monitor?.sync?.();session=null;space=null;frameAnchor=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
@@ -2583,7 +2798,7 @@ vr.onclick=async()=>{
   s.addEventListener('end',()=>endVR(s));
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
   visibilityXR(s);
-  stop();if(!walking)choose(1);resetTracking();
+  stop();if(!walking||monitor)choose(1);resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
   let room;
@@ -2591,12 +2806,18 @@ vr.onclick=async()=>{
   catch{room=await s.requestReferenceSpace('local');useFloor=false}
   if(session!==s)return;
   space=room;lift=0;
-  space.addEventListener('reset',()=>{if(session===s)resetTracking()});
+  space.addEventListener('reset',()=>{
+   if(session===s){frameAnchor=null;resetTracking()}
+  });
   s.addEventListener('squeezestart',e=>{
-   if(session===s&&s.visibilityState==='visible'&&e.inputSource.handedness==='right')muteMic();
+   if(session!==s||s.visibilityState!=='visible')return;
+   if(e.inputSource.handedness==='right')muteMic();
+   else if(monitor?.toggle&&e.inputSource.handedness==='left'){
+    monitor.toggle();vx=vz=0;snap=cueHeld=false;
+   }
   });
   s.addEventListener('selectstart',e=>{
-   if(session!==s||s.visibilityState==='hidden'||s.visibilityState==='visible-blurred')return;
+   if(session!==s||s.visibilityState!=='visible'||monitor?.editing)return;
    if(e.inputSource.handedness==='left'){choose(view===1?2:1);resetTracking()}
    else cue((look+1)%scene.moods.length);
   });
@@ -2643,9 +2864,11 @@ function paintXR(now,frame){
  }
  previous=holding?null:[px,pz];
  let turn=0,pager=0,dx=0,dy=0,pads=0;
+ if(s.visibilityState==='visible'&&monitor?.editing)monitor.adjust(s.inputSources,dt);
  if(s.visibilityState!=='visible-blurred')for(const c of s.inputSources){
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
+  if(monitor?.editing)continue;
   if(c.handedness==='right'){
    if(desk.enabled&&Math.abs(a[j+1])>Math.abs(a[j]))pager=a[j+1];else turn=a[j];
   }
@@ -2664,6 +2887,8 @@ function paintXR(now,frame){
  const cs=cos(heading),sn=sin(heading);
  const origin=[cam.eye[0]-px*cs+pz*sn,lift,cam.eye[2]-px*sn-pz*cs];
  const base=C.view(origin,heading,0);
+ // A manually pinned Quest window lives in room space, independent of stick locomotion.
+ if(window.BloomTests?.frame&&!frameAnchor)frameAnchor={origin,base,cs,sn};
  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
  gl.enable(gl.SCISSOR_TEST);
  let drewView=false;
@@ -2675,7 +2900,12 @@ function paintXR(now,frame){
    gl.scissor(port.x,port.y,port.width,port.height);
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
-   scene.render(vp,eye,clock,colors,port.height,true,true);desk.paint(gl,vp,eye);
+   scene.render(vp,eye,clock,colors,port.height,true,true);
+   if(frameAnchor){
+    const a=frameAnchor;
+    const fixedVP=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,a.base));
+    desk.paint(gl,fixedVP,[a.origin[0]+p.x*a.cs-p.z*a.sn,a.origin[1]+p.y,a.origin[2]+p.x*a.sn+p.z*a.cs]);
+   }else desk.paint(gl,vp,eye);
    drewView=true;
   }
  }finally{gl.disable(gl.SCISSOR_TEST)}

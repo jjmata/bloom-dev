@@ -600,14 +600,18 @@ return {render,moods,setMic};
 window.createCueScreen=function(gl){
  'use strict';
  const {cross,norm}=BloomCam;
- const add=(a,b,s=1)=>a.map((x,i)=>x+b[i]*s),sub=(a,b)=>add(a,b,-1);
- const hub=[-.88,.57,-8.48],front=norm(sub([.045,1.63,-9.665],hub));
- const right=norm(cross([0,1,0],front)),up=cross(front,right);
- const at=(x,y,z=0)=>add(add(add(hub,right,x),up,y),front,z);
- const data=[],dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
+ const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
+ const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
+ // Only adjustments rebuild the mesh. Both eyes share one GPU buffer.
+ let data=null,cursor=0;
  function quad(a,b,c,d,col){
   const normal=norm(cross(sub(b,a),sub(d,a)));
-  const v=(p,x,y)=>data.push(...p,...normal,x,y,...col);
+  const v=(p,x,y)=>{
+   data[cursor++]=p[0];data[cursor++]=p[1];data[cursor++]=p[2];
+   data[cursor++]=normal[0];data[cursor++]=normal[1];data[cursor++]=normal[2];
+   data[cursor++]=x;data[cursor++]=y;
+   data[cursor++]=col[0];data[cursor++]=col[1];data[cursor++]=col[2];
+  };
   v(a,0,0);v(b,0,1);v(c,1,1);v(c,1,1);v(d,1,0);v(a,0,0);
  }
  function box(space,x,y,z,w,h,d,col){
@@ -625,48 +629,62 @@ window.createCueScreen=function(gl){
    p=u;q=v;
   }
  }
- // Rounded folded-metal bezel, bevel and rubber case.
- function contour(w,h,z){
-  const rr=.012;
-  return Array.from({length:24},(_,k)=>{
-   const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
-   return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
-     (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
-  });
+ function geometry(fit){
+  cursor=0;
+  const hub=fit?[fit.x,fit.y,fit.z]:[-.88,.57,-8.48];
+  const yaw=(fit?.yaw||0)*Math.PI/180,tilt=(fit?.tilt||0)*Math.PI/180;
+  const facing=[Math.sin(yaw),0,-Math.cos(yaw)];
+  const front=fit?add([0,Math.sin(tilt),0],facing,Math.cos(tilt)):norm(sub([.045,1.63,-9.665],hub));
+  const right=norm(cross([0,1,0],fit?facing:front)),up=cross(front,right);
+  const sx=fit?fit.width/1.15:1,sy=fit?fit.height/.575:1;
+  const at=(x,y,z=0)=>add(add(add(hub,right,x*sx),up,y*sy),front,z);
+  // Rounded folded-metal bezel, bevel and rubber case.
+  function contour(w,h,z){
+   const rr=.012;
+   return Array.from({length:24},(_,k)=>{
+    const angle=(Math.floor(k/6)+(k%6)/5)*Math.PI/2;
+    return at((k<6||k>=18?w-rr:rr-w)+rr*Math.cos(angle),
+      (k<12?h-rr:rr-h)+rr*Math.sin(angle),z);
+   });
+  }
+  const rings=[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
+    [.601,.3135,-.044],[.593,.3055,-.052]].map(args=>contour(...args));
+  for(let i=0;i<24;i++){
+   const k=(i+1)%24;
+   for(let m=0;m<5;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],[rim,dark,alloy,caseColor,rim][m]);
+   const p=at(0,0,-.052);quad(rings[5][k],rings[5][i],p,p,dark);
+  }
+  quad(at(-.575,.2875),at(-.575,-.2875),at(.575,-.2875),at(.575,.2875),[-1,0,0]);
+  box(at,0,-.008,-.072,.744,.335,.052,caseColor);
+  for(let k=-9;k<=9;k++)box(at,k*.033,.104,-.099,.01,.05,.004,dark);
+  for(const s of [-1,1]){
+   for(const t of [-1,1])rod(at(.587*s,.299*t,.006),at(.587*s,.299*t,.009),.0036,alloy,9);
+   box(at,s*.231,-.038,-.109,.042,.266,.028,rim);
+  }
+  box(at,0,-.065,-.133,.514,.048,.039,caseColor);
+  box(at,.503,-.3,.008,.037,.006,.004,[0,-1,0]);
+  const world=(x,y,z)=>[x,y,z];
+  // Both feet land on the deck even where the panel overhangs the pit.
+  const feet=fit?[-1,1].map(side=>{
+    const [x,,z]=at(.23*side,0);
+    return [x,.041,Math.min(-8.66,z-.14)];
+  }):[[-.606,.041,-8.63],[-1.174,.041,-8.79]];
+  for(const [index,foot] of feet.entries()){
+   const [x,y,z]=foot,knuckle=at(index ? .23 : -.23,-.065,-.15);
+   box(world,x,.015,z,.112,.03,.395,dark);
+   box(world,x,.036,z,.082,.019,.344,rim);
+   rod([x,y,z-.074],knuckle,.025,caseColor,10);
+   rod([x,y,z+.142],knuckle,.013,alloy);
+   rod(add(knuckle,right,-.042),add(knuckle,right,.042),.036,rim,12);
+  }
+  rod(feet[0],feet[1],.014,caseColor);
+  const lead=(x,y,z)=>fit?[feet[0][0]+x+.606,y,feet[0][2]+z+8.63]:[x,y,z];
+  const cable=[at(-.158,-.163,-.098),at(-.158,-.241,-.098),...[[-.665,.114,-8.536],
+   [-.68,.021,-8.64],[-.71,.008,-8.83],[-.78,.008,-8.989],[-.945,.008,-9.096],
+   [-1.44,.008,-9.24],[-2.12,.008,-9.72],[-2.87,.008,-10.12]].map(p=>lead(...p))];
+  cable.slice(1).forEach((b,k)=>rod(cable[k],b,k===0 ? .014 : .007,dark));
+  box(world,...lead(-.779,.014,-8.99),.127,.004,.039,caseColor);
  }
- const rings=[[.574,.2865,.0008],[.58,.2925,.007],[.596,.3085,.007],[.601,.3135,.002],
-   [.601,.3135,-.044],[.593,.3055,-.052]].map(args=>contour(...args));
- for(let i=0;i<24;i++){
-  const k=(i+1)%24;
-  for(let m=0;m<5;m++)quad(rings[m][i],rings[m+1][i],rings[m+1][k],rings[m][k],[rim,dark,alloy,caseColor,rim][m]);
-  const p=at(0,0,-.052);quad(rings[5][k],rings[5][i],p,p,dark);
- }
- quad(at(-.575,.2875),at(-.575,-.2875),at(.575,-.2875),at(.575,.2875),[-1,0,0]);
- box(at,0,-.008,-.072,.744,.335,.052,caseColor);
- for(let k=-9;k<=9;k++)box(at,k*.033,.104,-.099,.01,.05,.004,dark);
- for(const s of [-1,1]){
-  for(const t of [-1,1])rod(at(.587*s,.299*t,.006),at(.587*s,.299*t,.009),.0036,alloy,9);
-  box(at,s*.231,-.038,-.109,.042,.266,.028,rim);
- }
- box(at,0,-.065,-.133,.514,.048,.039,caseColor);
- box(at,.503,-.3,.008,.037,.006,.004,[0,-1,0]);
- const world=(x,y,z)=>[x,y,z];
- // Both feet land on the deck even where the panel overhangs the pit.
- const feet=[[-.606,.041,-8.63],[-1.174,.041,-8.79]];
- for(const [index,foot] of feet.entries()){
-  const [x,y,z]=foot,knuckle=at(index ? .23 : -.23,-.065,-.15);
-  box(world,x,.015,z,.112,.03,.395,dark);
-  box(world,x,.036,z,.082,.019,.344,rim);
-  rod([x,y,z-.074],knuckle,.025,caseColor,10);
-  rod([x,y,z+.142],knuckle,.013,alloy);
-  rod(add(knuckle,right,-.042),add(knuckle,right,.042),.036,rim,12);
- }
- rod(feet[0],feet[1],.014,caseColor);
- const cable=[at(-.158,-.163,-.098),at(-.158,-.241,-.098),[-.665,.114,-8.536],
-  [-.68,.021,-8.64],[-.71,.008,-8.83],[-.78,.008,-8.989],[-.945,.008,-9.096],
-  [-1.44,.008,-9.24],[-2.12,.008,-9.72],[-2.87,.008,-10.12]];
- cable.slice(1).forEach((b,k)=>rod(cable[k],b,k===0 ? .014 : .007,dark));
- box(world,-.779,.014,-8.99,.127,.004,.039,caseColor);
 
  const program=gl.createProgram();
  function shader(type,src){
@@ -690,13 +708,16 @@ window.createCueScreen=function(gl){
  in vec2 uv;
  uniform vec3 eye;
  uniform sampler2D panel;
+ uniform vec2 videoFit;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
   float edge=1.-clamp(abs(dot(n,V)),0.,1.);
   vec3 col;
   if(T.r<0.){
-   vec3 glass=texture(panel,uv).rgb;
+   vec2 st=(uv-.5)*videoFit+.5;
+   vec3 glass=texture(panel,st).rgb;
+   if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
   else{
@@ -709,10 +730,12 @@ window.createCueScreen=function(gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
- const texLoc=gl.getUniformLocation(program,'panel'),tex=gl.createTexture(),vao=gl.createVertexArray();
+ const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
+ const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ data=[];geometry(null);data=new Float32Array(data);
+ gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
  const count=data.length/11;
  let off=0,previous=null;
  [3,3,2,3].forEach((n,i)=>{
@@ -720,21 +743,61 @@ window.createCueScreen=function(gl){
    gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,off);off+=n*4;
  });
  gl.bindVertexArray(null);
- function render(vp,eye,source){
-   if(!source)return;
-   if(source!==previous){
-    const t=gl.TEXTURE_2D;
-    gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
-    gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE0+3);previous=source;
+ const t=gl.TEXTURE_2D,limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+ gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const black=new Uint8Array([5,4,8,255]);
+ function blank(){
+   gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,black);
+   gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+   previous=null;
+ }
+ blank();gl.activeTexture(gl.TEXTURE0+3);
+ let pose=null,frame=-1,width=0,height=0,rejected=null;
+ function render(vp,eye,source,fit=null){
+   if(!fit&&!source)return;
+   const moved=fit?(!pose||fit.x!==pose.x||fit.y!==pose.y||fit.z!==pose.z||fit.tilt!==pose.tilt||
+       fit.yaw!==pose.yaw||fit.width!==pose.width||fit.height!==pose.height):!!pose;
+   if(moved){
+     geometry(fit);pose=fit?{...fit}:null;
+     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
+   }
+   const video=fit?.video&&source&&'videoWidth' in source;
+   let ratio=1,stamp=-1;
+   if(source!==rejected)rejected=null;
+   if(video){
+     if(source.videoWidth>limit||source.videoHeight>limit)rejected=source;
+     if(source===rejected||source.readyState<2||source.ended||!source.videoWidth||!source.videoHeight)source=null;
+     else{
+       stamp=source.getVideoPlaybackQuality?.().totalVideoFrames||source.currentTime;
+       ratio=(fit.width/fit.height)*(source.videoHeight/source.videoWidth);
+     }
+   }else if(fit&&!fit.guide)source=null;
+   // No per-eye copies, mip generation or reallocations for live video.
+   const resized=video&&source&&(width!==source.videoWidth||height!==source.videoHeight);
+   if(source!==previous||resized||(source&&frame!==stamp)){
+     gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(t,tex);
+     try{
+       if(!source)blank();
+       else if(video&&source===previous&&!resized){
+         gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+       }else{
+         gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+         gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,video?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+         if(!video)gl.generateMipmap(t);
+       }
+       previous=source;frame=stamp;width=source?.videoWidth;height=source?.videoHeight;
+     }catch{
+       rejected=source;blank();
+     }finally{gl.activeTexture(gl.TEXTURE0+3)}
    }
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
+   return !rejected;
  }
  return {render};
 };
