@@ -418,18 +418,24 @@ for(let i=0;i<1440;i++){
  if(z<4&&hypot(x,z)>7.55)continue;
  const t=random();star([x,rnd(-.35,.39),z],rnd(.094,.185),[.93,.91,1],t*.91+.26,random()+.01)
 }
+function tier(row,r,a){
+ const [x,,z]=point(r+rnd(-.42,.42),a);
+ const base=-2.03+max(0,row-7)*.21;
+ fans(x,z,-a,rnd(4.9,6.35),rnd(2,2.39),base,rnd(.39,.87));
+ for(let j=0;j<5;j++){
+   const b=a+rnd(-.085,.085),p=point(r+rnd(-.61,.62),b,base+rnd(1.47,2.38));
+   star(p,rnd(.06,.24),random()<.23?[1,.66,.51]:[.84,.88,1],rnd(.36,1.33),random()+.01)
+ }
+}
+// Fill the gap opposite the mic last to preserve the existing random
+// placements, lighting and motion of the pit and both wings.
+const centerRows=[];
 for(let row=0;row<18;row++){
  const r=15.36+1.56*row, count=Math.floor(TAU*r/4.28);
  for(let i=0;i<count;i++){
    const a=(i+.5*random())*TAU/count;
-   if(abs(a-PI)<.67)continue;
-   const [x,,z]=point(r+rnd(-.42,.42),a);
-   const base=-2.03+max(0,row-7)*.21;
-   fans(x,z,-a,rnd(4.9,6.35),rnd(2,2.39),base,rnd(.39,.87));
-   for(let j=0;j<5;j++){
-     const b=a+rnd(-.085,.085),p=point(r+rnd(-.61,.62),b,base+rnd(1.47,2.38));
-     star(p,rnd(.06,.24),random()<.23?[1,.66,.51]:[.84,.88,1],rnd(.36,1.33),random()+.01)
-   }
+   if(abs(a-PI)<.67)centerRows.push([row,r,a]);
+   else tier(row,r,a);
  }
 }
 for(let z=4.5;z<16.5;z+=.64)for(let x=-13;x<=13;x+=3.15){
@@ -459,6 +465,7 @@ for(let i=0;i<130;i++){
 for(let i=0;i<3;i++)for(let j=-15;j<=24;j++){
     for(let s of [-1,1])fans(s*(16.2+i*1.5),j*.84,rnd(-.39,.39),2.7,rnd(2.,2.26),-2.14,.52)
  }
+for(const group of centerRows)tier(...group);
 const house=flush();
 for(let x=-42;x<42;x+=3)for(let z=-42;z<42;z+=3){
  quad([x,-.94,z],[x+3,-.94,z],[x+3,-.94,z+3],[x,-.94,z+3],white,8);
