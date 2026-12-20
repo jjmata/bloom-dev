@@ -192,24 +192,17 @@ document.addEventListener('visibilitychange',()=>{
 setMix();voiceDisplay();
 
 const monitor=window.BloomMonitor;
-const nods=window.BloomTests?.nod?window.createBloomRhythm():null;
-const jumps=window.BloomTests?.jump?window.createBloomJump():null;
-let lastNodBpm=0,shownBpm=0,jumpCount=0;
+const nods=window.createBloomRhythm(),jumps=window.createBloomJump();
+let lastNodBpm=0,jumpCount=0;
 function resetCrowd(){
- if(jumps){jumps.reset();scene.jumpCrowd.reset()}
- if(!nods)return;
  nods.reset();scene.setRhythm(0,0);
- shownBpm=0;$('testName').textContent='Head nods';
+ jumps.reset();scene.jumpCrowd.reset();
 }
 function followNods(now,pitch){
  if(!playing)return;
  const {beat,strength,bpm}=nods.update(now*.001,pitch);
  scene.setRhythm(beat,strength);
- if(session){
-  if(bpm)lastNodBpm=bpm;
- }else if(bpm!==shownBpm){
-  shownBpm=bpm;$('testName').textContent=bpm?bpm+' BPM':'Head nods';
- }
+ if(session&&bpm)lastNodBpm=bpm;
 }
 if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
@@ -293,7 +286,7 @@ function update(now){
  if(walking)move(dt,held('KeyD')-held('KeyA')+stickX,held('KeyW')-held('KeyS')-stickY);
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
- if(nods&&walking)followNods(now,cam.pitch);
+ if(walking)followNods(now,cam.pitch);
  if(!dirty&&!playing&&!monitor?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
@@ -404,7 +397,7 @@ window.addEventListener('keydown',e=>{
  keys.add(k);
  if(k==='Space')pause();
  if(k==='KeyG'){C.mic.cycleHeight();dirty=true}
- if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
+ if(k==='KeyJ'&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
  if(/^Digit[1-4]$/.test(k))choose(Number(k.at(-1))-1);
@@ -417,7 +410,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods||jumps||window.BloomTests?.phone?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
  if(!desk.shown)desk.open();
@@ -523,8 +516,8 @@ function endVR(s){
  if(xrCount){
   const fps=xrCount>1&&xrLast>xrFirst?' · '+Math.round((xrCount-1)*1000/(xrLast-xrFirst))+' frames/s':'';
   report.textContent='Last session · '+(seenEyes===2?'stereo':seenEyes+' view')+fps+' · '+seenPads+' controller'+(seenPads===1?'':'s')+' · '+(useFloor?'floor tracked':'estimated height');
-  if(nods)report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
-  if(jumps)report.textContent+=' · Jumps detected '+jumpCount;
+  report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
+  report.textContent+=' · Jumps detected '+jumpCount;
   report.hidden=false;
  }
  if(issue){info.textContent=issue;tell(issue)}
@@ -597,8 +590,7 @@ function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
  if(!pose||!layer){
-  if(nods)followNods(now,null);
-  jumps?.reset();
+  followNods(now,null);jumps.reset();
   lostPose(s);previous=null;last=0;vx=vz=0;return;
  }
  xrAudio.inGap=false;
@@ -606,11 +598,9 @@ function paintXR(now,frame){
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
  lightTick(dt);
  const h=pose.transform.matrix,px=h[12],py=h[13],pz=h[14];
- // The viewer's forward vector is -Z. Read pitch once for both eyes, even
- // when the system switcher has controller focus and poses still arrive.
- if(nods)followNods(now,Math.asin(clamp(-h[9],-1,1)));
- // Physical head height only. Ignore simulated positions during tracking loss.
- if(jumps&&playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
+ // Read pitch and physical height once per stereo frame, independently of mic state.
+ followNods(now,Math.asin(clamp(-h[9],-1,1)));
+ if(playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
   jumpCount++;scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  }
  const localYaw=Math.atan2(-h[8],h[10]);

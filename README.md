@@ -29,6 +29,16 @@ While Bloom has focus, squeeze and release the **right middle-finger grip** once
 
 Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. Open **?** after VR to see mute toggles and a local report of shared video frames. If Quest stops sending the picture when you hide a window, try **Mirror phone** instead.
 
+## Lead the crowd
+
+Nod steadily three or four times. The pit bounces to your tempo and the stands sway, including the center section behind the front rows. Stop nodding and the crowd keeps time for two beats, then settles over three more.
+
+When Bloom detects a hop, some fans jump while others keep swaying. Nearby sections tend to respond first. A few people jump twice. Repeated jumps draw fewer responses until the crowd recovers. Only try a hop if you have clear space.
+
+Both reactions run together, even with the mic off. Bloom uses headset pitch and height locally. After leaving VR, open **?** to see the last detected tempo and jump count. Similar head movements can register as hops.
+
+On desktop choose **On stage** or **Runway**, drag up and down to set the beat and press **J** to cue a jump. If the lights are paused, resume them to enable crowd movement.
+
 ## Soundcheck on bloom-dev
 
 Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. The menu is available on bloom-dev and localhost. The standalone file still opens the regular stage.
@@ -36,14 +46,8 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 | Test | What to try |
 | --- | --- |
 | [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
-| [Head nods](https://jjmata.github.io/bloom-dev/?test=nod) | Nod gently to the beat three or four times. The pit bounces and the stands sway. Pause for five beats to let the crowd settle. |
-| [Crowd jumps](https://jjmata.github.io/bloom-dev/?test=jump) | Press **J** at the mic on desktop to preview a jump. In VR, Bloom estimates a hop from headset height. Only try it if you have room. |
 | [Mirror phone](https://jjmata.github.io/bloom-dev/?test=phone) | Pair [Safari on your phone](https://jjmata.github.io/bloom-dev/phone/) with the stage, then open the music app. |
 | [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
-
-Head nods use headset pitch only. Bloom estimates your tempo locally, even with the mic muted. On desktop, drag up and down in On stage or Runway to preview it. Look for the tempo in the flask button, or check **?** after VR for the last detected tempo. If the lights are paused, resume them first.
-
-Crowd jumps run separately from head nods. Nearby groups tend to respond first, a few jump twice, and repeated cues draw fewer jumps until the crowd recovers. After VR, **?** shows the number of detected hops. A similar head movement can register too. Both tests use local motion data only.
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
 

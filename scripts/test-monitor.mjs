@@ -44,7 +44,7 @@ for (const site of ['file:///tmp/index.html','https://jjmata.github.io/bloom/'])
 }
 for (const name of ['frame','singer','timed','unknown','original','nod','jump','phone']) {
   const {page, ui, monitor} = load(name, never)
-  const test = ['nod','jump','phone'].includes(name) ? name : 'original'
+  const test = name === 'phone' ? name : 'original'
   assert.equal(page.BloomTests.choice, test)
   assert.equal(monitor.active, false)
   assert.equal(ui.monitorTools.hidden, test === 'phone')

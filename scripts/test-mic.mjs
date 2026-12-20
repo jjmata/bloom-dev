@@ -12,7 +12,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve))
 const sliders = Object.fromEntries([...readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
   .matchAll(/<input id="(\w+)" type="range"[^>]* value="(\d+)"/g)].map(([,id,value]) => [id,value]))
 
-async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError, waitForMic, delayTracking} = {}) {
+async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic, delayTracking} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -89,7 +89,6 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
     },
     BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
   })
-  if (nod || jump) page.BloomTests = {nod, jump}
   if (monitor) page.BloomMonitor = monitor
   page.window = page
   const context = createContext(page)
@@ -174,39 +173,40 @@ for (const arm of [false, true]) {
   emit(session, 'end')
 }
 
-// Feed the actual WebXR pose path, including when the switcher holds input focus.
-for (const nod of [false, true]) {
-  const {draw, visible, session, rhythm, ui} = await enterVR({nod, muted: true})
-  visible('visible-blurred')
-  for (let i = 0; i < 250; i++) draw(true, -.06 * Math.cos(i * .016 * Math.PI * 4))
-  if (nod) {
-    assert.equal(rhythm.at(-1).strength, 1)
-    assert(Math.abs(rhythm.at(-1).beat - rhythm.at(-63).beat - 2) < .1)
-    for (let i = 0; i < 180; i++) draw(false)
-    assert.equal(rhythm.at(-1).strength, 0)
-  } else assert.equal(rhythm.length, 0, 'no rhythm in the regular stage')
-  emit(session, 'end')
-  if (nod) assert.match(ui.xrReport.textContent, /Last nod tempo (119|120|121) BPM/)
-}
-
-for (const jump of [false, true]) {
-  const {draw, visible, session, hops, rhythm, ui} = await enterVR({jump, muted: true})
+// A muted performer can lead the same crowd with both pitch and height.
+// Keep nodding through each hop, including while the switcher has input focus.
+{
+  const {draw, visible, session, rhythm, hops, check, ui} = await enterVR({muted: true})
+  let frame = 0
+  function nod(rise = 0, emulated = false) {
+    const pitch = -.06 * Math.cos(frame++ * .016 * Math.PI * 4) // 120 BPM
+    draw(true, pitch, 1.63 + rise, emulated)
+  }
+  for (let i = 0; i < 250; i++) nod()
+  assert.equal(rhythm.at(-1).strength, 1)
+  assert.equal(hops.length, 0, 'nodding alone never triggers a hop')
   function hop(emulated = false) {
+    const beat = rhythm.at(-1).beat
     for (let i = 0; i < 90; i++) {
       const t = i * .016 - .8
-      draw(true, 0, 1.63 + Math.max(0, 4.905 * t * (.32-t)), emulated)
+      nod(Math.max(0, 4.905 * t * (.32-t)), emulated)
+      assert.equal(rhythm.at(-1).strength, 1, 'a hop never interrupts steady nods')
     }
+    assert(Math.abs(rhythm.at(-1).beat - beat - 90 * .016 * 2) < .1, 'the beat keeps advancing at 120 BPM')
+    check(false)
   }
   hop(true)
   assert.equal(hops.length, 0, 'ignore emulated headset height')
   hop()
-  assert.equal(hops.length, jump ? 1 : 0)
+  assert.equal(hops.length, 1)
   visible('visible-blurred')
   hop()
-  assert.equal(hops.length, jump ? 2 : 0)
-  assert.equal(rhythm.length, 0, 'jump mode leaves the nod detector off')
+  assert.equal(hops.length, 2)
+  for (let i = 0; i < 180; i++) draw(false)
+  assert.equal(rhythm.at(-1).strength, 0, 'the crowd settles after tracking loss')
   emit(session, 'end')
-  if (jump) assert.match(ui.xrReport.textContent, /Jumps detected 2/)
+  assert.match(ui.xrReport.textContent, /Last nod tempo (119|120|121) BPM/)
+  assert.match(ui.xrReport.textContent, /Jumps detected 2/)
 }
 
 const right = {handedness: 'right'}

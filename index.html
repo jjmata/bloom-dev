@@ -377,11 +377,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
 <div id="msg" role="status" hidden></div>
 <dialog id="testMenu" aria-labelledby="testTitle">
  <header class="row"><h2 id="testTitle">Soundcheck</h2><button class="disc" id="labClose" aria-label="Close tests">×</button></header>
- <p>Try one change at a time. Switching tests reloads the stage and clears unsaved lyrics.</p>
+ <p>Switching tests reloads the stage and clears unsaved lyrics.</p>
  <nav aria-label="Bloom tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
-  <a id="try-nod" href="?test=nod"><strong>Head nods</strong><span>Nod to the beat. Watch the front rows bounce and the stands sway.</span></a>
-  <a id="try-jump" href="?test=jump"><strong>Crowd jumps</strong><span>Some fans jump after you. Others sit it out. Press J on desktop to preview.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
@@ -496,8 +494,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
- <p id="nodHelp" hidden>In VR, nod gently to a steady beat three or four times. On desktop, drag the stage view up and down. The crowd keeps time briefly when you stop.</p>
- <p id="jumpHelp" hidden>In VR, Bloom looks for a quick rise and landing. Only try a small hop if you have clear space. On desktop, press J at the mic. Give the crowd a breather between tries.</p>
+ <p>Nod three or four times to set the beat. The front rows bounce and the stands sway. Some fans jump after you, then tire with repeated jumps.</p>
+ <p>On desktop, choose <strong>On stage</strong> or <strong>Runway</strong>. Drag up and down to set the beat and press <strong>J</strong> to cue a jump.</p>
  <section id="xrHelp">
  <h3>Quest Browser</h3>
  <p id="xrDetails">Checking VR availability…</p>
@@ -652,16 +650,14 @@ dd{margin:0;text-align:right;color:var(--pink)}
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const requested = new URLSearchParams(location.search).get('test');
-  const choice = ['share', 'nod', 'jump', 'phone'].includes(requested) ? requested : 'original';
+  const choice = ['share', 'phone'].includes(requested) ? requested : 'original';
   window.BloomTests = {
-    choice, phone: choice === 'phone', share: choice === 'share', nod: choice === 'nod', jump: choice === 'jump',
+    choice, phone: choice === 'phone', share: choice === 'share',
     get shown() { return menu.open; }
   };
   const link = $('try-' + choice);
   link.setAttribute('aria-current','page');
   $('testName').textContent = choice === 'original' ? 'Tests' : link.querySelector('strong').textContent;
-  $('nodHelp').hidden = !window.BloomTests.nod;
-  $('jumpHelp').hidden = !window.BloomTests.jump;
   $('labBtn').hidden = false;
   $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
   $('labClose').onclick = () => menu.close();
@@ -1441,8 +1437,7 @@ window.createBloom=function(gl,images){
 'use strict';
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math, TAU=2*PI,arc=TAU/3;
 const {norm,cross}=BloomCam;
-const nodMode=!!window.BloomTests?.nod;
-const jumpCrowd=window.BloomTests?.jump?window.createBloomJumpCrowd():null;
+const jumpCrowd=window.createBloomJumpCrowd();
 const rhythm=new Float32Array(2);
 function setRhythm(beat,strength){rhythm[0]=beat;rhythm[1]=strength}
 let seed=765435;
@@ -1514,31 +1509,28 @@ vec3 pool(vec2 p){
 }
 vec3 exposure(vec3 c){return c/(.88+.33*c);}
 `;
-// Only the two audience vertex shaders need the experimental motion.
-// Fan groups and phone lights use the same spatial sections and timing.
-const crowdMotion=nodMode?`
-#define CROWD_MOTION
+// The audience and phone lights share the same beat and section offsets.
+// Only the upper body sways or crouches. A jump lifts the entire group.
+const crowdMotion=`
 uniform vec2 rhythm;
+uniform vec4 jumps[24];
 vec3 followCrowd(vec2 center,float member,float upper){
- float stands=smoothstep(9.,21.,length(center));
+ float radius=length(center);
+ float angle=atan(center.x,-center.y)+3.141593;
+ int wedge=clamp(int(angle*(6./3.141593)),0,11);
+ int section=wedge+(radius<14.?0:12);
+ float lift=jumps[section][clamp(int(4.*member),0,3)];
+ vec3 motion=vec3(0.,lift<0.?lift*upper:lift,0.);
+ if(rhythm.y<=0.)return motion;
+ float stands=smoothstep(9.,21.,radius);
  float phase=3.141593*(rhythm.x-.05-.11*stands-.13*(member-.5));
  float amount=rhythm.y*smoothstep(.04,.52,member);
  float dip=-cos(2.*phase)*mix(.115,.035,stands);
  float lean=sin(phase)*mix(.055,.235,stands);
- vec2 side=mix(vec2(1.,0.),vec2(center.y,-center.x)/max(1.,length(center)),stands);
- return upper*amount*vec3(side.x*lean,dip,side.y*lean);
+ vec2 side=mix(vec2(1.,0.),vec2(center.y,-center.x)/max(1.,radius),stands);
+ return motion+upper*amount*vec3(side.x*lean,dip,side.y*lean);
 }
-`:jumpCrowd?`
-#define CROWD_MOTION
-uniform vec4 jumps[24];
-vec3 followCrowd(vec2 center,float member,float upper){
- float angle=atan(center.x,-center.y)+3.141593;
- int wedge=clamp(int(angle*(6./3.141593)),0,11);
- int section=wedge+(length(center)<14.?0:12);
- float lift=jumps[section][clamp(int(4.*member),0,3)];
- return vec3(0.,lift<0.?lift*upper:lift,0.);
-}
-`:'';
+`;
 const surfaceVS=shared+crowdMotion+`
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 normal;
@@ -1560,11 +1552,9 @@ void main(){
  if(type==6){
    if(eye.y>19.){gl_Position=vec4(0.,0.,2.,1.);return;}
    w.y+=.043*cos(pos.x*3.+pos.z*1.5+clock*2.15);
-#ifdef CROWD_MOTION
    // The crowd texture is unlit. Its normal slot holds the group's centre
    // and variation seed, so both ends lean together with feet planted.
    w+=followCrowd(normal.xy,normal.z,(1.-attr.y)/.861);
-#endif
  }
  if(eye.y>19.&&type==0&&w.y>8.){gl_Position=vec4(0.,0.,2.,1.);return;}
  gl_Position=vp*vec4(w,1.);
@@ -1836,7 +1826,7 @@ function fans(x,z,angle,width,h,base,lightness=1){
  const dx=cos(angle)*width*.5,dz=-sin(angle)*width*.5;
  const seg=width/(4.2*h);
  const u=rnd(0,1),u2=u+(random()>.5?seg:-seg);
- quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],nodMode||jumpCrowd?[x,z,u]:undefined);
+ quad([x-dx,base+h,z-dz],[x+dx,base+h,z+dz],[x+dx,base,z+dz],[x-dx,base,z-dz],[lightness,lightness,lightness],6,[u,.139,u2,1],[x,z,u]);
 }
 // Curved packed sections read in depth from the balcony and from either wing.
 for(let j=0;j<14;j++){
@@ -1953,9 +1943,7 @@ void main(){
  float energy=power;
  if(seed>0.){
    energy*=.6+.4*sin(seed*1119.+clock*1.45+sin(seed*87.+clock*.92));
-#ifdef CROWD_MOTION
    p+=followCrowd(P.xz,seed,1.);
-#endif
    p.x+=.064*sin(seed*191.+clock*1.6);p.y+=.08*cos(clock*1.72+seed*274.);
  }
  vec4 clip=vp*vec4(p,1.);
@@ -2065,7 +2053,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  if(lastT!==time||prev!==key){
   colors=typeof preset==='number'?moods[preset]:preset;
   lightPlot(time,colors);lastT=time;prev=key;
-  if(jumpCrowd)jumpOffsets=jumpCrowd.sample(time);
+  jumpOffsets=jumpCrowd.sample(time);
  }
  function use(obj){
   gl.useProgram(obj.p);const u=obj.u;
@@ -3264,24 +3252,17 @@ document.addEventListener('visibilitychange',()=>{
 setMix();voiceDisplay();
 
 const monitor=window.BloomMonitor;
-const nods=window.BloomTests?.nod?window.createBloomRhythm():null;
-const jumps=window.BloomTests?.jump?window.createBloomJump():null;
-let lastNodBpm=0,shownBpm=0,jumpCount=0;
+const nods=window.createBloomRhythm(),jumps=window.createBloomJump();
+let lastNodBpm=0,jumpCount=0;
 function resetCrowd(){
- if(jumps){jumps.reset();scene.jumpCrowd.reset()}
- if(!nods)return;
  nods.reset();scene.setRhythm(0,0);
- shownBpm=0;$('testName').textContent='Head nods';
+ jumps.reset();scene.jumpCrowd.reset();
 }
 function followNods(now,pitch){
  if(!playing)return;
  const {beat,strength,bpm}=nods.update(now*.001,pitch);
  scene.setRhythm(beat,strength);
- if(session){
-  if(bpm)lastNodBpm=bpm;
- }else if(bpm!==shownBpm){
-  shownBpm=bpm;$('testName').textContent=bpm?bpm+' BPM':'Head nods';
- }
+ if(session&&bpm)lastNodBpm=bpm;
 }
 if(monitor)monitor.invalidate=()=>{dirty=true};
 const desk=BloomDesk.makeDesk({
@@ -3365,7 +3346,7 @@ function update(now){
  if(walking)move(dt,held('KeyD')-held('KeyA')+stickX,held('KeyW')-held('KeyS')-stickY);
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
- if(nods&&walking)followNods(now,cam.pitch);
+ if(walking)followNods(now,cam.pitch);
  if(!dirty&&!playing&&!monitor?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
@@ -3476,7 +3457,7 @@ window.addEventListener('keydown',e=>{
  keys.add(k);
  if(k==='Space')pause();
  if(k==='KeyG'){C.mic.cycleHeight();dirty=true}
- if(k==='KeyJ'&&jumps&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
+ if(k==='KeyJ'&&playing&&walking)scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  if(k==='KeyM')toggleAudio();if(k==='KeyH'||k==='Escape'&&clean)toggleHUD();
  if(k==='KeyF')full();if(k==='KeyL')cue((look+1)%4);
  if(/^Digit[1-4]$/.test(k))choose(Number(k.at(-1))-1);
@@ -3489,7 +3470,7 @@ document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=perform
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||nods||jumps||window.BloomTests?.phone?1:0);$('loading').hidden=true;
+layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
  if(!desk.shown)desk.open();
@@ -3595,8 +3576,8 @@ function endVR(s){
  if(xrCount){
   const fps=xrCount>1&&xrLast>xrFirst?' · '+Math.round((xrCount-1)*1000/(xrLast-xrFirst))+' frames/s':'';
   report.textContent='Last session · '+(seenEyes===2?'stereo':seenEyes+' view')+fps+' · '+seenPads+' controller'+(seenPads===1?'':'s')+' · '+(useFloor?'floor tracked':'estimated height');
-  if(nods)report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
-  if(jumps)report.textContent+=' · Jumps detected '+jumpCount;
+  report.textContent+=lastNodBpm?' · Last nod tempo '+lastNodBpm+' BPM':' · No steady nods detected';
+  report.textContent+=' · Jumps detected '+jumpCount;
   report.hidden=false;
  }
  if(issue){info.textContent=issue;tell(issue)}
@@ -3669,8 +3650,7 @@ function paintXR(now,frame){
  const s=frame.session,layer=s.renderState.baseLayer;
  const pose=frame.getViewerPose(space);
  if(!pose||!layer){
-  if(nods)followNods(now,null);
-  jumps?.reset();
+  followNods(now,null);jumps.reset();
   lostPose(s);previous=null;last=0;vx=vz=0;return;
  }
  xrAudio.inGap=false;
@@ -3678,11 +3658,9 @@ function paintXR(now,frame){
  const dt=last?clamp((now-last)*.001,0,.048):0;last=now;
  lightTick(dt);
  const h=pose.transform.matrix,px=h[12],py=h[13],pz=h[14];
- // The viewer's forward vector is -Z. Read pitch once for both eyes, even
- // when the system switcher has controller focus and poses still arrive.
- if(nods)followNods(now,Math.asin(clamp(-h[9],-1,1)));
- // Physical head height only. Ignore simulated positions during tracking loss.
- if(jumps&&playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
+ // Read pitch and physical height once per stereo frame, independently of mic state.
+ followNods(now,Math.asin(clamp(-h[9],-1,1)));
+ if(playing&&jumps.update(now*.001,pose.emulatedPosition?null:py)){
   jumpCount++;scene.jumpCrowd.cue(clock,cam.eye[0],cam.eye[2]);
  }
  const localYaw=Math.atan2(-h[8],h[10]);
