@@ -74,8 +74,9 @@
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
   const monitor=G.BloomMonitor;
-  const modes={listenView:'showMusic',lyricView:'showCues',phoneView:'showPhone'};
-  let lines=demo.slice(),i=0,card=null,mode='listenView',here=false,renderer=null,frame=null;
+  const modes={phoneView:'showPhone',listenView:'showMusic',lyricView:'showCues'};
+  let mode=$('showPhone').hidden?'listenView':'phoneView';
+  let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
   function updateBar(){
    $('cueBar').hidden=!here||!cuesEnabled();

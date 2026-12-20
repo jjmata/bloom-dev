@@ -416,7 +416,7 @@ canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();a
 layout();choose(monitor?.active||nods||jumps||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
- if(!desk.shown){desk.open();$('showPhone').click()}
+ if(!desk.shown)desk.open();
 });
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.

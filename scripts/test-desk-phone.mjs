@@ -57,17 +57,33 @@ function stream(extra = []) {
   return {track, getVideoTracks: () => [track], getTracks: () => [track, ...extra]}
 }
 
+const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
+assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
+  ['showPhone', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
+
 for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/bloom/',false]]) {
   const {ui, imports, desk} = stage(url, secure)
   desk.open()
   assert(ui.showPhone.hidden && desk.enabled && !imports.length)
+  assert.equal(ui.showMusic['aria-pressed'], 'true', 'Listen is the fallback when pairing is unavailable')
+  assert(!ui.listenView.hidden && ui.phoneView.hidden && ui.lyricView.hidden)
 }
 
-assert.equal(stage('https://jjmata.github.io/bloom-dev/index.html?test=phone').ui.phoneUrl.href,
-  'https://jjmata.github.io/bloom-dev/phone/', 'resolve the companion relative to each deployment')
+for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) {
+  const url = 'https://jjmata.github.io/' + path
+  const {ui, imports, links, desk} = stage(url)
+  desk.open()
+  assert.equal(ui.phoneUrl.href, new URL('phone/', url).href)
+  assert(!ui.showPhone.hidden && !ui.phoneView.hidden && ui.listenView.hidden && ui.lyricView.hidden)
+  assert.equal(ui.showPhone['aria-pressed'], 'true', 'Phone is selected on first open')
+  assert(!imports.length && !links.length, 'opening Desk does not request a pairing code')
+  ui.showMusic.onclick()
+  ui.deskClose.onclick()
+  desk.open()
+  assert(!ui.listenView.hidden && ui.phoneView.hidden, 'reopening respects the last manual selection')
+}
 const {ui, page, monitor, desk, links, imports, draw} = stage()
-assert(!ui.showPhone.hidden)
-assert.equal(ui.phoneUrl.href, 'https://jjmata.github.io/bloom/phone/')
 desk.open()
 ui.showCues.onclick()
 ui.cueText.value = 'First line\nSecond line'

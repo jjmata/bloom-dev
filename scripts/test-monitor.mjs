@@ -78,6 +78,9 @@ function chooseSource(surface) {
 const {page, ui, monitor, desk} = load('share', devices)
 const choose = ui.shareButton.onclick
 assert(!desk.enabled && monitor.active && !monitor.live && ui.showPhone.hidden)
+desk.open()
+assert(!ui.listenView.hidden && ui.phoneView.hidden, 'dedicated tab sharing still opens Listen')
+ui.deskClose.onclick()
 assert.equal(count, 0)
 let attempt = choose()
 pending.reject(Object.assign(new Error(), {name: 'NotAllowedError'}))
@@ -120,6 +123,8 @@ main.ui.cueText.oninput()
 main.desk.step(1)
 assert(main.desk.enabled && !main.monitor.active)
 main.desk.open()
+assert(!main.ui.phoneView.hidden && main.ui.listenView.hidden)
+main.ui.showMusic.onclick()
 const before = count, initialHint = main.ui.phoneStatus.textContent
 attempt = main.ui.deskMirror.onclick()
 assert(!main.desk.shown && main.ui.phoneAction.disabled)

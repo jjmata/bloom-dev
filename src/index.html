@@ -91,11 +91,11 @@
   <button id="deskClose" class="disc" aria-label="Close mixing desk">×</button>
  </header>
  <div id="deskModes" role="group" aria-label="Desk view">
-  <button id="showMusic" aria-pressed="true" aria-controls="listenView">Listen</button>
-  <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
+  <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
+  <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
- <section id="listenView">
+ <section id="listenView" hidden>
   <div class="deskStrip">
    <h3>Find a song</h3>
    <p>Open your library and copy a song, album or playlist link from Share.</p>
