@@ -9,6 +9,8 @@ const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
+const sliders = Object.fromEntries([...readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+  .matchAll(/<input id="(\w+)" type="range"[^>]* value="(\d+)"/g)].map(([,id,value]) => [id,value]))
 
 async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError, waitForMic, delayTracking} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
@@ -27,7 +29,7 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
   const track = target({enabled: true, readyState: 'live', stop() { this.readyState = 'ended' }})
   const stream = {getTracks: () => [track], getAudioTracks: () => [track]}
   const graph = {
-    track(pickup) { this.pickup = pickup }, set() {}, level: () => 0,
+    track(pickup) { this.pickup = pickup }, set(...mix) { this.mix = mix }, level: () => 0,
     audible(on) { monitoring = on }, cut() { monitoring = false }
   }
   const session = target({
@@ -49,7 +51,7 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
     clearTimeout: fn => timers.delete(fn),
     document: target({
       getElementById(id) {
-        return ui[id] ||= target({children: [], style: {}, firstElementChild: {style: {}},
+        return ui[id] ||= target({value: sliders[id], children: [], style: {}, firstElementChild: {style: {}},
           getContext: () => gl, setAttribute() {}})
       }
     }),
@@ -156,6 +158,20 @@ async function enterVR({arm = true, muted, monitor, nod, jump, denyXR, micError,
     assert.equal(stats.vrWithMic, 0)
   }
   return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, requests: () => requests}
+}
+
+for (const arm of [false, true]) {
+  const {ui, graph, requests, check, session} = await enterVR({arm})
+  assert.deepEqual(graph.mix, [62, 36, 6])
+  for (const ms of [0, 1, 22, 6]) {
+    ui.echoDelay.value = String(ms)
+    ui.echoDelay.oninput()
+    assert.deepEqual(graph.mix, [62, 36, ms])
+    assert.equal(ui.echoDelayVal.textContent, ms ? ms + ' ms' : '0 ms · Direct')
+    assert.equal(requests(), 1, 'no mic restart on delay changes')
+    check(true)
+  }
+  emit(session, 'end')
 }
 
 // Feed the actual WebXR pose path, including when the switcher holds input focus.

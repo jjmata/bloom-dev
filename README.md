@@ -15,6 +15,10 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 
 ## Spotify and the Quest mic
 
+Open **Mic → Echo delay** before entering VR. Start at **0 ms** for direct voice only, then try **6 ms** (the default) for a smaller room. **22 ms** restores the original arena timing. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
+
+Bloom adjusts the direct voice level without buffering it for compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
+
 On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
 
 On bloom-dev, choose **Enter VR + mic**. Bloom requests microphone access when the first visible VR frame renders. Allow access if prompted. The stage still works without permission. If the headset doesn't show the prompt in VR, exit and use **Mic → Enable mic** before entering again. A mic you already enabled is reused, including its mute setting.
@@ -103,6 +107,7 @@ node scripts/build.mjs
 node scripts/build.mjs --check
 node scripts/test-analytics.mjs
 node scripts/test-mic.mjs
+node scripts/test-pa.mjs
 node scripts/test-monitor.mjs
 node scripts/test-desk-phone.mjs
 node scripts/test-phone-link.mjs

@@ -139,6 +139,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #mix #micToggle{background:#ffe3ee;color:#21131c;font-weight:620}
 #mix #micToggle[aria-pressed=true]{background:#562638;color:#ffd5e2}
 #mix p{font-size:14px}
+#mix #echoHint{color:#d6c9de;font-size:13px;margin:-6px 0 0;line-height:1.4}
 #micState{color:var(--pink);text-align:center;margin:12px 0 4px}
 #mix .xrMic{border-top:1px solid #ffffff1a;color:#d6c9de;margin:16px 0 0;padding-top:13px;font-size:13px}
 @media(max-width:850px),(max-height:540px){#voiceGroup{height:40px}#voice{padding:0 12px}}
@@ -486,6 +487,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <input id="level" type="range" min="0" max="100" value="62">
  <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
+ <label for="echoDelay" class="row">Echo delay <output id="echoDelayVal">6 ms</output></label>
+ <input id="echoDelay" type="range" min="0" max="22" step="1" value="6" aria-describedby="echoHint">
+ <p id="echoHint">Time to the first reflection. Set to 0 for direct voice only. Your device may still add delay.</p>
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
  <p class="xrMic">On Quest, allow mic access when prompted. Squeeze the left grip to lower the mic one foot at a time. The third squeeze returns it to full height. Use the right grip to mute or unmute.</p>
@@ -2542,8 +2546,11 @@ window.createCueScreen=function(gl){
  const rig=BloomCam.mic;
  // Split the first reflections, then diffuse the decay into the upper stands.
  // Keeping delay taps in the impulse response avoids a recirculating delay line.
- function arena(ac){
-   const rate=ac.sampleRate, b=ac.createBuffer(2,Math.ceil(1.55*rate),rate);
+ function arena(ac,firstMs=22){
+   // Scale the whole room, including the strong return at 117 ms. Moving
+   // just the first tap would leave that second syllable in the mix.
+   const rate=ac.sampleRate*firstMs/22;
+   const b=ac.createBuffer(2,Math.ceil(1.55*rate),ac.sampleRate);
    let state=5932;
    const noise=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/2147483648-1};
    const arrivals=[
@@ -2595,16 +2602,24 @@ window.createCueScreen=function(gl){
    }
    const mono=gain(1.5);mono.channelCount=1;mono.channelCountMode='explicit';
    const lo=eq('lowshelf',170),hi=eq('highshelf',5700);
-   const compressor=ac.createDynamicsCompressor();
-   compressor.threshold.value=-25;compressor.knee.value=13;compressor.ratio.value=3.5;
-   compressor.attack.value=.004;compressor.release.value=.145;
+   // Measure loudness on a parallel branch. Only the gain control is
+   // smoothed, so the singer never waits for a compressor look-ahead buffer.
+   const rectifier=ac.createWaveShaper(),control=ac.createWaveShaper();
+   const magnitude=new Float32Array(4097),reduction=new Float32Array(4097);
+   const makeup=2.8,compressed=gain(makeup);
+   for(let i=0;i<magnitude.length;i++){
+     const a=magnitude[i]=Math.abs(i/2048-1);
+     reduction[i]=makeup*((1+(a/.05)**4)**((1/3.5-1)/4)-1);
+   }
+   rectifier.curve=magnitude;control.curve=reduction;
    const distance=gain(0),send=gain(0),sum=gain(1),master=gain(0);
-   const room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac);
-   // Dynamics ahead of the distance fader keep the compressor from undoing a step back.
-   input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
-     .connect(eq('peaking',3050,2.65,.8)).connect(compressor).connect(lo).connect(hi).connect(distance);
+   const vocal=input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
+     .connect(eq('peaking',3050,2.65,.8));
+   vocal.connect(rectifier).connect(eq('lowpass',18,0,-6)).connect(control).connect(compressed.gain);
+   vocal.connect(compressed).connect(lo).connect(hi).connect(distance);
    distance.connect(sum);
-   distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3)).connect(room).connect(send).connect(sum);
+   const roomInput=distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3));
+   send.connect(sum);
    // Bounded, near-linear soft knee for unexpected peaks. No delay on the direct path.
    const ceiling=ac.createWaveShaper(),curve=new Float32Array(4097);
    for(let i=0;i<curve.length;i++){
@@ -2620,14 +2635,32 @@ window.createCueScreen=function(gl){
      if(Math.abs((last.get(p)??-1000)-n)<.0002)return;
      p.setTargetAtTime(n,ac.currentTime,tau);last.set(p,n);
    }
+   // Fade only the reflections while dragging. Build one impulse response
+   // once the slider settles, leaving the direct voice and mic untouched.
+   let room=null,roomMs=0,swap;
+   function setRoom(ms,depth){
+     clearTimeout(swap);
+     if(ms===roomMs){aim(send.gain,ms?depth:0);return}
+     function replace(){
+       if(room){roomInput.disconnect();room.disconnect();room=null}
+       roomMs=ms;
+       if(!ms)return;
+       room=ac.createConvolver();room.normalize=false;room.buffer=arena(ac,ms);
+       roomInput.connect(room).connect(send);
+       aim(send.gain,depth);
+     }
+     if(!room){replace();return}
+     aim(send.gain,0,.008);
+     swap=setTimeout(replace,60);
+   }
    let amount=0,enabled=true,starting=true;
    function setOutput(){
      aim(master.gain,enabled?amount:0,starting ? .2 : enabled ? .055 : .008);starting=false;
    }
    return {
-     set(level,echo){
+     set(level,echo,firstMs=22){
        amount=4.45*(clamp(level,0,100)/100)**2;
-       aim(send.gain,clamp(echo,0,100)/36);
+       setRoom(echo>0?clamp(Math.round(firstMs),0,22):0,clamp(echo,0,100)/36);
        setOutput();
      },
      track(p){
@@ -2640,7 +2673,7 @@ window.createCueScreen=function(gl){
        for(let i=0;i<block.length;i++)energy+=block[i]*block[i];
        return clamp((20*Math.log10(sqrt(energy/block.length)+1e-6)+56)/54,0,1);
      },
-     cut(){input.disconnect();master.gain.cancelScheduledValues(ac.currentTime);master.gain.value=0;analyser.disconnect()}
+     cut(){clearTimeout(swap);input.disconnect();master.gain.cancelScheduledValues(ac.currentTime);master.gain.value=0;analyser.disconnect()}
    };
  }
  window.BloomPA={arena,pickup,mixGraph};
@@ -3059,6 +3092,7 @@ function stop(){
 }
 // Manual sound check and VR entry share one microphone and one PA graph.
 const mix=$('mix'),micButton=$('voice'),power=$('micToggle'),level=$('level'),echo=$('echo');
+const echoDelay=$('echoDelay');
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
 let voice=null,waiting=null,muted=false,meter=0,lastText='',lastMeterAt=-1,blocked=false;
 function setMicLamp(on,amount=0){
@@ -3084,9 +3118,12 @@ function voiceDisplay(){
  hall.vocal?.(active);
 }
 function setMix(){
- const volume=Number(level.value),depth=Number(echo.value);
+ const volume=Number(level.value),depth=Number(echo.value),ms=Number(echoDelay.value);
  $('levelVal').textContent=volume+'%';$('echoVal').textContent=depth+'%';
- if(voice)voice.graph.set(volume,depth);
+ const timing=ms?ms+' ms':'0 ms · Direct';
+ $('echoDelayVal').textContent=timing;
+ echoDelay.setAttribute('aria-valuetext',timing);
+ if(voice)voice.graph.set(volume,depth,ms);
 }
 function release(v){
  if(!v)return;
@@ -3212,7 +3249,7 @@ $('mixClose').onclick=closeMix;
 mix.addEventListener('cancel',()=>{if(waiting)micOff('Microphone request canceled.')});
 $('micCut').onclick=()=>{micOff();tell('Microphone off')};
 $('micMute').onclick=muteMic;power.onclick=toggleMic;
-level.oninput=echo.oninput=setMix;
+level.oninput=echo.oninput=echoDelay.oninput=setMix;
 window.addEventListener('pagehide',()=>{if(voice||waiting)micOff()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&!session&&!busy&&(voice||waiting))micOff('Microphone off while the page is hidden.');

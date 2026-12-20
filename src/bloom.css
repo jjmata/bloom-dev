@@ -130,6 +130,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #mix #micToggle{background:#ffe3ee;color:#21131c;font-weight:620}
 #mix #micToggle[aria-pressed=true]{background:#562638;color:#ffd5e2}
 #mix p{font-size:14px}
+#mix #echoHint{color:#d6c9de;font-size:13px;margin:-6px 0 0;line-height:1.4}
 #micState{color:var(--pink);text-align:center;margin:12px 0 4px}
 #mix .xrMic{border-top:1px solid #ffffff1a;color:#d6c9de;margin:16px 0 0;padding-top:13px;font-size:13px}
 @media(max-width:850px),(max-height:540px){#voiceGroup{height:40px}#voice{padding:0 12px}}

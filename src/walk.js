@@ -27,6 +27,7 @@ function stop(){
 }
 // Manual sound check and VR entry share one microphone and one PA graph.
 const mix=$('mix'),micButton=$('voice'),power=$('micToggle'),level=$('level'),echo=$('echo');
+const echoDelay=$('echoDelay');
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
 let voice=null,waiting=null,muted=false,meter=0,lastText='',lastMeterAt=-1,blocked=false;
 function setMicLamp(on,amount=0){
@@ -52,9 +53,12 @@ function voiceDisplay(){
  hall.vocal?.(active);
 }
 function setMix(){
- const volume=Number(level.value),depth=Number(echo.value);
+ const volume=Number(level.value),depth=Number(echo.value),ms=Number(echoDelay.value);
  $('levelVal').textContent=volume+'%';$('echoVal').textContent=depth+'%';
- if(voice)voice.graph.set(volume,depth);
+ const timing=ms?ms+' ms':'0 ms · Direct';
+ $('echoDelayVal').textContent=timing;
+ echoDelay.setAttribute('aria-valuetext',timing);
+ if(voice)voice.graph.set(volume,depth,ms);
 }
 function release(v){
  if(!v)return;
@@ -180,7 +184,7 @@ $('mixClose').onclick=closeMix;
 mix.addEventListener('cancel',()=>{if(waiting)micOff('Microphone request canceled.')});
 $('micCut').onclick=()=>{micOff();tell('Microphone off')};
 $('micMute').onclick=muteMic;power.onclick=toggleMic;
-level.oninput=echo.oninput=setMix;
+level.oninput=echo.oninput=echoDelay.oninput=setMix;
 window.addEventListener('pagehide',()=>{if(voice||waiting)micOff()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&!session&&!busy&&(voice||waiting))micOff('Microphone off while the page is hidden.');

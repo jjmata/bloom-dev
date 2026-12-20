@@ -185,6 +185,9 @@
  <input id="level" type="range" min="0" max="100" value="62">
  <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
+ <label for="echoDelay" class="row">Echo delay <output id="echoDelayVal">6 ms</output></label>
+ <input id="echoDelay" type="range" min="0" max="22" step="1" value="6" aria-describedby="echoHint">
+ <p id="echoHint">Time to the first reflection. Set to 0 for direct voice only. Your device may still add delay.</p>
  <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
  <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
  <p class="xrMic">On Quest, allow mic access when prompted. Squeeze the left grip to lower the mic one foot at a time. The third squeeze returns it to full height. Use the right grip to mute or unmute.</p>
