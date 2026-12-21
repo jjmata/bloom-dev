@@ -15,7 +15,9 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 
 ## Stage microphone
 
-Open **Mic → Echo delay** before entering VR. Start at **0 ms** for direct voice only, then try **6 ms** (the default) for a smaller room. **22 ms** restores the original arena timing. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
+In VR, **click the right thumbstick**. The mixer appears just to your right. Move the stick up or down to select PA level, Arena echo or Echo delay. Nudge it left or right for one percentage point or one millisecond, or hold to keep adjusting. Changes apply immediately and carry back to the desktop mixer. Click again and center the stick to resume turning and paging lyrics. Both grips still work while you mix.
+
+Try **Echo delay** while singing. Start at **0 ms** for direct voice only, then try **6 ms** (the default) for a smaller room. **22 ms** restores the original arena timing. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
 
 Bloom adjusts the direct voice level without buffering it for compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
 
@@ -94,7 +96,9 @@ Downloads, local previews and forks skip the tag. If you move the public site, u
 | Change lighting | L | Right trigger |
 | Previous or next line | [ or ] | Right stick up or down |
 | Cycle mic height | G | Left middle-finger grip |
-| Microphone | V opens settings, Shift + V toggles mute | Right middle-finger grip toggles mute |
+| Open or close mic mixer | V | Click right thumbstick |
+| Adjust mix | Drag the sliders | Right stick up/down selects, left/right adjusts |
+| Mute or unmute | Shift + V | Right middle-finger grip |
 
 For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and select **Enter VR + mic**. If the button is missing, open **?** for the browser’s VR status.
 

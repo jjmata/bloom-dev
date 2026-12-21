@@ -3,16 +3,18 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['camera.js', 'ambience.js', 'rhythm.js', 'jump.js', 'walk.js'].map(filename =>
+const scripts = ['camera.js', 'ambience.js', 'rhythm.js', 'jump.js', 'xr-mixer.js', 'walk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
-const sliders = Object.fromEntries([...readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
-  .matchAll(/<input id="(\w+)" type="range"[^>]* value="(\d+)"/g)].map(([,id,value]) => [id,value]))
+const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="range"([^>]*)>/g)]
+  .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
+    .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitForMic, delayTracking, desktop} = {}) {
+async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -51,7 +53,7 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
     clearTimeout: fn => timers.delete(fn),
     document: target({
       getElementById(id) {
-        return ui[id] ||= target({value: sliders[id], children: id==='views' ? Array.from({length:4},()=>target({setAttribute(){}})) : [],
+        return ui[id] ||= target({...sliders[id], children: id==='views' ? Array.from({length:4},()=>target({setAttribute(){}})) : [],
           showModal() { this.open = true }, close() { this.open = false }, style: {}, firstElementChild: {style: {}},
           getContext: () => gl, setAttribute() {}})
       }
@@ -88,7 +90,7 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
       vrEntered() { stats.vrEntered++ },
       vrWithMic() { stats.vrWithMic++ }
     },
-    BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}})}
+    BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}, enabled: !!lyrics, step(n) { lyrics?.push(n) }})}
   })
   if (monitor) page.BloomMonitor = monitor
   page.window = page
@@ -165,7 +167,6 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
   return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, view: () => lastView, requests: () => requests}
 }
 
-const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
 const mix = markup.match(/<dialog id="mix"[^>]*>([\s\S]*?)<\/dialog>/)[1]
 assert.deepEqual(Object.keys(sliders), ['level', 'echo', 'echoDelay'])
 assert.equal((mix.match(/<button /g) || []).length, 1, 'close is the only button in mic settings')
@@ -302,6 +303,90 @@ function height(page, stepsBelowTop) {
   assert(Math.abs(mic.drop - drop) < 1e-6, 'six inches per height step')
   assert(Math.abs(mic.center[1] - (1.5 + mic.ball * Math.sin(mic.slope) - drop)) < 1e-6,
     'the pickup follows the capsule')
+}
+{
+  // Simulate Quest stick input and check the values reaching the PA.
+  const lyrics = []
+  const {page, ui, session, draw, view, graph, requests, check, visible} = await enterVR({onStage: false, lyrics})
+  const stick = {pressed: false, value: 0}
+  const axes = [0, 0, 0, 0]
+  const pad = {handedness: 'right', gamepad: {mapping: 'xr-standard', buttons: [{}, {}, {}, stick], axes}}
+  session.inputSources = [pad]
+  function sample(x = 0, y = 0, click = false) {
+    axes[2] = x
+    axes[3] = y
+    stick.pressed = click
+    stick.value = Number(click)
+    draw()
+  }
+  function flick(x, y) {
+    sample(x, y)
+    sample()
+  }
+  sample(0, 0, true) // Stick already pressed when the controller connects.
+  sample()
+  flick(0, 1)
+  assert.deepEqual(lyrics, [1], 'held stick on connection does not open the mixer')
+  const facing = view()
+  for (let i = 0; i < 6; i++) sample(0, 0, true)
+  sample()
+  flick(1, 0)
+  assert.deepEqual(graph.mix, [63, 36, 6], 'one sustained click opens once, one nudge changes one point')
+  assert.deepEqual(view(), facing, 'changing PA level does not turn the stage')
+  flick(0, 1)
+  flick(-1, 0)
+  assert.deepEqual(graph.mix, [63, 35, 6])
+  check(true)
+  start(session, pad)
+  end(session, pad)
+  start(session, left)
+  end(session, left)
+  height(page, 1)
+  check(false)
+  flick(0, 1)
+  flick(1, 0)
+  assert.deepEqual(graph.mix, [63, 35, 7], 'mixing remains available while muted')
+  for (let i = 0; i < 120; i++) sample(-1, 0)
+  sample()
+  assert.deepEqual(graph.mix, [63, 35, 0], 'hold repeats, stopping at direct voice')
+  assert.equal(ui.echoDelayVal.textContent, '0 ms · Direct')
+  flick(0, -1)
+  flick(1, 0)
+  assert.deepEqual(graph.mix, [63, 36, 0])
+  check(false)
+  start(session, pad)
+  end(session, pad)
+  check(true)
+  assert.deepEqual(lyrics, [1], 'selecting sliders does not page lyrics')
+  sample(0, 1, true)
+  sample(0, 1)
+  sample(0, 1)
+  assert.deepEqual(lyrics, [1], 'closing with a deflected stick waits for center')
+  sample()
+  flick(0, -1)
+  assert.deepEqual(lyrics, [1, -1], 'paging resumes on the next fresh stick gesture')
+  flick(1, 0)
+  assert.notDeepEqual(view(), facing, 'snap turning resumes after closing')
+  assert.deepEqual(graph.mix, [63, 36, 0])
+  // Losing focus closes the mixer. Holding a deflected stick through
+  // refocus must neither edit a slider nor unexpectedly advance lyrics.
+  sample(0, 0, true)
+  sample()
+  visible('visible-blurred')
+  sample(0, 1, true)
+  check(false)
+  visible('visible')
+  sample(0, 1, true)
+  sample(0, 1)
+  sample()
+  check(true)
+  assert.deepEqual(lyrics, [1, -1])
+  flick(0, 1)
+  assert.deepEqual(lyrics, [1, -1, 1])
+  assert.equal(requests(), 1, 'mixing and both grips share the running mic')
+  emit(session, 'end')
+  assert.deepEqual([ui.level.value, ui.echo.value, ui.echoDelay.value].map(Number), [63, 36, 0],
+    'desktop settings retain the in-headset mix')
 }
 {
   const {page, session, draw, check, visible, requests, graph} = await enterVR()
@@ -660,4 +745,4 @@ for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track
   emit(test[source], event)
   test.stopped()
 }
-console.log('Passed VR mic startup, permission failures, height cycling, right-grip mute, lamp state, mic gating and mirror controls')
+console.log('Passed VR mic startup, permission failures, in-headset mixing, height cycling, right-grip mute, lamp state, mic gating and mirror controls')

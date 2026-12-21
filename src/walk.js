@@ -28,6 +28,8 @@ function stop(){
 // Entering the stage or VR starts a single mic. The mixer only adjusts it.
 const mix=$('mix'),micButton=$('voice'),muteButton=$('micMute'),level=$('level'),echo=$('echo');
 const echoDelay=$('echoDelay');
+const xrMixer=createBloomXRMixer(gl,[level,echo,echoDelay],setMix);
+let mixStatus='Mic off';
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
 let voice=null,waiting=null,muted=false,meter=0,lastText='',lastMeterAt=-1,blocked=false;
 function setMicLamp(on,amount=0){
@@ -35,6 +37,7 @@ function setMicLamp(on,amount=0){
 }
 function voiceDisplay(){
  const on=!!voice,active=on&&!muted&&!blocked&&!voice.track.muted;
+ mixStatus=on?(muted?'Muted':active?'Live':'Paused'):waiting?'Starting':'Mic off';
  micButton.setAttribute('aria-label',on?(active?'Live mic settings':'Muted mic settings'):'Stage microphone settings');
  micButton.setAttribute('data-state',on?(active?'live':'muted'):'off');
  $('micName').textContent=on?(active?'Live':'Muted'):'Mic';
@@ -404,7 +407,7 @@ $('labBtn').addEventListener('click',stop);
 document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=performance.now();if(sound)hall.set(!document.hidden||!!session)});
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
-canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();alive=dirty=true;$('loading').hidden=true};
+canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
@@ -425,6 +428,7 @@ function gateMic(suspend){
  blocked=suspend;setAudible();voiceDisplay();
 }
 function lostPose(s){
+ xrMixer.reset();
  if(s.visibilityState!=='visible'||xrAudio.inGap)return;
  xrAudio.inGap=true;xrAudio.gaps++;gateMic(true);
 }
@@ -435,7 +439,7 @@ function visibilityXR(s){
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden')resetCrowd();
- if(s.visibilityState!=='visible')gateMic(true);
+ if(s.visibilityState!=='visible'){xrMixer.reset();gateMic(true)}
  // Only a visible frame with valid tracking may reopen the gate. Manual mute wins.
  last=0;previous=null;vx=vz=0;snap=false;
 }
@@ -489,7 +493,7 @@ async function checkVR(){
   showState('Enter VR + mic','VR starts the mic automatically. Allow access if asked. Choose Runway first to start there, or enter at the mic.',true);
  }catch(e){flat('The browser blocked the VR check. Check site permissions or try HTTPS.')}
 }
-function resetTracking(){resetCrowd();cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
+function resetTracking(){xrMixer.reset();resetCrowd();cueHeld=false;previous=null;last=0;vx=vz=0;snap=false;anchor=true}
 function endVR(s){
  if(session!==s)return;
  const details=$('focusReport');
@@ -605,15 +609,16 @@ function paintXR(now,frame){
    if(hypot(x,z)<.6)C.step(cam.eye,x*cos(heading)-z*sin(heading),x*sin(heading)+z*cos(heading));
  }
  previous=visible?[px,pz]:null;
- let turn=0,pager=0,dx=0,dy=0,pads=0;
+ let turn=0,pager=0,dx=0,dy=0,pads=0,right=null,rx=0,ry=0;
  if(visible)for(const c of s.inputSources){
   grip(s,c);
   const a=c.gamepad?.axes;if(!a||a.length<2)continue;
   const j=a.length>=4?2:0;pads++;
-  if(c.handedness==='right'){
-   if(desk.enabled&&Math.abs(a[j+1])>Math.abs(a[j]))pager=a[j+1];else turn=a[j];
-  }
+  if(c.handedness==='right'){right=c;rx=a[j];ry=a[j+1]}
   else{dx=a[j];dy=-a[j+1]}
+ }
+ if(visible&&!xrMixer.input(right,rx,ry,now,h)){
+  if(desk.enabled&&Math.abs(ry)>Math.abs(rx))pager=ry;else turn=rx;
  }
  if(Math.abs(pager)>.72&&!cueHeld&&!snap){desk.step(Math.sign(pager));cueHeld=true}
  if(Math.max(Math.abs(pager),Math.abs(turn))<.28)cueHeld=false;
@@ -641,6 +646,7 @@ function paintXR(now,frame){
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
    desk.paint(gl,vp,eye);
+   xrMixer.paint(v,mixStatus);
    drewView=true;
   }
  }finally{gl.disable(gl.SCISSOR_TEST)}

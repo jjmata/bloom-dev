@@ -81,7 +81,7 @@
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
- <p>The mic starts automatically in VR. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
+ <p>The mic starts automatically in VR. Click the right stick to adjust the mix. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -187,7 +187,7 @@
  <input id="echoDelay" type="range" min="0" max="22" step="1" value="6" aria-describedby="echoHint">
  <p id="echoHint">Time to the first reflection. Set to 0 for direct voice only. Your device may still add delay.</p>
  <p id="micState" role="status">The mic starts when you enter VR or step on stage.</p>
- <p class="xrMic">On Quest, squeeze the right grip to mute or unmute. The left grip cycles through five heights, six inches apart.</p>
+ <p class="xrMic">In VR, click the right stick to open or close the mixer. Move it up or down to select a slider and sideways to adjust it. The right grip mutes and the left grip changes height.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
@@ -200,7 +200,7 @@
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers. Both start the mic automatically.</p>
  <dl>
@@ -228,6 +228,6 @@
 </main>
 <script src="analytics.js"></script>
 <script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script><script src="phone.js"></script><script src="tab.js"></script>
-<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="walk.js"></script>
+<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
 </body>
 </html>
