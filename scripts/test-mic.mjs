@@ -14,7 +14,7 @@ const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
+async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -96,6 +96,10 @@ async function enterVR({onStage = true, muted, monitor, tests, denyXR, micError,
     })}
   })
   if (monitor) page.BloomMonitor = monitor
+  if (camera) {
+    page.BloomCamera = camera
+    page.createBloomWall = () => camera.renderer
+  }
   if (tests) page.BloomTests = tests
   page.window = page
   const context = createContext(page)
@@ -739,6 +743,43 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   assert(monitor.live)
   check(true)
   emit(session, 'end')
+}
+{
+  // The rear screen cannot take over the phone display or microphone.
+  const events = [], marker = {}, source = {}
+  const monitor = {live:true, active:true, fit:{mount:'mic'}, tick(){events.push('lyrics')}, stop(){events.push('phone stopped')}}
+  const camera = {
+    live:true, source,
+    tick(){events.push('camera')},
+    xrState(state){events.push(state)},
+    stop(){this.live=false;this.changed();events.push('camera stopped')},
+    failed(){events.push('retry')},
+    onUpload(){events.push('upload')},
+    renderer:{
+      render(vp,eye,picture,uploaded,colors){
+        assert.equal(picture,source)
+        assert.equal(colors.length,3)
+        if (marker.fail) return false
+        uploaded()
+      },
+      dispose(){events.push('released')}
+    }
+  }
+  const {session, visible, draw, requests, check} = await enterVR({monitor,camera})
+  assert.deepEqual(events.splice(0),['visible','lyrics','camera','upload'])
+  marker.fail=true
+  draw()
+  assert.deepEqual(events.splice(0),['lyrics','camera','retry'])
+  marker.fail=false
+  visible('hidden')
+  draw()
+  visible('visible')
+  draw()
+  assert.deepEqual(events.splice(0),['hidden','visible','lyrics','camera','upload'])
+  check(true)
+  assert.equal(requests(),1)
+  emit(session, 'end')
+  assert.deepEqual(events,['phone stopped','released','camera stopped'])
 }
 {
   // Quest can change XR visibility without delivering a frame in between.

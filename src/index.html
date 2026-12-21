@@ -90,6 +90,7 @@
  </header>
  <div id="deskModes" role="group" aria-label="Desk view">
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
+  <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Camera</button>
   <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
@@ -138,11 +139,11 @@
  </section>
  <section id="phoneView" hidden aria-labelledby="showPhone">
   <div class="deskStrip">
-   <div id="phoneSteps">
+   <div id="phoneSteps" class="pairSteps">
     <h3>Mirror your phone</h3>
     <p>Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
     <ol>
-     <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li>Select <strong>Get pairing code</strong> here. Enter the six digits on your phone.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
     </ol>
@@ -150,22 +151,54 @@
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>The screen is clipped just below the mic. Use the left grip to adjust its height.</p>
+    <p>Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Camera</strong>.</p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
-  <div id="phoneControls">
-   <div id="phoneDisplay">
-    <img id="phoneQr" hidden data-url="https://jjmata.github.io/bloom-dev/phone/" alt="Scan to open Bloom’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAAOGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAACoAIABAAAAAEAAAFIoAMABAAAAAEAAAFIAAAAAJf3AZEAAAKnSURBVGgF7dXRcqswEIPhvP9Lp6tfu8bNFIfLXoicAWOLTOeLzHm9nx6vp8F3kk+oohSls0Aacvbx6j9Qevl4v1/6Y+qmXoGcNNahv9SnuU/ypMQvW2Bm1MBe/V/L5pnkIyX56UMt6SDVBJh5fQslTfK5EmaSxQ5emtqUm2eST5Sckb+9XG3fMKOFbrLMk6RiS8V3vZU1y2dOw9rrV0mTLIGjEm/M8fx17ZUln+Rq0+b0oVRa66hUHddrc1tYQw+SvFXq+rZQxarO2t+aULd1+KIVf6SepFT+UBq9BoIKNpEtST2bpP0ksco1LrLlEPHF5gZuTyiTJJBPlCisjEHrc6NKku/oEzdJytY0HnwoYdkB/CrFbWNOP2tOlknabyg+lfqtqFeCuBXrwUDW8zX0vC9JnpRaSo5oim/GSC7PJBE4Kbl4H4DtqlZyWJVQkl0qQWg4RnVvq7pQTAI15Vhl6enmqWeTlM9BiY1N4JKEUk8Nf39D/xiwak0DsycprWE0S9swiw8FVSZJmuPquEFHJaWpGwXsOyt2uUc+yQI5K9FCpfSZi/Yyt9Szhiqppq6I1usuyXLZlejmOGmJ9WaypM9gLtEkoaJUu5IBp3qsQFWu+qcxQ1/9OOSdcizJXclqa+dqMEAfnkl+U6p16y3E6mCNNc/C6udM9Px6SvNJbv30VtaEHa97NnaSgFwqRyXapX65kRrwvuRNqVPfz3qS3o63SgPGppWf9jqkvrk8k6RUS/JGiV3OXhel0njqZ/jdTxakbfQkobpRwtJUnJ3Ft4aqpiXbMslvSoPm2qmaq56zNDPNm+SfStO9buBsaNC0VscFSEuTbMjqnIE2pSqdeseSBh5rsIU0JJckEPdKoH077b/COZvk2cerUYrSWSANOfv8h330A+e6RqZTunKcAAAAAElFTkSuQmCC">
-    <div id="phoneArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
-    <div id="phoneDigits" hidden>
-     <div id="phoneCaption"></div>
-     <output id="phoneNumber" aria-labelledby="phoneCaption"></output>
+  <div id="phoneControls" class="pairControls">
+   <div id="phoneDisplay" class="pairDisplay">
+    <img id="phoneQr" hidden data-url="https://jjmata.github.io/bloom-dev/phone/" alt="Scan to open Bloom’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAAOGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAACoAIABAAAAAEAAAFIoAMABAAAAAEAAAFIAAAAAJf3AZEAAAKnSURBVGgF7dXRcqswEIPhvP9Lp6tfu8bNFIfLXoicAWOLTOeLzHm9nx6vp8F3kk+oohSls0Aacvbx6j9Qevl4v1/6Y+qmXoGcNNahv9SnuU/ypMQvW2Bm1MBe/V/L5pnkIyX56UMt6SDVBJh5fQslTfK5EmaSxQ5emtqUm2eST5Sckb+9XG3fMKOFbrLMk6RiS8V3vZU1y2dOw9rrV0mTLIGjEm/M8fx17ZUln+Rq0+b0oVRa66hUHddrc1tYQw+SvFXq+rZQxarO2t+aULd1+KIVf6SepFT+UBq9BoIKNpEtST2bpP0ksco1LrLlEPHF5gZuTyiTJJBPlCisjEHrc6NKku/oEzdJytY0HnwoYdkB/CrFbWNOP2tOlknabyg+lfqtqFeCuBXrwUDW8zX0vC9JnpRaSo5oim/GSC7PJBE4Kbl4H4DtqlZyWJVQkl0qQWg4RnVvq7pQTAI15Vhl6enmqWeTlM9BiY1N4JKEUk8Nf39D/xiwak0DsycprWE0S9swiw8FVSZJmuPquEFHJaWpGwXsOyt2uUc+yQI5K9FCpfSZi/Yyt9Szhiqppq6I1usuyXLZlejmOGmJ9WaypM9gLtEkoaJUu5IBp3qsQFWu+qcxQ1/9OOSdcizJXclqa+dqMEAfnkl+U6p16y3E6mCNNc/C6udM9Px6SvNJbv30VtaEHa97NnaSgFwqRyXapX65kRrwvuRNqVPfz3qS3o63SgPGppWf9jqkvrk8k6RUS/JGiV3OXhel0njqZ/jdTxakbfQkobpRwtJUnJ3Ft4aqpiXbMslvSoPm2qmaq56zNDPNm+SfStO9buBsaNC0VscFSEuTbMjqnIE2pSqdeseSBh5rsIU0JJckEPdKoH077b/COZvk2cerUYrSWSANOfv8h330A+e6RqZTunKcAAAAAElFTkSuQmCC" class="pairQr">
+    <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="phoneDigits" class="pairDigits" hidden>
+     <div id="phoneCaption" class="pairCaption"></div>
+     <output id="phoneNumber" class="pairNumber" aria-labelledby="phoneCaption"></output>
     </div>
-    <div id="phonePreview" hidden></div>
+    <div id="phonePreview" class="pairPreview" hidden></div>
    </div>
-   <button class="push" id="phoneAction">Get pairing code</button>
-   <p id="phoneStatus" role="status"></p>
+   <button class="push pairAction" id="phoneAction">Get pairing code</button>
+   <p id="phoneStatus" class="pairStatus" role="status"></p>
+  </div>
+ </section>
+ <section id="cameraView" hidden aria-labelledby="showCamera">
+  <div class="deskStrip">
+   <div id="cameraSteps" class="pairSteps">
+    <h3>Go live on the big screen</h3>
+    <p>Use a second phone to film yourself. Your lyrics stay on the mic stand.</p>
+    <ol>
+     <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the camera phone.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the second phone.</li>
+     <li>Check the four digits match, then tap <strong>Start camera</strong> on that phone. Turn it sideways for a wide shot.</li>
+    </ol>
+   </div>
+   <div id="cameraLive" hidden>
+    <h3>You’re on the big screen</h3>
+    <p>Place the second phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
+    <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
+    <p>The camera sends video only. Leaving VR stops both feeds.</p>
+   </div>
+  </div>
+  <div id="cameraControls" class="pairControls">
+   <div id="cameraDisplay" class="pairDisplay">
+    <img id="cameraQr" hidden data-url="https://jjmata.github.io/bloom-dev/camera/" alt="Scan to open Bloom’s stage camera" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAABhElEQVR42u3aS5KDMAxF0bf/TSspQB87gVjO9NKd6qI5ZGBcsiQjWz2ERCKRyFnqPN4nOn7tPFNeQbZkGdoD2ImmK8hlWcf9HPGLX1eQW/KY1ebzGvmnHOjjyCOfZXpTvfEuhiAfZa5c88/9Goe8lZE8+fzVl5wLuS5jkMOff66AK2RLSlZCq5ki6OqKvciWzAgQaWr5EkM2ZUmjVBNWLwSQPTmMsK9ZlpkBsiXNw6nHVtVMwIZMALkkPaBmHpWr2TjyyJ/Sp7Hqg/AiwJBb0jyJivVfyE0Z422lW2oZIJA9WfOqK/NXvRfZkpbhNdp7ngyMmT9yTcZViwDrFT9yU8YDsKmhj2zK/IevWnWbZKpMkT9llFJlIkc7f8xpkQsyWnhZCMRz0LhTj1yQeRKFaHTwM0FArsrxzQdfqUqtj+zJaOf7TUPb1JBdOW59xpP47JwgG7LuLalsQCH3ZG0/ZZFlX9+RQD7JUpeWnU/p481G5IrM0Jolfn6E7EneOkYikci2fAFK5/7fN2L1NQAAAABJRU5ErkJggg==" class="pairQr">
+    <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="cameraDigits" class="pairDigits" hidden>
+     <div id="cameraCaption" class="pairCaption"></div>
+     <output id="cameraNumber" class="pairNumber" aria-labelledby="cameraCaption"></output>
+    </div>
+    <div id="cameraPreview" class="pairPreview" hidden></div>
+   </div>
+   <button class="push pairAction" id="cameraAction">Get camera code</button>
+   <p id="cameraStatus" class="pairStatus" role="status"></p>
   </div>
  </section>
  <footer class="row">
@@ -200,6 +233,7 @@
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
+ <p id="cameraReport" hidden></p>
  <p id="monitorHelp" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
@@ -229,6 +263,6 @@
 </main>
 <script src="analytics.js"></script>
 <script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script><script src="phone.js"></script><script src="tab.js"></script>
-<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
+<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="wall.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
 </body>
 </html>

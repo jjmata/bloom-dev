@@ -264,43 +264,50 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #monitorHelp{color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
-#mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
+#mirrorReport,#cameraReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
 
-/* The paired phone and the stage use the same video element. */
-#phoneSteps ol{padding:0;margin:18px 0 0;list-style:none;counter-reset:step}
-#phoneSteps li{position:relative;counter-increment:step;padding-left:34px;color:#e5dae6;font-size:14px;line-height:1.52;font-weight:450}
-#phoneSteps li+li{margin-top:15px}
-#phoneSteps li::before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:var(--pink);background:#ffc4dd12;border:1px solid #ffbfd935;font-weight:600;font-size:12px}
-#desk #phoneUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
-#phoneControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
-#phoneDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
-#phoneDisplay:has(#phoneQr:not([hidden])){display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
-#phoneQr{display:block;width:205px;height:auto;max-width:100%;border-radius:12px;image-rendering:pixelated}
-#phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:164px}
-#phoneQr:not([hidden])~#phoneDigits #phoneNumber{font-size:clamp(32px,4.4vw,46px)}
-#phoneArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
-#phoneArt::before,#phoneArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
-#phoneArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
-#phoneArt svg{width:40px;height:40px;color:var(--pink)}
-#phoneCaption{color:var(--pink);font-size:15px}
-#phoneNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
-#phonePreview{width:100%;background:#0a080e}
-#phonePreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
-#phoneAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
-#phoneAction:not(.push):hover{background:#ffbad218}
-#desk #phoneStatus{margin:0;max-width:34ch;font-size:14px;font-weight:440}
-#desk .connected #phoneStatus{color:#b2efd5}
+/* Phone and camera each share a video element between the Desk and stage. */
+.pairSteps ol{padding:0;margin:18px 0 0;list-style:none;counter-reset:step}
+.pairSteps li{position:relative;counter-increment:step;padding-left:34px;color:#e5dae6;font-size:14px;line-height:1.52;font-weight:450}
+.pairSteps li+li{margin-top:15px}
+.pairSteps li::before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:var(--pink);background:#ffc4dd12;border:1px solid #ffbfd935;font-weight:600;font-size:12px}
+#desk .pairUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
+.pairControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
+.pairDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
+.pairDisplay:has(.pairQr:not([hidden])){display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
+.pairQr{display:block;width:205px;height:auto;max-width:100%;border-radius:12px;image-rendering:pixelated}
+.pairDisplay:has(.pairDigits:not([hidden])) .pairQr{width:164px}
+.pairQr:not([hidden])~.pairDigits .pairNumber{font-size:clamp(32px,4.4vw,46px)}
+.pairArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
+.pairArt::before,.pairArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
+.pairArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
+.pairArt svg{width:40px;height:40px;color:var(--pink)}
+.pairCaption{color:var(--pink);font-size:15px}
+.pairNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
+.pairPreview{width:100%;background:#0a080e}
+.pairPreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
+.pairAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
+.pairAction:not(.push):hover{background:#ffbad218}
+#desk .pairStatus{margin:0;max-width:34ch;font-size:14px;font-weight:440}
+#desk .connected .pairStatus{color:#b2efd5}
 .phoneLive::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#92f0cd;box-shadow:0 0 8px #98ffd770}
 #deskBtn.phoneLive::after{position:absolute;top:1px;right:2px}
 #deskBtn.phoneLive{position:relative}
 @media(max-width:650px){
- #deskModes{gap:clamp(12px,4.2vw,24px)}
+ #deskModes{gap:clamp(8px,3.2vw,20px);flex-wrap:wrap;row-gap:0}
  #deskModes button{font-size:14px;white-space:nowrap;gap:4px}
- #phoneDisplay{min-height:130px}
- #phoneQr{width:164px}
- #phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:123px}
- #phoneDisplay:has(#phoneQr:not([hidden])){gap:12px;padding:10px}
- #phoneArt{height:96px;width:52px;border-radius:12px}
- #phoneArt svg{width:32px;height:32px}
- #phoneSteps li+li{margin-top:10px}
+ .pairDisplay{min-height:130px}
+ .pairQr{width:164px}
+ .pairDisplay:has(.pairDigits:not([hidden])) .pairQr{width:123px}
+ .pairDisplay:has(.pairQr:not([hidden])){gap:12px;padding:10px}
+ .pairArt{height:96px;width:52px;border-radius:12px}
+ .pairArt svg{width:32px;height:32px}
+ .pairSteps li+li{margin-top:10px}
+}
+
+#cameraArt{width:158px;height:92px;border-radius:10px}
+#cameraArt::before,#cameraArt::after{display:none}
+@media(max-width:410px){
+ #deskModes{padding-inline:12px;gap:8px;row-gap:0;justify-content:space-between}
+ #deskModes button{font-size:13px}
 }

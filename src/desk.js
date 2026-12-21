@@ -73,8 +73,8 @@
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
-  const monitor=G.BloomMonitor;
-  const modes={phoneView:'showPhone',listenView:'showMusic',lyricView:'showCues'};
+  const monitor=G.BloomMonitor,camera=G.BloomCamera;
+  const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
@@ -136,7 +136,10 @@
   }
   function switchMode(next){
    if(next!=='listenView')eject();
-   if(mode==='phoneView'&&next!==mode)monitor?.cancelPending?.();
+   if(next!==mode){
+    const input=mode==='phoneView'?monitor:mode==='cameraView'?camera:null;
+    if(!input?.phone?.matched)input?.cancelPending?.();
+   }
    mode=next;
    for(const [id,button] of Object.entries(modes)){
     $(id).hidden=mode!==id;
@@ -146,19 +149,22 @@
   }
   // Go to mic can beat the phone's screen picker. Keep a matched link
   // through both close() and the later native dialog close event.
-  let takingPhone=false;
+  let goingToMic=false;
   function leave(){
    eject();
-   if(!takingPhone)monitor?.cancelPending?.();
+   for(const input of [monitor,camera]){
+    if(!goingToMic||!input?.phone?.matched)input?.cancelPending?.();
+   }
    redraw();
   }
   function close(){
    leave();if(desk.open)desk.close();
   }
   function open(){
-   takingPhone=false;
+   goingToMic=false;
    freeze();
-   if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
+   if(camera?.live&&(mode==='cameraView'||!monitor?.live))mode='cameraView';
+   else if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
    switchMode(mode);desk.showModal();
    if(mode==='lyricView')repaint();
   }
@@ -167,7 +173,7 @@
    on.disabled=!!monitor?.active;
    $('mirrorNotice').hidden=!monitor?.active;
    $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live&&!(takingPhone&&monitor.owner===monitor.phone))go();
+   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
    repaint();
   }
   if(monitor)monitor.changed=displayChanged;
@@ -179,7 +185,7 @@
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{
-   takingPhone=!!monitor?.phone?.matched;
+   goingToMic=true;
    close();go(true);
   };
   $('deskMic').onclick=()=>{close();showMix()};

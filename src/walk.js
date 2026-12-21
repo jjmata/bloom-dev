@@ -187,7 +187,25 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
-const monitor=window.BloomMonitor;
+const monitor=window.BloomMonitor,camera=window.BloomCamera;
+let wall=null;
+if(camera)camera.changed=()=>{
+ dirty=true;
+ if(!camera.live){wall?.dispose();wall=null}
+};
+// Each eye uses the same live texture. Skip the wall entirely until a
+// camera is paired and keep its rendering independent of the lyric monitor.
+function paintWall(vp,eye){
+ if(!camera?.live)return;
+ try{
+   if(!wall)wall=window.createBloomWall(gl);
+   if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors)===false)camera.failed();
+ }catch(err){
+   console.error(err);
+   camera.disconnect('The rear screen could not start.');
+ }
+}
 const nods=window.createBloomRhythm(),jumps=window.createBloomJump();
 let lastNodBpm=0,jumpCount=0;
 function resetCrowd(){
@@ -277,6 +295,7 @@ function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
  if(monitor?.live&&!document.hidden)monitor.tick?.();
+ if(camera?.live&&!document.hidden)camera.tick();
  if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
@@ -286,10 +305,10 @@ function update(now){
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
  if(walking)followNods(now,cam.pitch);
- if(!dirty&&!playing&&!monitor?.live)return;
+ if(!dirty&&!playing&&!monitor?.live&&!camera?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
- scene.render(vp,cam.eye,clock,colors);desk.paint(gl,vp,cam.eye);
+ scene.render(vp,cam.eye,clock,colors);paintWall(vp,cam.eye);desk.paint(gl,vp,cam.eye);
  dirty=false;
  if(playing&&samples++>8)work+=dt;
  if(samples>=90){
@@ -407,7 +426,7 @@ window.addEventListener('blur',stop);
 $('labBtn').addEventListener('click',stop);
 document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=performance.now();if(sound)hall.set(!document.hidden||!!session)});
 window.addEventListener('resize',()=>{if(!session)layout()});
-canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
+canvas.onwebglcontextlost=e=>{e.preventDefault();wall=null;if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
@@ -448,6 +467,7 @@ function visibilityXR(s){
  if(s!==session||xrAudio.state===s.visibilityState)return;
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
  monitor?.xrState?.(s.visibilityState);
+ camera?.xrState(s.visibilityState);
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden')resetCrowd();
@@ -517,7 +537,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- monitor?.stop?.();session=null;space=null;resetTracking();stop();
+ monitor?.stop?.();camera?.stop();session=null;space=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
@@ -586,6 +606,7 @@ function xrFrame(now,frame){
   visibilityXR(s);
   if(alive&&s.visibilityState!=='hidden'){
    monitor?.tick?.();
+   if(camera?.live)camera.tick();
    paintXR(now,frame);
   }
   if(session===s)s.requestAnimationFrame(xrFrame);
@@ -657,6 +678,7 @@ function paintXR(now,frame){
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
+   paintWall(vp,eye);
    desk.paint(gl,vp,eye);
    xrMixer.paint(v,mixStatus);
    drewView=true;

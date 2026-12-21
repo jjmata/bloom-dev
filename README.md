@@ -71,6 +71,15 @@ Some apps may hide content or pause playback during sharing. Check the moving ti
 
 The phone requests screen video only. Bloom does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Bloom disconnects from PeerJS Cloud and negotiates the video over the paired channel. Bloom uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
 
+### Add a second phone as a stage camera
+
+1. Pair the lyrics phone first and check the moving preview. Leave Spotify open on that phone. Before entering VR, switch to **Desk → Camera** on [bloom-dev](https://jjmata.github.io/bloom-dev/).
+2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/bloom-dev/camera/) or scan the Camera tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Camera codes are separate.
+3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
+4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Bloom skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
+
+The camera sends video only. Music playback and the Quest microphone work as before. **Stop camera** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
+
 ## Traffic measurement
 
 Only the [GitHub Pages version](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.

@@ -41,7 +41,7 @@ window.createMirrorFeed = function(config) {
     video.onerror=null;
     monitor.source=null;
     if(state||phone){
-      const source=phone?'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
+      const source=phone?config.label||'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));

@@ -1,12 +1,15 @@
 'use strict';
 // One short-lived rendezvous, then one private channel between the two browsers.
 // Only the paired channel negotiates video. No media calls through the public ID.
-window.BloomPhoneLink = function({code, onCode, onMatch, onVideo, onEnd, onLive}) {
+window.BloomPhoneLink = function({role='phone', code, onCode, onMatch, onVideo, onEnd, onLive}) {
+  if (role !== 'phone' && role !== 'camera') throw Error('Unknown input');
+  // A phone sharing its display must never pair to the rear camera wall.
+  const camera = role === 'camera', label = 'bloom-' + role;
   const sending = code !== undefined;
   const number = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
   if (sending && !/^\d{6}$/.test(code)) throw Error('Invalid pairing code');
   const pin = code || String(100000 + number(900000));
-  const room = 'bloom-stage-' + pin;
+  const room = (camera ? 'bloom-camera-' : 'bloom-stage-') + pin;
   const config = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
   const peer = new Peer(sending ? crypto.randomUUID() : room, {secure:true, config});
   const lost = 'Connection lost. Pair again with both devices on the same Wi-Fi.';
@@ -96,7 +99,8 @@ window.BloomPhoneLink = function({code, onCode, onMatch, onVideo, onEnd, onLive}
       queue = queue.then(() => receive(data)).catch(() => end(lost));
     });
     connection.on('error', () => end(lost));
-    connection.on('close', () => end(sending ? 'Stage disconnected. Screen sharing has stopped.' : 'Phone disconnected.'));
+    const stopped = camera ? 'Stage disconnected. Camera stopped.' : 'Stage disconnected. Screen sharing has stopped.';
+    connection.on('close', () => end(sending ? stopped : camera ? 'Camera disconnected.' : 'Phone disconnected.'));
     connection.on('open', () => {
       if (closed) return;
       // Retire the public code before the phone can start sharing.
@@ -118,16 +122,16 @@ window.BloomPhoneLink = function({code, onCode, onMatch, onVideo, onEnd, onLive}
       onCode(pin);
     } else {
       timeout(25000, lost);
-      attach(peer.connect(room, {reliable:true, serialization:'json', label:'bloom-phone'}));
+      attach(peer.connect(room, {reliable:true, serialization:'json', label}));
     }
   });
   peer.on('connection', connection => {
-    if (sending || connection.label !== 'bloom-phone') connection.close();
+    if (sending || connection.label !== label) connection.close();
     else attach(connection);
   });
   peer.on('call', call => call.close());
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') end('No stage found. Check the code or get a fresh one.');
+    if (err.type === 'peer-unavailable') end(camera ? 'Check the code on the Camera tab or get a new one.' : 'No stage found. Check the code or get a fresh one.');
     else if (err.type === 'unavailable-id') end('Code already in use. Try again for a new code.');
     else if (!channel?.open) end('Pairing failed. Check your network and try again.');
   });
@@ -138,8 +142,8 @@ window.BloomPhoneLink = function({code, onCode, onMatch, onVideo, onEnd, onLive}
       capture = stream;
       const track = stream.getVideoTracks()[0];
       for (const other of stream.getTracks()) if (other !== track) other.stop();
-      if (!track || track.readyState === 'ended') return end('No live screen selected. Pair again.');
-      track.addEventListener('ended', () => end('Screen sharing stopped.'), {once:true});
+      if (!track || track.readyState === 'ended') return end(camera ? 'No live camera. Pair again.' : 'No live screen selected. Pair again.');
+      track.addEventListener('ended', () => end(camera ? 'Camera stopped.' : 'Screen sharing stopped.'), {once:true});
       try {
         media();
         pc.addTrack(track, new MediaStream([track]));

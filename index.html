@@ -273,45 +273,52 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #monitorHelp{color:var(--pink)}
 
 #mirrorPreview video{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;background:#09080d;border-radius:10px;margin-top:12px;pointer-events:none}
-#mirrorReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
+#mirrorReport,#cameraReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.48;color:var(--pink);padding:10px 12px;border-radius:12px;background:#ffbbd410}
 
-/* The paired phone and the stage use the same video element. */
-#phoneSteps ol{padding:0;margin:18px 0 0;list-style:none;counter-reset:step}
-#phoneSteps li{position:relative;counter-increment:step;padding-left:34px;color:#e5dae6;font-size:14px;line-height:1.52;font-weight:450}
-#phoneSteps li+li{margin-top:15px}
-#phoneSteps li::before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:var(--pink);background:#ffc4dd12;border:1px solid #ffbfd935;font-weight:600;font-size:12px}
-#desk #phoneUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
-#phoneControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
-#phoneDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
-#phoneDisplay:has(#phoneQr:not([hidden])){display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
-#phoneQr{display:block;width:205px;height:auto;max-width:100%;border-radius:12px;image-rendering:pixelated}
-#phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:164px}
-#phoneQr:not([hidden])~#phoneDigits #phoneNumber{font-size:clamp(32px,4.4vw,46px)}
-#phoneArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
-#phoneArt::before,#phoneArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
-#phoneArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
-#phoneArt svg{width:40px;height:40px;color:var(--pink)}
-#phoneCaption{color:var(--pink);font-size:15px}
-#phoneNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
-#phonePreview{width:100%;background:#0a080e}
-#phonePreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
-#phoneAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
-#phoneAction:not(.push):hover{background:#ffbad218}
-#desk #phoneStatus{margin:0;max-width:34ch;font-size:14px;font-weight:440}
-#desk .connected #phoneStatus{color:#b2efd5}
+/* Phone and camera each share a video element between the Desk and stage. */
+.pairSteps ol{padding:0;margin:18px 0 0;list-style:none;counter-reset:step}
+.pairSteps li{position:relative;counter-increment:step;padding-left:34px;color:#e5dae6;font-size:14px;line-height:1.52;font-weight:450}
+.pairSteps li+li{margin-top:15px}
+.pairSteps li::before{content:counter(step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:var(--pink);background:#ffc4dd12;border:1px solid #ffbfd935;font-weight:600;font-size:12px}
+#desk .pairUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
+.pairControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
+.pairDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
+.pairDisplay:has(.pairQr:not([hidden])){display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
+.pairQr{display:block;width:205px;height:auto;max-width:100%;border-radius:12px;image-rendering:pixelated}
+.pairDisplay:has(.pairDigits:not([hidden])) .pairQr{width:164px}
+.pairQr:not([hidden])~.pairDigits .pairNumber{font-size:clamp(32px,4.4vw,46px)}
+.pairArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
+.pairArt::before,.pairArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
+.pairArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
+.pairArt svg{width:40px;height:40px;color:var(--pink)}
+.pairCaption{color:var(--pink);font-size:15px}
+.pairNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
+.pairPreview{width:100%;background:#0a080e}
+.pairPreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
+.pairAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
+.pairAction:not(.push):hover{background:#ffbad218}
+#desk .pairStatus{margin:0;max-width:34ch;font-size:14px;font-weight:440}
+#desk .connected .pairStatus{color:#b2efd5}
 .phoneLive::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#92f0cd;box-shadow:0 0 8px #98ffd770}
 #deskBtn.phoneLive::after{position:absolute;top:1px;right:2px}
 #deskBtn.phoneLive{position:relative}
 @media(max-width:650px){
- #deskModes{gap:clamp(12px,4.2vw,24px)}
+ #deskModes{gap:clamp(8px,3.2vw,20px);flex-wrap:wrap;row-gap:0}
  #deskModes button{font-size:14px;white-space:nowrap;gap:4px}
- #phoneDisplay{min-height:130px}
- #phoneQr{width:164px}
- #phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:123px}
- #phoneDisplay:has(#phoneQr:not([hidden])){gap:12px;padding:10px}
- #phoneArt{height:96px;width:52px;border-radius:12px}
- #phoneArt svg{width:32px;height:32px}
- #phoneSteps li+li{margin-top:10px}
+ .pairDisplay{min-height:130px}
+ .pairQr{width:164px}
+ .pairDisplay:has(.pairDigits:not([hidden])) .pairQr{width:123px}
+ .pairDisplay:has(.pairQr:not([hidden])){gap:12px;padding:10px}
+ .pairArt{height:96px;width:52px;border-radius:12px}
+ .pairArt svg{width:32px;height:32px}
+ .pairSteps li+li{margin-top:10px}
+}
+
+#cameraArt{width:158px;height:92px;border-radius:10px}
+#cameraArt::before,#cameraArt::after{display:none}
+@media(max-width:410px){
+ #deskModes{padding-inline:12px;gap:8px;row-gap:0;justify-content:space-between}
+ #deskModes button{font-size:13px}
 }
 </style>
 </head>
@@ -396,6 +403,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </header>
  <div id="deskModes" role="group" aria-label="Desk view">
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
+  <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Camera</button>
   <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
@@ -444,11 +452,11 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </section>
  <section id="phoneView" hidden aria-labelledby="showPhone">
   <div class="deskStrip">
-   <div id="phoneSteps">
+   <div id="phoneSteps" class="pairSteps">
     <h3>Mirror your phone</h3>
     <p>Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
     <ol>
-     <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li>Select <strong>Get pairing code</strong> here. Enter the six digits on your phone.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
     </ol>
@@ -456,22 +464,54 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>The screen is clipped just below the mic. Use the left grip to adjust its height.</p>
+    <p>Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Camera</strong>.</p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
-  <div id="phoneControls">
-   <div id="phoneDisplay">
-    <img id="phoneQr" hidden data-url="https://jjmata.github.io/bloom-dev/phone/" alt="Scan to open Bloom’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAAOGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAACoAIABAAAAAEAAAFIoAMABAAAAAEAAAFIAAAAAJf3AZEAAAKnSURBVGgF7dXRcqswEIPhvP9Lp6tfu8bNFIfLXoicAWOLTOeLzHm9nx6vp8F3kk+oohSls0Aacvbx6j9Qevl4v1/6Y+qmXoGcNNahv9SnuU/ypMQvW2Bm1MBe/V/L5pnkIyX56UMt6SDVBJh5fQslTfK5EmaSxQ5emtqUm2eST5Sckb+9XG3fMKOFbrLMk6RiS8V3vZU1y2dOw9rrV0mTLIGjEm/M8fx17ZUln+Rq0+b0oVRa66hUHddrc1tYQw+SvFXq+rZQxarO2t+aULd1+KIVf6SepFT+UBq9BoIKNpEtST2bpP0ksco1LrLlEPHF5gZuTyiTJJBPlCisjEHrc6NKku/oEzdJytY0HnwoYdkB/CrFbWNOP2tOlknabyg+lfqtqFeCuBXrwUDW8zX0vC9JnpRaSo5oim/GSC7PJBE4Kbl4H4DtqlZyWJVQkl0qQWg4RnVvq7pQTAI15Vhl6enmqWeTlM9BiY1N4JKEUk8Nf39D/xiwak0DsycprWE0S9swiw8FVSZJmuPquEFHJaWpGwXsOyt2uUc+yQI5K9FCpfSZi/Yyt9Szhiqppq6I1usuyXLZlejmOGmJ9WaypM9gLtEkoaJUu5IBp3qsQFWu+qcxQ1/9OOSdcizJXclqa+dqMEAfnkl+U6p16y3E6mCNNc/C6udM9Px6SvNJbv30VtaEHa97NnaSgFwqRyXapX65kRrwvuRNqVPfz3qS3o63SgPGppWf9jqkvrk8k6RUS/JGiV3OXhel0njqZ/jdTxakbfQkobpRwtJUnJ3Ft4aqpiXbMslvSoPm2qmaq56zNDPNm+SfStO9buBsaNC0VscFSEuTbMjqnIE2pSqdeseSBh5rsIU0JJckEPdKoH077b/COZvk2cerUYrSWSANOfv8h330A+e6RqZTunKcAAAAAElFTkSuQmCC">
-    <div id="phoneArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
-    <div id="phoneDigits" hidden>
-     <div id="phoneCaption"></div>
-     <output id="phoneNumber" aria-labelledby="phoneCaption"></output>
+  <div id="phoneControls" class="pairControls">
+   <div id="phoneDisplay" class="pairDisplay">
+    <img id="phoneQr" hidden data-url="https://jjmata.github.io/bloom-dev/phone/" alt="Scan to open Bloom’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAAOGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAACoAIABAAAAAEAAAFIoAMABAAAAAEAAAFIAAAAAJf3AZEAAAKnSURBVGgF7dXRcqswEIPhvP9Lp6tfu8bNFIfLXoicAWOLTOeLzHm9nx6vp8F3kk+oohSls0Aacvbx6j9Qevl4v1/6Y+qmXoGcNNahv9SnuU/ypMQvW2Bm1MBe/V/L5pnkIyX56UMt6SDVBJh5fQslTfK5EmaSxQ5emtqUm2eST5Sckb+9XG3fMKOFbrLMk6RiS8V3vZU1y2dOw9rrV0mTLIGjEm/M8fx17ZUln+Rq0+b0oVRa66hUHddrc1tYQw+SvFXq+rZQxarO2t+aULd1+KIVf6SepFT+UBq9BoIKNpEtST2bpP0ksco1LrLlEPHF5gZuTyiTJJBPlCisjEHrc6NKku/oEzdJytY0HnwoYdkB/CrFbWNOP2tOlknabyg+lfqtqFeCuBXrwUDW8zX0vC9JnpRaSo5oim/GSC7PJBE4Kbl4H4DtqlZyWJVQkl0qQWg4RnVvq7pQTAI15Vhl6enmqWeTlM9BiY1N4JKEUk8Nf39D/xiwak0DsycprWE0S9swiw8FVSZJmuPquEFHJaWpGwXsOyt2uUc+yQI5K9FCpfSZi/Yyt9Szhiqppq6I1usuyXLZlejmOGmJ9WaypM9gLtEkoaJUu5IBp3qsQFWu+qcxQ1/9OOSdcizJXclqa+dqMEAfnkl+U6p16y3E6mCNNc/C6udM9Px6SvNJbv30VtaEHa97NnaSgFwqRyXapX65kRrwvuRNqVPfz3qS3o63SgPGppWf9jqkvrk8k6RUS/JGiV3OXhel0njqZ/jdTxakbfQkobpRwtJUnJ3Ft4aqpiXbMslvSoPm2qmaq56zNDPNm+SfStO9buBsaNC0VscFSEuTbMjqnIE2pSqdeseSBh5rsIU0JJckEPdKoH077b/COZvk2cerUYrSWSANOfv8h330A+e6RqZTunKcAAAAAElFTkSuQmCC" class="pairQr">
+    <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="phoneDigits" class="pairDigits" hidden>
+     <div id="phoneCaption" class="pairCaption"></div>
+     <output id="phoneNumber" class="pairNumber" aria-labelledby="phoneCaption"></output>
     </div>
-    <div id="phonePreview" hidden></div>
+    <div id="phonePreview" class="pairPreview" hidden></div>
    </div>
-   <button class="push" id="phoneAction">Get pairing code</button>
-   <p id="phoneStatus" role="status"></p>
+   <button class="push pairAction" id="phoneAction">Get pairing code</button>
+   <p id="phoneStatus" class="pairStatus" role="status"></p>
+  </div>
+ </section>
+ <section id="cameraView" hidden aria-labelledby="showCamera">
+  <div class="deskStrip">
+   <div id="cameraSteps" class="pairSteps">
+    <h3>Go live on the big screen</h3>
+    <p>Use a second phone to film yourself. Your lyrics stay on the mic stand.</p>
+    <ol>
+     <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the camera phone.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the second phone.</li>
+     <li>Check the four digits match, then tap <strong>Start camera</strong> on that phone. Turn it sideways for a wide shot.</li>
+    </ol>
+   </div>
+   <div id="cameraLive" hidden>
+    <h3>You’re on the big screen</h3>
+    <p>Place the second phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
+    <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
+    <p>The camera sends video only. Leaving VR stops both feeds.</p>
+   </div>
+  </div>
+  <div id="cameraControls" class="pairControls">
+   <div id="cameraDisplay" class="pairDisplay">
+    <img id="cameraQr" hidden data-url="https://jjmata.github.io/bloom-dev/camera/" alt="Scan to open Bloom’s stage camera" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAABhElEQVR42u3aS5KDMAxF0bf/TSspQB87gVjO9NKd6qI5ZGBcsiQjWz2ERCKRyFnqPN4nOn7tPFNeQbZkGdoD2ImmK8hlWcf9HPGLX1eQW/KY1ebzGvmnHOjjyCOfZXpTvfEuhiAfZa5c88/9Goe8lZE8+fzVl5wLuS5jkMOff66AK2RLSlZCq5ki6OqKvciWzAgQaWr5EkM2ZUmjVBNWLwSQPTmMsK9ZlpkBsiXNw6nHVtVMwIZMALkkPaBmHpWr2TjyyJ/Sp7Hqg/AiwJBb0jyJivVfyE0Z422lW2oZIJA9WfOqK/NXvRfZkpbhNdp7ngyMmT9yTcZViwDrFT9yU8YDsKmhj2zK/IevWnWbZKpMkT9llFJlIkc7f8xpkQsyWnhZCMRz0LhTj1yQeRKFaHTwM0FArsrxzQdfqUqtj+zJaOf7TUPb1JBdOW59xpP47JwgG7LuLalsQCH3ZG0/ZZFlX9+RQD7JUpeWnU/p481G5IrM0Jolfn6E7EneOkYikci2fAFK5/7fN2L1NQAAAABJRU5ErkJggg==" class="pairQr">
+    <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <div id="cameraDigits" class="pairDigits" hidden>
+     <div id="cameraCaption" class="pairCaption"></div>
+     <output id="cameraNumber" class="pairNumber" aria-labelledby="cameraCaption"></output>
+    </div>
+    <div id="cameraPreview" class="pairPreview" hidden></div>
+   </div>
+   <button class="push pairAction" id="cameraAction">Get camera code</button>
+   <p id="cameraStatus" class="pairStatus" role="status"></p>
   </div>
  </section>
  <footer class="row">
@@ -506,6 +546,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="xrReport" hidden></p>
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
+ <p id="cameraReport" hidden></p>
  <p id="monitorHelp" hidden></p>
  <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
@@ -713,7 +754,7 @@ window.createMirrorFeed = function(config) {
     video.onerror=null;
     monitor.source=null;
     if(state||phone){
-      const source=phone?'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
+      const source=phone?config.label||'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
@@ -904,178 +945,196 @@ window.createMirrorFeed = function(config) {
 };
 
 </script><script>
-// Receive a single video-only feed. The stage never requests display capture.
+// Each screen gets its own stream, preview, XR state and teardown.
 (() => {
   'use strict';
   const release = stream => stream?.getTracks().forEach(track => track.stop());
-  let current = null, xrState = '';
-  const monitor = window.BloomMonitor = {
-    fit: null, source: null,
-    get live() { return !!current },
-    get active() { return this.live || !!this.dedicated },
-    get owner() { return current?.owner },
-    attach(stream, owner) {
-      const [track] = stream.getVideoTracks();
-      if (current || !track || track.readyState === 'ended' || stream.getTracks().length !== 1) {
+  function receiver(label) {
+    let current = null, xrState = '';
+    const monitor = {
+      fit: null, source: null,
+      get live() { return !!current },
+      get active() { return this.live || !!this.dedicated },
+      get owner() { return current?.owner },
+      attach(stream, owner) {
+        const [track] = stream.getVideoTracks();
+        if (current || !track || track.readyState === 'ended' || stream.getTracks().length !== 1) {
+          release(stream);
+          owner.ended('Expected one live video track. Try again.');
+          return;
+        }
+        const video = document.createElement('video');
+        video.muted = video.playsInline = video.disablePictureInPicture = video.disableRemotePlayback = true;
+        const slot = current = {stream, video, owner};
+        const finish = reason => { if (current === slot) this.disconnect(reason) };
+        try {
+          this.fit = owner.fit;
+          owner.preview.append(video);
+          track.addEventListener('ended', () => finish('Source ended'), {once:true});
+          video.onresize = () => this.fitVideo();
+          video.srcObject = stream;
+          slot.feed = window.createMirrorFeed({monitor, track, video, finish,
+            phone: owner === this.phone, label, report: text => owner.report?.(text)});
+          if (current !== slot) { slot.feed.close('Canceled'); return }
+          if (xrState) slot.feed.xrState(xrState);
+          this.changed?.();
+          return video;
+        } catch { finish('Video unavailable') }
+      },
+      fitVideo() {
+        if (!current?.owner.rotated) return;
+        const {owner, video} = current;
+        const source = this.source;
+        const w = source?.displayWidth || source?.width || video.videoWidth;
+        const h = source?.displayHeight || source?.height || video.videoHeight;
+        if (w && h) this.fit = w > h ? owner.rotated : owner.fit;
+      },
+      disconnect(reason) {
+        if (!current) return;
+        const {stream, video, feed, owner} = current;
+        current = null;
+        feed?.close(reason);
+        video.onerror = video.onresize = null;
+        video.pause(); video.srcObject = null; video.remove();
         release(stream);
-        owner.ended('Expected one live video track. Try again.');
-        return;
-      }
-      const video = document.createElement('video');
-      video.muted = video.playsInline = video.disablePictureInPicture = video.disableRemotePlayback = true;
-      const slot = current = {stream, video, owner};
-      const finish = reason => { if (current === slot) this.disconnect(reason) };
-      try {
-        this.fit = owner.fit;
-        owner.preview.append(video);
-        track.addEventListener('ended', () => finish('Source ended'), {once:true});
-        video.onresize = () => this.fitVideo();
-        video.srcObject = stream;
-        slot.feed = window.createMirrorFeed({monitor, track, video, finish,
-          phone: owner === this.phone, report: text => owner.report?.(text)});
-        if (current !== slot) { slot.feed.close('Canceled'); return }
-        if (xrState) slot.feed.xrState(xrState);
+        this.source = this.fit = null;
+        owner.ended(reason);
         this.changed?.();
-        return video;
-      } catch { finish('Video unavailable') }
-    },
-    fitVideo() {
-      if (!current?.owner.rotated) return;
-      const {owner, video} = current;
-      const source = this.source;
-      const w = source?.displayWidth || source?.width || video.videoWidth;
-      const h = source?.displayHeight || source?.height || video.videoHeight;
-      if (w && h) this.fit = w > h ? owner.rotated : owner.fit;
-    },
-    disconnect(reason) {
-      if (!current) return;
-      const {stream, video, feed, owner} = current;
-      current = null;
-      feed?.close(reason);
-      video.onerror = video.onresize = null;
-      video.pause(); video.srcObject = null; video.remove();
-      release(stream);
-      this.source = this.fit = null;
-      owner.ended(reason);
-      this.changed?.();
-    },
-    stop() {
-      xrState = '';
-      this.disconnect('Stopped');
-      this.cancelPending?.();
-    },
-    xrState(state) { xrState = state; current?.feed?.xrState(state) },
-    tick() { current?.feed?.tick(); this.fitVideo() },
-    onUpload() { current?.feed?.onUpload() },
-    failed() { current?.feed?.failed() }
-  };
-  window.addEventListener('pagehide', () => monitor.stop());
+      },
+      stop() {
+        xrState = '';
+        this.disconnect('Stopped');
+        this.cancelPending?.();
+      },
+      xrState(state) { xrState = state; current?.feed?.xrState(state) },
+      tick() { current?.feed?.tick(); this.fitVideo() },
+      onUpload() { current?.feed?.onUpload() },
+      failed() { current?.feed?.failed() }
+    };
+    window.addEventListener('pagehide', () => monitor.stop());
+    return monitor;
+  }
+  window.BloomMonitor = receiver('Phone');
+  window.BloomCamera = receiver('Stage camera');
 })();
 
 </script><script>
-// Pairing lives in the desk. Opening the tab alone starts no network activity.
+// Independent video-only links for the mic stand and the concert screen.
+// Neither opening the Desk nor selecting a tab starts a connection.
 (() => {
   'use strict';
-  const $ = id => document.getElementById(id);
-  const monitor = window.BloomMonitor;
   if (!window.isSecureContext || location.protocol === 'file:' || !window.RTCPeerConnection) return;
-  const button = $('phoneAction'), status = $('phoneStatus'), number = $('phoneNumber');
-  const caption = $('phoneCaption'), target = $('phoneUrl'), preview = $('phonePreview');
-  const address = new URL('phone/', location.href);
-  // The embedded QR contains only the public sender URL. A fork or other
-  // host keeps its own relative link and never displays a mismatched QR.
-  const qr = $('phoneQr'), canScan = qr.dataset?.url === address.href;
-  target.href = address.href;
-  target.textContent = address.host + address.pathname;
-  $('showPhone').hidden = false;
-  let link = null, pairing = false, matched = false, generation = 0;
-  const report = $('mirrorReport');
-  const portrait = {mount:'mic', width:.084, height:.18};
-  const owner = monitor.phone = {
-    fit: portrait, rotated: {mount:'mic', width:portrait.height, height:portrait.width}, preview,
-    get pending() { return pairing },
-    get matched() { return matched },
-    report(text) { report.textContent = text; report.hidden = false },
-    ended(reason) {
-      const messages = {
-        'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
-        'Source ended': 'The phone video track ended.',
-        'Video unavailable': 'The phone preview could not play.',
-        'Upload failed': 'The stage could not display the phone video.'
-      };
-      reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
+  const $ = id => document.getElementById(id);
+  const lyrics = window.BloomMonitor, wall = window.BloomCamera;
+
+  function setup(monitor, role) {
+    const camera = role === 'camera';
+    const el = part => $(role + part);
+    const button = el('Action'), status = el('Status'), number = el('Number');
+    const caption = el('Caption'), target = el('Url'), preview = el('Preview');
+    const tab = $(camera ? 'showCamera' : 'showPhone');
+    const report = $(camera ? 'cameraReport' : 'mirrorReport');
+    const hint = $(camera ? 'cameraScanHint' : 'scanHint');
+    const start = camera ? 'Get camera code' : 'Get pairing code';
+    const instruction = camera ? 'Start camera' : 'Share screen';
+    const address = new URL(role + '/', location.href);
+    // On a different host show that host's link instead of a mismatched QR.
+    const qr = el('Qr'), canScan = qr.dataset?.url === address.href;
+    target.href = address.href;
+    target.textContent = address.host + address.pathname;
+    tab.hidden = false;
+    let link = null, pairing = false, matched = false, generation = 0;
+    const owner = monitor.phone = {
+      preview,
+      fit: camera ? null : {mount:'mic', width:.084, height:.18},
+      rotated: camera ? null : {mount:'mic', width:.18, height:.084},
+      get pending() { return pairing },
+      get matched() { return matched },
+      report(text) { report.textContent = text; report.hidden = false },
+      ended(reason) {
+        const messages = {
+          'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
+          'Source ended': camera ? 'The camera stopped.' : 'The phone video track ended.',
+          'Video unavailable': 'The video preview could not play.',
+          'Upload failed': 'The stage could not display the video.'
+        };
+        reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
+      }
+    };
+    function show(action, message, title='', value='') {
+      const live = monitor.owner === owner;
+      button.textContent = action;
+      status.textContent = message;
+      number.textContent = value;
+      caption.textContent = title;
+      el('Digits').hidden = !value;
+      el('Art').hidden = canScan || !!value || live;
+      qr.hidden = !canScan || live || matched;
+      hint.hidden = qr.hidden;
+      preview.hidden = !live;
+      el('Steps').hidden = live;
+      el('Live').hidden = !live;
+      el('View').classList.toggle('connected', live);
+      tab.classList.toggle('phoneLive', live);
+      $('deskBtn').classList.toggle('phoneLive', wall.live || (lyrics.live && lyrics.owner === lyrics.phone));
+      button.classList.toggle('push', !live && !pairing);
+      monitor.syncTabs?.();
     }
-  };
-  function show(action, message, title='', value='') {
-    const live = monitor.owner === owner;
-    button.textContent = action;
-    status.textContent = message;
-    number.textContent = value;
-    caption.textContent = title;
-    $('phoneDigits').hidden = !value;
-    $('phoneArt').hidden = canScan || !!value || live;
-    qr.hidden = !canScan || live || matched;
-    $('scanHint').hidden = qr.hidden;
-    preview.hidden = !live;
-    $('phoneSteps').hidden = live;
-    $('phoneLive').hidden = !live;
-    $('phoneView').classList.toggle('connected', live);
-    $('deskBtn').classList.toggle('phoneLive', live);
-    $('showPhone').classList.toggle('phoneLive', live);
-    button.classList.toggle('push', !live && !pairing);
-    monitor.syncTabs?.();
-  }
-  function reset(message='') {
-    generation++;
-    pairing = matched = false;
-    link?.close(); link = null;
-    show('Get pairing code', message || 'Pairing codes are valid for three minutes.');
-  }
-  monitor.cancelPending = () => { if (pairing) reset() };
-  button.onclick = async () => {
-    if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
-    if (pairing) { reset(); return }
-    if (monitor.active) return;
-    const id = ++generation;
-    pairing = true;
-    report.hidden = true;
-    show('Cancel','Connecting to the pairing service…');
-    try {
-      await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js')]);
-      if (generation !== id) return;
-      link = window.BloomPhoneLink({
-        onCode(pin) {
-          if (generation !== id) return;
-          show('Cancel','Enter this code on your phone within three minutes.', 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
-        },
-        onMatch(match) {
-          if (generation !== id) return;
-          matched = true;
-          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
-        },
-        onVideo(stream) {
-          if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
-          pairing = matched = false;
-          const video = monitor.attach(stream, owner);
-          if (!video || generation !== id) return;
-          show('Stop mirroring','Waiting for the first picture…');
-          const ready = () => {
-            if (generation === id) status.textContent = 'Connected · Video only';
-          };
-          if (video.readyState >= 2) ready();
-          else video.addEventListener('loadeddata', ready, {once:true});
-        },
-        onEnd(message) {
-          if (generation !== id) return;
-          if (monitor.owner === owner) monitor.disconnect(message);
-          else reset(message);
-        }
-      });
-    } catch {
-      if (generation === id) reset('Could not start pairing. Check your connection and try again.');
+    function reset(message='') {
+      generation++;
+      pairing = matched = false;
+      link?.close(); link = null;
+      show(start, message || 'Pairing codes are valid for three minutes.');
     }
-  };
-  reset();
+    monitor.cancelPending = () => { if (pairing) reset() };
+    button.onclick = async () => {
+      if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
+      if (pairing) { reset(); return }
+      if (monitor.active) return;
+      const id = ++generation;
+      pairing = true;
+      report.hidden = true;
+      show('Cancel','Connecting to the pairing service…');
+      try {
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=2')]);
+        if (generation !== id) return;
+        link = window.BloomPhoneLink({
+          role,
+          onCode(pin) {
+            if (generation !== id) return;
+            show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
+          },
+          onMatch(match) {
+            if (generation !== id) return;
+            matched = true;
+            show('Disconnect','If the numbers match, tap '+instruction+' on your phone.', 'Match number', match);
+          },
+          onVideo(stream) {
+            if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
+            pairing = matched = false;
+            const video = monitor.attach(stream, owner);
+            if (!video || generation !== id) return;
+            show(camera ? 'Stop camera' : 'Stop mirroring','Waiting for the first picture…');
+            const ready = () => {
+              if (generation === id) status.textContent = 'Connected · Video only';
+            };
+            if (video.readyState >= 2) ready();
+            else video.addEventListener('loadeddata', ready, {once:true});
+          },
+          onEnd(message) {
+            if (generation !== id) return;
+            if (monitor.owner === owner) monitor.disconnect(message);
+            else reset(message);
+          }
+        });
+      } catch {
+        if (generation === id) reset('Could not start pairing. Check your connection and try again.');
+      }
+    };
+    reset();
+  }
+  setup(lyrics, 'phone');
+  setup(wall, 'camera');
 })();
 
 </script><script>
@@ -1090,7 +1149,7 @@ window.createMirrorFeed = function(config) {
   const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
   const supported = typeof devices?.getDisplayMedia === 'function';
   const dedicated = monitor.dedicated = tests.share;
-  if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
+  if (dedicated) $('showPhone').hidden = $('showCamera').hidden = $('showCues').hidden = true;
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
   const owner = {
@@ -2405,6 +2464,245 @@ window.createCueScreen=function(gl){
 };
 
 </script><script>
+// A flown LED wall in front of the rear curtain. Its only input is the camera
+// receiver. The lyric display and the XR mixer keep texture units 4 and 5.
+window.createBloomWall = function(gl) {
+  'use strict';
+  const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
+  const t=gl.TEXTURE_2D;
+  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc;
+  let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
+  const warm=[1,.28,.56], cool=[.44,.37,1];
+
+  // Test the entire housing against all six clip planes, including an
+  // asymmetric XR projection. Do this before touching a video or GL object.
+  function visible(m){
+    for(let i=0;i<3;i++)for(let s=-1;s<=1;s+=2){
+      const a=m[3]+s*m[i],b=m[7]+s*m[4],c=m[11]+s*m[8],d=m[15]+s*m[12];
+      if(b*6.45+c*(z-.14)+d+Math.abs(a)*9.16+Math.abs(b)*5.6+Math.abs(c)*.22<0)return false;
+    }
+    return true;
+  }
+  function dispose(){
+    if(texture)gl.deleteTexture(texture);
+    if(buffer)gl.deleteBuffer(buffer);
+    if(vao)gl.deleteVertexArray(vao);
+    if(program)gl.deleteProgram(program);
+    texture=buffer=vao=program=previous=null;
+  }
+
+  // Negative material adds spill to the existing velvet curtain, zero is
+  // the display itself, positive values are the metalwork's reflectance.
+  function geometry(){
+    const vertices=[];
+    function quad(a,b,c,d,material){
+      for(const v of [a,b,c,a,c,d])vertices.push(v[0],v[1]+center,v[2]+z,material);
+    }
+    function face(l,b,r,u,depth,material){
+      quad([l,b,depth],[r,b,depth],[r,u,depth],[l,u,depth],material);
+    }
+    function rail(l,b,r,u){
+      const front=.032,back=-.24;
+      face(l,b,r,u,front,.105);
+      for(const h of [u,b]){
+        quad([l,h,back],[r,h,back],[r,h,front],[l,h,front],h===u ? .19 : .048);
+      }
+      for(const w of [l,r])quad([w,b,back],[w,u,back],[w,u,front],[w,b,front],.074);
+    }
+    for(let n=-8;n<=8;n+=2){
+      const top=11.99-center;
+      face(n-.039,y,n+.039,top,-.155,.077);
+      face(n-.032,y,n-.016,top,-.15,.22);
+      face(n-.142,y+.102,n+.142,y+.18,-.12,.19);
+    }
+    for(const side of [-1,1]){
+      const a=side*x,h=side*y;
+      rail(a-.062,-y,a+.062,y);
+      rail(-x-.062,h-.062,x+.062,h+.062);
+      // A black reveal, a narrow bevel catching the stage lights, and
+      // retaining plates over the joints in the perimeter extrusion.
+      face(a-.035,-y,a+.035,y,.036,.036);
+      face(-x,h-.035,x,h+.035,.036,.036);
+      face(a+.039*side,-y,a+.05*side,y,.039,.33);
+      face(-x,h+.039*side,x,h+.05*side,.039,.33);
+      for(let i=-8;i<=8;i+=2){
+        face(i-.07,h-.057,i+.07,h+.057,.042,.17);
+        face(i-.04,h-.032,i+.04,h+.032,.044,.06);
+      }
+    }
+    face(-x,-y,x,y,0,0);
+    // Depth testing masks out the screen, rig, flowers and front lights.
+    face(-x-1.35,-y-.95,x+1.35,y+.72,-.345,-1);
+    count=vertices.length/4;
+    return new Float32Array(vertices);
+  }
+
+  function shader(type,code){
+    const obj=gl.createShader(type);
+    try{
+      gl.shaderSource(obj,'#version 300 es\nprecision highp float;\n'+code);
+      gl.compileShader(obj);
+      if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj));
+      gl.attachShader(program,obj);
+    }finally{gl.deleteShader(obj)}
+  }
+  function setup(){
+    program=gl.createProgram();
+    const shared=`
+      uniform sampler2D cameraFeed;
+      uniform vec3 warm,cool;
+      const vec2 halfSize=vec2(${x.toFixed(1)},${y});
+    `;
+    shader(gl.VERTEX_SHADER,shared+`
+      layout(location=0) in vec4 vertex;
+      uniform mat4 vp;
+      out vec3 world,light;
+      flat out float finish;
+      void main(){
+        world=vertex.xyz;
+        gl_Position=vp*vec4(world,1.);
+        finish=vertex.w;
+        vec2 uv=(world.xy-vec2(0.,${center}))/halfSize*vec2(.5,-.5)+.5;
+        // Only the display and halo sample the feed here. Blend four taps
+        // per corner into a soft wash without a blur pass or GPU readback.
+        light=mix(warm,cool,clamp(uv.x,.0,1.));
+        if(finish<=0.){
+          vec2 p=mix(vec2(.21),vec2(.79),step(vec2(.5),uv));
+          vec3 shade=textureLod(cameraFeed,p+vec2(.11,0.),0.).rgb
+                    +textureLod(cameraFeed,p-vec2(.11,0.),0.).rgb
+                    +textureLod(cameraFeed,p+vec2(.0,.13),0.).rgb
+                    +textureLod(cameraFeed,p-vec2(.0,.13),0.).rgb;
+          light=light*.38+shade*.155;
+        }
+      }
+    `);
+    shader(gl.FRAGMENT_SHADER,shared+`
+      uniform vec3 eye;
+      uniform vec2 fit;
+      in vec3 world,light;
+      flat in float finish;
+      out vec4 result;
+      void main(){
+        vec2 p=world.xy-vec2(0.,${center});
+        vec2 q=p/halfSize;
+        if(finish>0.){
+          result=vec4(finish*(vec3(.61,.58,.63)+.34*light),1.);
+          return;
+        }
+        if(finish<0.){
+          vec2 edge=max(abs(p)-halfSize,vec2(0.));
+          float r=length(edge);
+          float haze=.22*(1.-smoothstep(0.,.72,r))/(1.+6.*r);
+          result=vec4(light*haze,0.);
+          return;
+        }
+        vec2 uv=q*vec2(.5,-.5)+.5;
+        vec2 st=(uv-.5)*fit+.5;
+        vec3 image=texture(cameraFeed,st).rgb;
+        // Contain the whole shot. On narrow phones the unused cabinets carry
+        // a low-key wash in colors drawn from the singer and the lighting rig.
+        vec2 outside=abs(st-.5)-.5;
+        if(max(outside.x,outside.y)>0.){
+          float falloff=1.-.65*dot(q,q)*.5;
+          image=light*falloff*(.12+.14*falloff);
+        }
+        // Fade out subpixel detail before it can shimmer in either eye.
+        vec2 led=uv*vec2(1920.,1080.);
+        vec2 footprint=fwidth(led);
+        vec2 cell=fract(led)-.5;
+        float closeUp=1.-smoothstep(.28,.74,max(footprint.x,footprint.y));
+        float mask=1.-.25*closeUp*smoothstep(.08,.265,dot(cell,cell));
+        vec2 tile=uv*vec2(36.,20.);
+        vec2 pitch=max(fwidth(tile),vec2(.0001));
+        vec2 seam=(.5-abs(fract(tile)-.5))/pitch;
+        mask*=1.-.105*(1.-smoothstep(0.,.87,min(seam.x,seam.y)))
+                      *(1.-smoothstep(.013,.095,max(pitch.x,pitch.y)));
+        vec3 view=normalize(eye-world);
+        float angle=1.-max(0.,view.z);
+        vec3 color=image*(1.+.06*(1.-image))*(.976-.14*angle*angle)*mask;
+        // Keep a trace of the moving stage beams already rendered in front.
+        result=vec4(color+light*.027+vec3(.009,.006,.013),.78);
+      }
+    `);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    const uniform=name=>gl.getUniformLocation(program,name);
+    vpLoc=uniform('vp');eyeLoc=uniform('eye');fitLoc=uniform('fit');
+    warmLoc=uniform('warm');coolLoc=uniform('cool');
+    gl.useProgram(program);
+    gl.uniform1i(uniform('cameraFeed'),6);
+    vao=gl.createVertexArray();buffer=gl.createBuffer();
+    if(!vao||!buffer)throw Error('Unable to allocate rear screen geometry');
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,geometry(),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+    gl.bindVertexArray(null);
+    texture=gl.createTexture();
+    if(!texture)throw Error('Unable to allocate rear screen texture');
+    gl.activeTexture(gl.TEXTURE0+6);gl.bindTexture(t,texture);
+    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  }
+
+  function upload(src,onUpload){
+    const element='videoWidth' in src, raw='displayWidth' in src;
+    const w=element?src.videoWidth:raw?src.displayWidth:src.width;
+    const h=element?src.videoHeight:raw?src.displayHeight:src.height;
+    if(!w||!h||(element&&src.readyState<2))return true;
+    if(w>limit||h>limit)return false;
+    const next=element?(src.getVideoPlaybackQuality?.().totalVideoFrames||src.currentTime):0;
+    if(src===previous&&stamp===next&&width===w&&height===h)return true;
+    const format=element?'video':raw?'frame':'bitmap';
+    const update=kind===format&&width===w&&height===h;
+    const probe=!update||probeUpdate;
+    gl.activeTexture(gl.TEXTURE0+6);
+    try{
+      gl.bindTexture(t,texture);
+      if(probe)gl.getError();
+      if(update)gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
+      else gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+      if(probe&&gl.getError())return false;
+      previous=src;stamp=next;width=w;height=h;kind=format;probeUpdate=!update;
+    }finally{gl.activeTexture(gl.TEXTURE0+3)}
+    onUpload?.();
+    return true;
+  }
+  function render(vp,eye,source,onUpload,palette){
+    if(!program||eye[2]<=z||!visible(vp))return true;
+    if(!source){previous=null;width=height=0;return true}
+    try{
+      if(!upload(source,onUpload))return false;
+      if(!width)return true;
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);
+      gl.uniform3fv(warmLoc,palette?.[0]||warm);gl.uniform3fv(coolLoc,palette?.[1]||cool);
+      const ratio=(x/y)*(height/width);
+      gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
+      gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      try{
+        gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);
+      }finally{
+        gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+      }
+      return true;
+    }catch{return false}
+  }
+  try{setup()}catch(err){
+    dispose();console.warn('Camera wall unavailable',err);
+    return null;
+  }finally{
+    gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
+    gl.activeTexture(gl.TEXTURE0+3);
+  }
+  return {render,dispose};
+};
+
+</script><script>
 // Bloom's sound field is synthesized locally, only after the listener opts in.
 (() => {
   'use strict';
@@ -2817,8 +3115,8 @@ window.createCueScreen=function(gl){
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
-  const monitor=G.BloomMonitor;
-  const modes={phoneView:'showPhone',listenView:'showMusic',lyricView:'showCues'};
+  const monitor=G.BloomMonitor,camera=G.BloomCamera;
+  const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
@@ -2880,7 +3178,10 @@ window.createCueScreen=function(gl){
   }
   function switchMode(next){
    if(next!=='listenView')eject();
-   if(mode==='phoneView'&&next!==mode)monitor?.cancelPending?.();
+   if(next!==mode){
+    const input=mode==='phoneView'?monitor:mode==='cameraView'?camera:null;
+    if(!input?.phone?.matched)input?.cancelPending?.();
+   }
    mode=next;
    for(const [id,button] of Object.entries(modes)){
     $(id).hidden=mode!==id;
@@ -2890,19 +3191,22 @@ window.createCueScreen=function(gl){
   }
   // Go to mic can beat the phone's screen picker. Keep a matched link
   // through both close() and the later native dialog close event.
-  let takingPhone=false;
+  let goingToMic=false;
   function leave(){
    eject();
-   if(!takingPhone)monitor?.cancelPending?.();
+   for(const input of [monitor,camera]){
+    if(!goingToMic||!input?.phone?.matched)input?.cancelPending?.();
+   }
    redraw();
   }
   function close(){
    leave();if(desk.open)desk.close();
   }
   function open(){
-   takingPhone=false;
+   goingToMic=false;
    freeze();
-   if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
+   if(camera?.live&&(mode==='cameraView'||!monitor?.live))mode='cameraView';
+   else if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
    switchMode(mode);desk.showModal();
    if(mode==='lyricView')repaint();
   }
@@ -2911,7 +3215,7 @@ window.createCueScreen=function(gl){
    on.disabled=!!monitor?.active;
    $('mirrorNotice').hidden=!monitor?.active;
    $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live&&!(takingPhone&&monitor.owner===monitor.phone))go();
+   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
    repaint();
   }
   if(monitor)monitor.changed=displayChanged;
@@ -2923,7 +3227,7 @@ window.createCueScreen=function(gl){
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{
-   takingPhone=!!monitor?.phone?.matched;
+   goingToMic=true;
    close();go(true);
   };
   $('deskMic').onclick=()=>{close();showMix()};
@@ -3499,7 +3803,25 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
-const monitor=window.BloomMonitor;
+const monitor=window.BloomMonitor,camera=window.BloomCamera;
+let wall=null;
+if(camera)camera.changed=()=>{
+ dirty=true;
+ if(!camera.live){wall?.dispose();wall=null}
+};
+// Each eye uses the same live texture. Skip the wall entirely until a
+// camera is paired and keep its rendering independent of the lyric monitor.
+function paintWall(vp,eye){
+ if(!camera?.live)return;
+ try{
+   if(!wall)wall=window.createBloomWall(gl);
+   if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors)===false)camera.failed();
+ }catch(err){
+   console.error(err);
+   camera.disconnect('The rear screen could not start.');
+ }
+}
 const nods=window.createBloomRhythm(),jumps=window.createBloomJump();
 let lastNodBpm=0,jumpCount=0;
 function resetCrowd(){
@@ -3589,6 +3911,7 @@ function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
  if(monitor?.live&&!document.hidden)monitor.tick?.();
+ if(camera?.live&&!document.hidden)camera.tick();
  if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
@@ -3598,10 +3921,10 @@ function update(now){
  if(voice)sampleVoice(now,cam.eye,cam.pitch);
  lightTick(dt);
  if(walking)followNods(now,cam.pitch);
- if(!dirty&&!playing&&!monitor?.live)return;
+ if(!dirty&&!playing&&!monitor?.live&&!camera?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
- scene.render(vp,cam.eye,clock,colors);desk.paint(gl,vp,cam.eye);
+ scene.render(vp,cam.eye,clock,colors);paintWall(vp,cam.eye);desk.paint(gl,vp,cam.eye);
  dirty=false;
  if(playing&&samples++>8)work+=dt;
  if(samples>=90){
@@ -3719,7 +4042,7 @@ window.addEventListener('blur',stop);
 $('labBtn').addEventListener('click',stop);
 document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=performance.now();if(sound)hall.set(!document.hidden||!!session)});
 window.addEventListener('resize',()=>{if(!session)layout()});
-canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
+canvas.onwebglcontextlost=e=>{e.preventDefault();wall=null;if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
@@ -3760,6 +4083,7 @@ function visibilityXR(s){
  if(s!==session||xrAudio.state===s.visibilityState)return;
  xrAudio.state=s.visibilityState;xrAudio.inGap=false;
  monitor?.xrState?.(s.visibilityState);
+ camera?.xrState(s.visibilityState);
  xrAudio.grips=new WeakMap();
  if(s.visibilityState==='visible-blurred')xrAudio.blurs++;
  if(s.visibilityState==='hidden')resetCrowd();
@@ -3829,7 +4153,7 @@ function endVR(s){
  }
  xrAudio=null;
  if(voice||waiting)micOff('Mic off after leaving VR.');
- monitor?.stop?.();session=null;space=null;resetTracking();stop();
+ monitor?.stop?.();camera?.stop();session=null;space=null;resetTracking();stop();
  gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  last=performance.now();layout(false);samples=work=0;
  if(xrCount){
@@ -3898,6 +4222,7 @@ function xrFrame(now,frame){
   visibilityXR(s);
   if(alive&&s.visibilityState!=='hidden'){
    monitor?.tick?.();
+   if(camera?.live)camera.tick();
    paintXR(now,frame);
   }
   if(session===s)s.requestAnimationFrame(xrFrame);
@@ -3969,6 +4294,7 @@ function paintXR(now,frame){
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
+   paintWall(vp,eye);
    desk.paint(gl,vp,eye);
    xrMixer.paint(v,mixStatus);
    drewView=true;

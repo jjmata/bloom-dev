@@ -27,6 +27,8 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   }
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
+  $('showCamera').hidden = true
+  $('cameraQr').dataset = {url: cameraUrl}
   $('mirrorReport').hidden = true
   $('phoneQr').dataset = {url: qrUrl}
   const page = Object.assign(new EventTarget(), {
@@ -70,15 +72,17 @@ function stream(extra = []) {
 
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
 const qrUrl = markup.match(/<img id="phoneQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
+const cameraUrl = markup.match(/<img id="cameraQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
+assert.equal(cameraUrl, 'https://jjmata.github.io/bloom-dev/camera/')
 assert.equal(qrUrl, 'https://jjmata.github.io/bloom-dev/phone/')
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
-  ['showPhone', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
+  ['showPhone', 'showCamera', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
 
 for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/bloom/',false]]) {
   const {ui, imports, desk} = stage(url, secure)
   desk.open()
-  assert(ui.showPhone.hidden && desk.enabled && !imports.length)
+  assert(ui.showPhone.hidden && ui.showCamera.hidden && desk.enabled && !imports.length)
   assert.equal(ui.showMusic['aria-pressed'], 'true', 'Listen is the fallback when pairing is unavailable')
   assert(!ui.listenView.hidden && ui.phoneView.hidden && ui.lyricView.hidden)
 }
@@ -88,6 +92,8 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
   const {ui, imports, links, desk} = stage(url)
   desk.open()
   assert.equal(ui.phoneUrl.href, new URL('phone/', url).href)
+  assert.equal(ui.cameraUrl.href, new URL('camera/', url).href)
+  assert.equal(ui.cameraQr.hidden, ui.cameraUrl.href !== cameraUrl)
   assert.equal(ui.phoneQr.hidden, ui.phoneUrl.href !== qrUrl, 'never show a QR for a different site')
   assert.equal(ui.scanHint.hidden, ui.phoneQr.hidden)
   assert(!ui.showPhone.hidden && !ui.phoneView.hidden && ui.listenView.hidden && ui.lyricView.hidden)
@@ -97,6 +103,49 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
   ui.deskClose.onclick()
   desk.open()
   assert(!ui.listenView.hidden && ui.phoneView.hidden, 'reopening respects the last manual selection')
+}
+
+for (const first of ['camera', 'phone']) {
+  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/bloom-dev/')
+  const wall = page.BloomCamera
+  desk.open()
+  const inputs = {phone:monitor, camera:wall}
+  const outgoing = {}, channels = {}
+  const second = first === 'camera' ? 'phone' : 'camera'
+  for (const role of [first,second]) {
+    if (role === 'camera') ui.showCamera.onclick()
+    else ui.showPhone.onclick()
+    assert.equal(links.length, role === first ? 0 : 1)
+    assert(!ui[role+'View'].hidden && !ui[role+'Qr'].hidden)
+    if (role === first) assert.equal(imports.length,0)
+    await ui[role+'Action'].onclick()
+    const link = channels[role] = links.at(-1)
+    assert.equal(link.role, role)
+    link.onCode('456321')
+    link.onMatch('8364')
+    if (role === 'camera') assert.match(ui.cameraStatus.textContent, /Start camera/)
+    outgoing[role] = stream()
+    link.onVideo(outgoing[role])
+    const video = inputs[role].source
+    assert(ui[role+'Preview'].child === video && video.srcObject === outgoing[role] && video.muted)
+    if (role === 'camera' && role === first) assert(desk.enabled && !monitor.active)
+  }
+  assert(!desk.enabled && monitor.live && wall.live)
+  assert.equal(draw().source.srcObject, outgoing.phone)
+  ui.toMic.onclick()
+  for (const input of [monitor,wall]) input.xrState('visible')
+  wall.failed()
+  assert(monitor.live && wall.live && monitor.source.srcObject === outgoing.phone)
+  desk.open()
+  await ui[first+'Action'].onclick()
+  assert(!inputs[first].live && channels[first].closed)
+  assert(!channels[second].closed && inputs[second].live)
+  assert.equal(outgoing[second].track.readyState,'live')
+  assert.equal(desk.enabled, first === 'phone')
+  page.dispatchEvent(new Event('pagehide'))
+  assert(channels[second].closed && !monitor.live && !wall.live)
+  assert.match(ui.cameraReport.textContent, /Stage camera/)
+  assert.match(ui.mirrorReport.textContent, /Phone mirror/)
 }
 
 async function matchedStage() {
@@ -172,7 +221,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=2'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()

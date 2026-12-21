@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110d18">
+<meta name="referrer" content="no-referrer">
+<title>Bloom · Stage camera</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ctext font-size='43' y='41'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--pink:#ffd4e6;--secondary:#d2c3d1}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff8fb;
+ font:16px/1.48 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(ellipse 95% 64% at 60% -10%,#74354f,transparent 82%),radial-gradient(ellipse 95% 56% at 0 35%,#392143,transparent 85%),#110d18}
+main{width:min(100%,440px);text-align:center;
+ padding:max(24px,env(safe-area-inset-top)) max(25px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(25px,env(safe-area-inset-left))}
+header{color:var(--pink);font:italic 46px/1 Georgia,serif;letter-spacing:-.055em;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:clamp(28px,6svh,60px)}
+svg{height:1em;width:1em;fill:none;stroke:currentColor;stroke-width:1.12;filter:drop-shadow(0 0 7px #ffadd295)}
+h1{margin:0 0 11px;font:normal 37px/1.12 Georgia,serif;letter-spacing:-.045em}
+p{margin:0 0 19px;color:var(--secondary);text-wrap:pretty}
+strong{color:#fff8fc;font-weight:600}
+a{color:var(--pink);text-underline-offset:3px}
+#pair label{font-size:13px;letter-spacing:.04em;font-weight:590;color:var(--pink);display:block;margin:26px 0 9px}
+#pin,output{display:block;background:#140f1ca6;width:100%;border:1px solid #ffd9e96b;border-radius:18px;padding:14px 0 14px .22em;font:570 34px/1.4 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.22em;text-align:center;color:#fff}
+#pin::placeholder{color:#b699ad}
+:focus-visible{outline:2px solid #f7bdd5;outline-offset:3px}
+button{font:600 17px system-ui;cursor:pointer;color:#361623;background:var(--pink);width:100%;min-height:54px;border:0;border-radius:30px;margin-top:14px;touch-action:manipulation}
+button:disabled{opacity:.57;cursor:default}
+button:active{transform:scale(.985)}
+#cancel,#resume{color:var(--pink);background:transparent;border:1px solid #fff3;margin-top:10px}
+#status{margin:15px 0 0;color:#ffe3c3;font-size:15px}
+footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#bcafc2;padding-top:17px;border-top:1px solid #ffffff1f;text-wrap:pretty}
+fieldset{margin:20px 0 14px;display:flex;background:#140f1ca6;border:1px solid #fff3;border-radius:28px;padding:4px;gap:4px}
+fieldset label{display:block;flex:1;cursor:pointer;position:relative}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;padding:10px;border-radius:24px;color:var(--secondary);font-size:16px;font-weight:600}
+fieldset input:checked+span{color:var(--pink);background:#fbb4d231}
+fieldset input:focus-visible+span{outline:2px solid #f7bdd5}
+#check p:last-of-type,#live p{font-size:15px;margin-bottom:0}
+#viewfinder{position:relative}
+video{width:100%;max-height:max(140px,calc(100svh - 245px));display:block;border-radius:18px;background:#090710;object-fit:contain}
+video.front{transform:scaleX(-1)}
+#resume{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#150f1d;margin:0;width:80%}
+main.active{width:min(100%,760px)}
+.active header,.active footer{display:none}
+.active #cancel{margin-top:19px;background:#ffd4e6;color:#361623}
+#live h1{display:flex;align-items:center;justify-content:center;gap:12px;font-size:29px;margin:19px 0 9px}
+#live h1::before{content:"";border-radius:50%;width:10px;height:10px;background:var(--pink)}
+#live h1.ready::before{background:#73eac1;box-shadow:0 0 18px #77ffd8}
+@media(max-height:620px){
+ header{margin-bottom:16px;font-size:36px}main{padding-top:16px}h1{font-size:30px}footer{margin-top:20px}
+}
+@media(orientation:landscape) and (min-width:560px){
+ main.active{width:min(100%,1050px);display:grid;grid-template-columns:minmax(0,1fr) minmax(178px,29%);gap:0 24px;align-items:center}
+ #live{grid-area:1/2;align-self:end}#live h1{margin-top:0}
+ .active #cancel{grid-area:2/2;align-self:start}
+ #viewfinder{grid-area:1/1/3/2}video{max-height:calc(100svh - 62px)}
+}
+</style>
+</head>
+<body>
+<main id="camera">
+ <header><svg viewBox="-21 -21 42 42" aria-hidden="true">
+  <ellipse id="petal" rx="5.4" ry="19"/><use href="#petal" transform="rotate(30)"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(150)"/><circle r="3.7"/>
+ </svg>Bloom</header>
+ <form id="pair">
+  <h1>Stage camera</h1>
+  <p>Show the performer on the big screen. On <a href="../">your stage</a>, select <strong>Desk → Camera → Get camera code</strong>. Use the same Wi-Fi on both devices.</p>
+  <label for="pin">Six-digit camera code</label>
+  <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
+  <button id="connect" type="submit" disabled>Pair with stage</button>
+ </form>
+ <section id="check" hidden>
+  <h1>Check your stage</h1>
+  <p>Only start the camera if these four digits match the <strong>Camera</strong> tab in Desk.</p>
+  <output id="match" aria-label="Match number"></output>
+  <fieldset id="lens" aria-label="Choose camera">
+   <label><input type="radio" name="lens" id="front" value="user" checked><span>Front</span></label>
+   <label><input type="radio" name="lens" id="rear" value="environment"><span>Rear</span></label>
+  </fieldset>
+  <p>Turn this phone sideways and frame the performer. Leave Spotify on the other phone.</p>
+  <button type="button" id="start" disabled>Start camera</button>
+ </section>
+ <div id="viewfinder" hidden>
+  <video id="preview" aria-label="Camera preview" autoplay muted playsinline disablepictureinpicture disableremoteplayback></video>
+  <button type="button" id="resume" hidden>Show preview</button>
+ </div>
+ <section id="live" hidden>
+  <h1 id="indicator" aria-live="polite">Connecting…</h1>
+  <p>Keep this page open and the phone unlocked. Turn sideways to fill the stage screen.</p>
+ </section>
+ <p role="status" id="status" hidden></p>
+ <button type="button" id="cancel" hidden>Cancel</button>
+ <footer>Bloom sends camera video only. No microphone or screen access. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
+ <noscript>Open this page in a browser with JavaScript enabled.</noscript>
+</main>
+<script src="../phone/peerjs-1.5.5.min.js"></script>
+<script src="../phone/link.js?v=2"></script>
+<script src="sender.js"></script>
+</body>
+</html>

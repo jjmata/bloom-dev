@@ -70,30 +70,61 @@ class RTCPeerConnection {
   }
   close() { this.closed = true }
 }
-function open(code) {
+function open(code, role) {
   const page = {crypto, Peer, RTCPeerConnection, MediaStream,
     setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
   page.window = page
   script.runInNewContext(page)
   const state = {videos:[], ends:[]}
-  state.link = page.BloomPhoneLink({code,
+  state.link = page.BloomPhoneLink({code, role,
     onCode(value) { state.code = value }, onMatch(value) { state.match = value },
     onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
     onLive() { state.live = true }
   })
   return state
 }
-async function pair() {
-  const stage = open()
+async function pair(role) {
+  const stage = open(undefined, role)
   await settle()
   assert.match(stage.code, /^\d{6}$/)
-  const phone = open(stage.code)
+  const phone = open(stage.code, role)
   await settle()
   assert.match(stage.match, /^\d{4}$/)
   assert.equal(stage.match, phone.match, 'both devices see the same confirmation')
   assert.equal(peers.size, 0, 'paired devices retire their public IDs')
   assert.equal(stage.videos.length, 0, 'pairing alone never sends a picture')
   return {stage, phone}
+}
+{
+  const stage = open(undefined,'camera')
+  await settle()
+  const lyrics = open(stage.code)
+  await settle()
+  assert(lyrics.ends.length && !stage.match, 'screen sharing cannot address a camera room')
+  stage.link.close()
+  const screen = open()
+  await settle()
+  const camera = open(screen.code,'camera')
+  await settle()
+  assert(camera.ends.length && !screen.match, 'a camera code must come from Camera')
+  screen.link.close()
+}
+{
+  const lyrics = await pair()
+  const camera = await pair('camera')
+  const screenStream = new MediaStream(), cameraStream = new MediaStream([track('video'),track('audio')])
+  await Promise.all([lyrics.phone.link.share(screenStream),camera.phone.link.share(cameraStream)])
+  await settle()
+  assert(camera.stage.live && lyrics.stage.live)
+  assert.equal(cameraStream.getAudioTracks()[0].readyState, 'ended')
+  camera.stage.link.close()
+  await settle()
+  assert.match(camera.phone.ends[0], /Camera stopped/)
+  assert.equal(cameraStream.getVideoTracks()[0].readyState, 'ended')
+  assert.equal(screenStream.getVideoTracks()[0].readyState, 'live')
+  assert(!lyrics.phone.ends.length)
+  lyrics.stage.link.close()
+  await settle()
 }
 for (const stoppedBy of ['stage', 'browser']) {
   const {stage, phone} = await pair()
