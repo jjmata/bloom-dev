@@ -410,9 +410,20 @@ canvas.onwebglcontextlost=e=>{e.preventDefault();if(voice||waiting)micOff();aliv
 canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
-if(window.BloomTests?.phone&&monitor?.phone)requestAnimationFrame(()=>{
- if(!desk.shown)desk.open();
-});
+// Let the stage appear first. A visitor who already started playing or
+// opened a control should never have a delayed dialog take over.
+if(window.BloomTests&&!window.BloomTests.share&&monitor?.phone){
+ const intro=new AbortController();
+ const cancel=()=>{clearTimeout(timer);intro.abort()};
+ const timer=setTimeout(()=>{
+  cancel();
+  if(!alive||document.hidden||busy||session||voice||waiting||monitor.active)return;
+  if(!desk.shown&&!box.open&&!mix.open&&!window.BloomTests.shown)desk.open();
+ },window.BloomTests.phone?0:3000);
+ for(const event of ['pointerdown','keydown','click','pagehide']){
+  window.addEventListener(event,cancel,{capture:true,signal:intro.signal});
+ }
+}
 // Keep the two eye buffers separate even for wide light sprites. The stage origin
 // follows the tracked centre so a snap turn never moves the listener sideways.
 const vr=$('vr'),info=$('xrDetails'),entry=$('xrLabel'),report=$('xrReport');

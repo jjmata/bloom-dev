@@ -26,6 +26,7 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   }
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
+  $('phoneQr').dataset = {url: qrUrl}
   const page = Object.assign(new EventTarget(), {
     URL, location: new URL(url), isSecureContext: secure, navigator: {},
     performance, clearTimeout, setTimeout, RTCPeerConnection: class {},
@@ -58,6 +59,8 @@ function stream(extra = []) {
 }
 
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+const qrUrl = markup.match(/<img id="phoneQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
+assert.equal(qrUrl, 'https://jjmata.github.io/bloom-dev/phone/')
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
   ['showPhone', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
@@ -75,6 +78,8 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
   const {ui, imports, links, desk} = stage(url)
   desk.open()
   assert.equal(ui.phoneUrl.href, new URL('phone/', url).href)
+  assert.equal(ui.phoneQr.hidden, ui.phoneUrl.href !== qrUrl, 'never show a QR for a different site')
+  assert.equal(ui.scanHint.hidden, ui.phoneQr.hidden)
   assert(!ui.showPhone.hidden && !ui.phoneView.hidden && ui.listenView.hidden && ui.lyricView.hidden)
   assert.equal(ui.showPhone['aria-pressed'], 'true', 'Phone is selected on first open')
   assert(!imports.length && !links.length, 'opening Desk does not request a pairing code')
@@ -83,7 +88,7 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
   desk.open()
   assert(!ui.listenView.hidden && ui.phoneView.hidden, 'reopening respects the last manual selection')
 }
-const {ui, page, monitor, desk, links, imports, draw} = stage()
+const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/bloom-dev/')
 desk.open()
 ui.showCues.onclick()
 ui.cueText.value = 'First line\nSecond line'
@@ -114,13 +119,16 @@ const live = links.at(-1)
 live.onCode('345678')
 stale.onMatch('1111')
 assert.equal(ui.phoneNumber.textContent, '345 678')
+assert(!ui.phoneQr.hidden && !ui.phoneDigits.hidden && ui.phoneArt.hidden, 'scan even after requesting a code')
 live.onMatch('2345')
 assert.equal(ui.phoneNumber.textContent, '2345')
+assert(ui.phoneQr.hidden && ui.scanHint.hidden, 'focus on the four-digit match')
 assert(!ui.phoneDigits.hidden && desk.enabled)
 const first = stream()
 live.onVideo(first)
 const video = monitor.source
 assert(monitor.live && video.muted && video.playsInline && video.srcObject === first)
+assert(ui.phoneQr.hidden && ui.phoneArt.hidden)
 assert(ui.phonePreview.child === video && !ui.phonePreview.hidden && ui.phoneDigits.hidden)
 assert(!desk.enabled && ui.cueBar.hidden)
 const late = stream()
@@ -143,6 +151,7 @@ assert(landscape.source === video && landscape.fit.mount === 'mic' && landscape.
 desk.open()
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()
+assert(!ui.phoneQr.hidden && !ui.scanHint.hidden, 'ready to pair again')
 assert(live.closed && video.removed && !video.srcObject && first.track.readyState === 'ended')
 assert(!monitor.active && !monitor.source && desk.enabled && !ui.cueBar.hidden && !draw().fit)
 assert.equal(ui.cueText.value, 'First line\nSecond line')

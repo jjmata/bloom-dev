@@ -274,6 +274,10 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #desk #phoneUrl{display:inline-block;margin-top:5px;font-size:15px;overflow-wrap:anywhere;max-width:100%;user-select:text;-webkit-user-select:text;text-decoration:underline;text-underline-offset:3px}
 #phoneControls{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px}
 #phoneDisplay{width:100%;min-height:185px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#6d344c85,transparent 72%),#130f1c;border:1px solid #ffffff17;border-radius:17px;overflow:hidden}
+#phoneDisplay:has(#phoneQr:not([hidden])){display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
+#phoneQr{display:block;width:205px;height:auto;max-width:100%;border-radius:12px;image-rendering:pixelated}
+#phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:164px}
+#phoneQr:not([hidden])~#phoneDigits #phoneNumber{font-size:clamp(32px,4.4vw,46px)}
 #phoneArt{width:66px;height:121px;border-radius:15px;display:grid;place-items:center;position:relative;border:1.6px solid #f2c3ddbc;background:linear-gradient(144deg,#ffbad927,#221727);box-shadow:inset 0 0 0 3px #120e1d,0 0 52px #f495c224}
 #phoneArt::before,#phoneArt::after{content:"";position:absolute;width:18px;height:3px;border-radius:4px;background:#120e1d;top:7px}
 #phoneArt::after{inset:auto auto 7px;width:23px;height:2px;background:#ffdeef8a}
@@ -293,6 +297,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
  #deskModes{gap:clamp(12px,4.2vw,24px)}
  #deskModes button{font-size:14px;white-space:nowrap;gap:4px}
  #phoneDisplay{min-height:130px}
+ #phoneQr{width:164px}
+ #phoneDisplay:has(#phoneDigits:not([hidden])) #phoneQr{width:123px}
+ #phoneDisplay:has(#phoneQr:not([hidden])){gap:12px;padding:10px}
  #phoneArt{height:96px;width:52px;border-radius:12px}
  #phoneArt svg{width:32px;height:32px}
  #phoneSteps li+li{margin-top:10px}

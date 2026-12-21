@@ -7,6 +7,9 @@
   const button = $('phoneAction'), status = $('phoneStatus'), number = $('phoneNumber');
   const caption = $('phoneCaption'), target = $('phoneUrl'), preview = $('phonePreview');
   const address = new URL('phone/', location.href);
+  // The embedded QR contains only the public sender URL. A fork or other
+  // host keeps its own relative link and never displays a mismatched QR.
+  const qr = $('phoneQr'), canScan = qr.dataset?.url === address.href;
   target.href = address.href;
   target.textContent = address.host + address.pathname;
   $('showPhone').hidden = false;
@@ -21,14 +24,16 @@
         reason === 'Stopped' ? '' : 'Phone disconnected. Get a new code to reconnect.');
     }
   };
-  function show(action, message, title='', value='') {
+  function show(action, message, title='', value='', matched=false) {
     const live = monitor.owner === owner;
     button.textContent = action;
     status.textContent = message;
     number.textContent = value;
     caption.textContent = title;
     $('phoneDigits').hidden = !value;
-    $('phoneArt').hidden = !!value || live;
+    $('phoneArt').hidden = canScan || !!value || live;
+    qr.hidden = !canScan || live || matched;
+    $('scanHint').hidden = qr.hidden;
     preview.hidden = !live;
     $('phoneSteps').hidden = live;
     $('phoneLive').hidden = !live;
@@ -42,7 +47,7 @@
     generation++;
     pairing = false;
     link?.close(); link = null;
-    show('Get pairing code', message || 'The code expires in three minutes.');
+    show('Get pairing code', message || 'Pairing codes are valid for three minutes.');
   }
   monitor.cancelPending = () => { if (pairing) reset() };
   button.onclick = async () => {
@@ -62,7 +67,7 @@
         },
         onMatch(match) {
           if (generation !== id) return;
-          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
+          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match, true);
         },
         onVideo(stream) {
           if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }

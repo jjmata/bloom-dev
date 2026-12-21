@@ -14,7 +14,7 @@ const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
+async function enterVR({onStage = true, muted, monitor, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -46,7 +46,7 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
   }
   const ui = {}
   const page = target({
-    console, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
+    console, AbortController, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
     performance: {now: () => now}, matchMedia: () => ({matches: false}),
     requestAnimationFrame() {}, cancelAnimationFrame() {},
     setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
@@ -90,9 +90,13 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
       vrEntered() { stats.vrEntered++ },
       vrWithMic() { stats.vrWithMic++ }
     },
-    BloomDesk: {makeDesk: () => ({atMic() {}, paint() {}, enabled: !!lyrics, step(n) { lyrics?.push(n) }})}
+    BloomDesk: {makeDesk: () => ({
+      atMic() {}, paint() {}, enabled: !!lyrics, step(n) { lyrics?.push(n) },
+      open() { ui.deskOpens = (ui.deskOpens || 0) + 1 }
+    })}
   })
   if (monitor) page.BloomMonitor = monitor
+  if (tests) page.BloomTests = tests
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
@@ -104,7 +108,7 @@ async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitFo
     await settle()
     assert.equal(requests, 1, 'stepping onto the desktop stage starts capture')
   }
-  await desktop?.(page, ui, {requests: () => requests, check, graph})
+  await desktop?.(page, ui, {requests: () => requests, check, graph, advance})
   if (muted) ui.micMute.onclick()
   await ui.vr.onclick()
 
@@ -621,6 +625,35 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   }
   stopped()
   assert.equal(contexts.size, 0)
+}
+{
+  // Launching the stage can offer pairing, but cannot start capture or interrupt a player.
+  for (const scenario of ['idle', 'shortcut', 'click', 'manual', 'settings', 'hidden', 'unsupported', 'share', 'production']) {
+    const tests = scenario === 'production' ? undefined : {share: scenario === 'share', phone: scenario === 'shortcut'}
+    const monitor = {phone: scenario !== 'unsupported'}
+    const desktop = (page, ui, {advance, requests}) => {
+      if (scenario === 'click') emit(page, 'pointerdown')
+      if (scenario === 'manual') emit(page, 'keydown', {code:'KeyB'})
+      if (scenario === 'settings') ui.voice.onclick()
+      if (scenario === 'hidden') page.document.hidden = true
+      advance(0)
+      const early = scenario === 'shortcut' || scenario === 'manual'
+      assert.equal(ui.deskOpens || 0, Number(early), scenario)
+      advance(2999)
+      assert.equal(ui.deskOpens || 0, Number(early), scenario)
+      advance(1)
+      const expected = Number(early || scenario === 'idle')
+      assert.equal(ui.deskOpens || 0, expected, scenario)
+      advance(3000)
+      assert.equal(ui.deskOpens || 0, expected, 'no second prompt')
+      assert.equal(requests(), 0, 'the pairing prompt never requests a mic')
+    }
+    await enterVR({onStage:false, denyXR:true, tests, monitor, desktop})
+  }
+  const {draw, session, ui} = await enterVR({onStage:false, tests:{}, monitor:{phone:{}}})
+  for (let i = 0; i < 190; i++) draw()
+  assert(!ui.deskOpens, 'no pairing prompt after entering VR')
+  emit(session, 'end')
 }
 {
   // A paired phone changes the view without opening the mic twice.
