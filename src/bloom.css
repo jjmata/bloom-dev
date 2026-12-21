@@ -104,13 +104,14 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #voiceGroup,#mix{border:1px solid #ffffff38;background:#17121edb;box-shadow:0 4px 24px #0c001828;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 #voiceGroup{display:flex;align-items:center;border-radius:32px;height:44px;white-space:nowrap}
 #voice{padding:0 15px;gap:7px;font-size:15px;border-radius:32px;height:100%}
-#voice[aria-pressed=true]{color:#96fcd9;padding-right:8px}
-#voiceGroup:has(#micCut:not([hidden])){border-color:#85e4c478}
+#voice[data-state=live]{color:#96fcd9;padding-right:8px}
+#voice[data-state=muted]{color:#ffb7cb}
+#voiceGroup:has(#voice[data-state=live]){border-color:#85e4c478}
 #voice svg{width:18px}
 #micRange{color:white;font-size:13px;font-variant-numeric:tabular-nums}
 #micRange:empty{display:none}
-#micCut{width:40px;height:100%;border-left:1px solid #ffffff22;border-radius:0 40px 40px 0;color:#ffb7cb}
-#micCut svg{width:17px}
+#micMute{height:100%;padding:0 13px;border-left:1px solid #ffffff22;border-radius:0 40px 40px 0;color:#ffcedd;font-size:14px}
+#micMute:hover{background:#ffffff14}
 #micMini,#meter{height:6px;border-radius:5px;background:#ffffff24;overflow:hidden;width:42px}
 #meterFill,#miniFill{display:block;background:#84edcc;transform:scaleX(0);transform-origin:left;height:100%;width:100%}
 #mix{width:min(396px,94vw);max-height:93%;margin:auto;padding:24px 26px 20px;border-radius:26px;color:#fff8fc;touch-action:pan-y;overscroll-behavior:contain;background:#191320f2}
@@ -125,16 +126,12 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #mix label{font-size:15px}
 #mix output{color:var(--pink);font-variant-numeric:tabular-nums}
 #mix input{display:block;margin:3px 0 13px;width:100%;height:30px;accent-color:#ffbad5;touch-action:none;cursor:pointer}
-#mix .actions{margin-top:17px}
-#mix .actions button{font-size:16px;padding:13px 8px}
-#mix #micToggle{background:#ffe3ee;color:#21131c;font-weight:620}
-#mix #micToggle[aria-pressed=true]{background:#562638;color:#ffd5e2}
 #mix p{font-size:14px}
 #mix #echoHint{color:#d6c9de;font-size:13px;margin:-6px 0 0;line-height:1.4}
 #micState{color:var(--pink);text-align:center;margin:12px 0 4px}
 #mix .xrMic{border-top:1px solid #ffffff1a;color:#d6c9de;margin:16px 0 0;padding-top:13px;font-size:13px}
 @media(max-width:850px),(max-height:540px){#voiceGroup{height:40px}#voice{padding:0 12px}}
-@media(max-width:660px){#micRange,#micMini{display:none}#voice{font-size:14px;padding:0 10px;gap:4px}#micCut{width:32px}#vr svg{display:none}}
+@media(max-width:660px){#micRange,#micMini{display:none}#voice{font-size:14px;padding:0 10px;gap:4px}#micMute{padding:0 8px;font-size:13px}#vr svg{display:none}}
 @media(max-width:510px){#voiceGroup{height:36px}.top:has(#vr:not([hidden])) h1{font-size:23px}.top:has(#vr:not([hidden])) h1 svg{display:none}#voice svg{display:none}.icons{gap:5px}#vr{padding:0 10px}}
 @media(max-width:410px){.top h1{display:none}.icons{width:100%;justify-content:space-between}#voice{padding:0 9px}#voice svg{display:block}}
 @media(max-width:340px){#voice svg{display:none}.icons{gap:2px}#vr{padding:0 6px}.icons .disc{width:31px;height:32px}}

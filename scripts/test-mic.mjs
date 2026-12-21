@@ -12,12 +12,12 @@ const settle = () => new Promise(resolve => setImmediate(resolve))
 const sliders = Object.fromEntries([...readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
   .matchAll(/<input id="(\w+)" type="range"[^>]* value="(\d+)"/g)].map(([,id,value]) => [id,value]))
 
-async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic, delayTracking} = {}) {
+async function enterVR({onStage = true, muted, monitor, denyXR, micError, waitForMic, delayTracking, desktop} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
   const contexts = new Set()
-  let lamp = 0
+  let lamp = 0, lastView
   const timers = new Map()
   function advance(ms) {
     now += ms
@@ -51,7 +51,8 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
     clearTimeout: fn => timers.delete(fn),
     document: target({
       getElementById(id) {
-        return ui[id] ||= target({value: sliders[id], children: [], style: {}, firstElementChild: {style: {}},
+        return ui[id] ||= target({value: sliders[id], children: id==='views' ? Array.from({length:4},()=>target({setAttribute(){}})) : [],
+          showModal() { this.open = true }, close() { this.open = false }, style: {}, firstElementChild: {style: {}},
           getContext: () => gl, setAttribute() {}})
       }
     }),
@@ -78,7 +79,7 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
     },
     XRWebGLLayer: class { getViewport() { return {x: 0, y: 0, width: 100, height: 100} } },
     createBloom: () => ({
-      moods: [Array(3).fill([0, 0, 0])], render() {}, setMic(value) { lamp = value },
+      moods: [Array(3).fill([0, 0, 0])], render(vp, eye) { lastView = {vp, eye} }, setMic(value) { lamp = value },
       jumpCrowd: {reset() {}, cue(time, x, z) { hops.push({time, x, z}) }},
       setRhythm(beat, strength) { rhythm.push({beat, strength}) }
     }),
@@ -96,7 +97,12 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
   // Keep the real spatial pickup, substituting only the Web Audio graph.
   page.BloomPA.mixGraph = () => { monitoring = true; return graph }
   assert.equal(requests, 0, 'page load never opens the mic')
-  if (arm) await ui.micToggle.onclick()
+  if (onStage) {
+    ui.views.children[1].onclick()
+    await settle()
+    assert.equal(requests, 1, 'stepping onto the desktop stage starts capture')
+  }
+  await desktop?.(page, ui, {requests: () => requests, check, graph})
   if (muted) ui.micMute.onclick()
   await ui.vr.onclick()
 
@@ -142,7 +148,7 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
   }
   if (!denyXR) {
     draw()
-    if (arm) check(!muted)
+    if (onStage) check(!muted)
     else {
       // A permission prompt must not hold up the XR render loop.
       await settle()
@@ -156,11 +162,88 @@ async function enterVR({arm = true, muted, monitor, denyXR, micError, waitForMic
     assert.equal(stats.micEnabled, 0)
     assert.equal(stats.vrWithMic, 0)
   }
-  return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, requests: () => requests}
+  return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, view: () => lastView, requests: () => requests}
 }
 
-for (const arm of [false, true]) {
-  const {ui, graph, requests, check, session} = await enterVR({arm})
+const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+const mix = markup.match(/<dialog id="mix"[^>]*>([\s\S]*?)<\/dialog>/)[1]
+assert.deepEqual(Object.keys(sliders), ['level', 'echo', 'echoDelay'])
+assert.equal((mix.match(/<button /g) || []).length, 1, 'close is the only button in mic settings')
+assert.doesNotMatch(markup, /micToggle|micCut|Enable mic|Turn off mic/i)
+{
+  const desktop = async (page, ui, {requests, check, graph}) => {
+    ui.voice.onclick()
+    assert(ui.mix.open)
+    ui.level.value = '47'
+    ui.echo.value = '25'
+    ui.echoDelay.value = '5'
+    ui.echoDelay.oninput()
+    ui.mixClose.onclick()
+    assert.equal(requests(), 0, 'settings alone never start the mic')
+    emit(page, 'keydown', {code:'Digit3'})
+    await settle()
+    check(true)
+    assert.deepEqual(graph.mix, [47,25,5])
+    const pressV = (shiftKey = false) => emit(page, 'keydown', {code:'KeyV', shiftKey})
+    pressV()
+    assert(ui.mix.open)
+    pressV()
+    assert(!ui.mix.open)
+    check(true)
+    ui.micMute.onclick()
+    check(false)
+    ui.voice.onclick()
+    ui.echoDelay.value = '0'
+    ui.echoDelay.oninput()
+    ui.mixClose.onclick()
+    assert.deepEqual(graph.mix, [47,25,0])
+    check(false)
+    ui.views.children[1].onclick()
+    check(false)
+    pressV(true)
+    check(true)
+    page.document.hidden = true
+    emit(page.document, 'visibilitychange')
+    check(false)
+    page.document.hidden = false
+    emit(page.document, 'visibilitychange')
+    check(true)
+    assert.equal(requests(), 1, 'view, mixer and mute controls reuse the mic')
+  }
+  const {session, check, requests} = await enterVR({onStage:false, desktop})
+  check(true)
+  assert.equal(requests(),1,'the same mic continues in VR')
+  emit(session,'end')
+}
+{
+  // Entering VR while the desktop prompt is open must neither cancel it nor prompt twice.
+  let grant
+  const waitForMic = new Promise(resolve => { grant = resolve })
+  const desktop = (page,ui) => {
+    ui.views.children[1].onclick()
+    ui.voice.onclick()
+    ui.mixClose.onclick()
+  }
+  const {session, check, draw, requests, visible} = await enterVR({onStage:false,desktop,waitForMic})
+  const inputSource = {handedness:'right'}
+  emit(session,'squeezestart',{inputSource})
+  emit(session,'squeezeend',{inputSource})
+  grant()
+  await settle()
+  draw()
+  check(false)
+  visible('hidden')
+  visible('visible')
+  draw()
+  check(false)
+  emit(session,'squeezestart',{inputSource})
+  draw()
+  check(true)
+  assert.equal(requests(),1)
+  emit(session,'end')
+}
+for (const onStage of [false, true]) {
+  const {ui, graph, requests, check, session} = await enterVR({onStage})
   assert.deepEqual(graph.mix, [62, 36, 6])
   for (const ms of [0, 1, 22, 6]) {
     ui.echoDelay.value = String(ms)
@@ -213,10 +296,10 @@ const right = {handedness: 'right'}
 const left = {handedness: 'left'}
 const start = (session, inputSource = right) => emit(session, 'squeezestart', {inputSource})
 const end = (session, inputSource = right) => emit(session, 'squeezeend', {inputSource})
-function height(page, feetBelowTop) {
+function height(page, stepsBelowTop) {
   const {mic} = page.BloomCam
-  const drop = feetBelowTop * .3048
-  assert.equal(mic.drop, drop, 'one foot per height step')
+  const drop = stepsBelowTop * .1524
+  assert(Math.abs(mic.drop - drop) < 1e-6, 'six inches per height step')
   assert(Math.abs(mic.center[1] - (1.5 + mic.ball * Math.sin(mic.slope) - drop)) < 1e-6,
     'the pickup follows the capsule')
 }
@@ -229,7 +312,7 @@ function height(page, feetBelowTop) {
   draw()
   height(page, 1)
   assert(graph.pickup.gain < top.gain, 'lowering the mic moves it away from a tall singer')
-  draw(true, 0, 1.63 - .3048)
+  draw(true, 0, 1.63 - .1524)
   assert(Math.abs(graph.pickup.gain - top.gain) < 1e-6, 'a shorter singer gets the same pickup')
   check(true)
   start(session)
@@ -247,10 +330,12 @@ function height(page, feetBelowTop) {
   visible('visible')
   draw()
   height(page, 2)
-  start(session, left)
-  end(session, left)
-  height(page, 0)
-  check(false)
+  for (const step of [3, 4, 0]) {
+    start(session, left)
+    end(session, left)
+    height(page, step)
+    check(false)
+  }
   assert.equal(requests(), 1, 'changing height reuses the current mic')
   emit(session, 'end')
 }
@@ -287,14 +372,16 @@ function height(page, feetBelowTop) {
   emit(track, 'unmute')
   check(true)
   visible('hidden')
-  stopped()
+  check(false)
   visible('visible')
+  draw(false)
+  check(false)
   draw()
-  start(session)
-  stopped()
+  check(true)
   emit(session, 'end')
+  stopped()
   const report = ui.focusReport.textContent
-  assert.match(report, /Right grip toggles 2 · Focus losses 2 · Tracking gaps 1/)
+  assert.match(report, /Right grip toggles 2 · Focus losses 2 · Tracking gaps 2/)
   assert.match(report, /Bloom mic pauses 3/)
   assert.match(report, /Device mutes 1/)
 }
@@ -351,7 +438,7 @@ function height(page, feetBelowTop) {
   assert.match(ui.focusReport.textContent, /Right grip toggles 6/)
 }
 {
-  const {session, check, stopped, draw, requests, stats} = await enterVR({arm: false})
+  const {session, check, stopped, draw, requests, stats} = await enterVR({onStage: false})
   assert.equal(requests(), 1, 'entering VR starts the mic automatically')
   check(true)
   start(session)
@@ -375,18 +462,18 @@ function height(page, feetBelowTop) {
   end(session)
   draw()
   check(true)
-  assert.equal(requests(), 1, 'reuse the manually enabled microphone')
+  assert.equal(requests(), 1, 'reuse the desktop microphone')
   assert.deepEqual(stats, {vrEntered: 1, micEnabled: 1, vrWithMic: 1})
   emit(session, 'end')
 }
 {
-  const {check, requests, session} = await enterVR({arm: false, delayTracking: true})
+  const {check, requests, session} = await enterVR({onStage: false, delayTracking: true})
   assert.equal(requests(), 1, 'capture starts with focused tracking')
   check(true)
   emit(session, 'end')
 }
 {
-  const {requests, off, stats, contexts} = await enterVR({arm: false, denyXR: true})
+  const {requests, off, stats, contexts} = await enterVR({onStage: false, denyXR: true})
   await settle()
   assert.equal(requests(), 0, 'no capture when VR entry fails')
   assert.equal(contexts.size, 0, 'failed VR entry releases any prepared audio context')
@@ -394,7 +481,7 @@ function height(page, feetBelowTop) {
   off()
 }
 for (const micError of ['NotAllowedError', 'NotFoundError']) {
-  const {draw, visible, requests, session, stats, off, contexts, page} = await enterVR({arm: false, micError})
+  const {draw, visible, requests, session, stats, off, contexts, page} = await enterVR({onStage: false, micError})
   assert.equal(stats.vrEntered, 1, 'VR still works without a microphone')
   visible('visible-blurred')
   visible('visible')
@@ -415,7 +502,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   let grant
   const waitForMic = new Promise(resolve => { grant = resolve })
   const {session, off, visible, draw, check, stopped, requests, stats, contexts} =
-    await enterVR({arm: false, waitForMic})
+    await enterVR({onStage: false, waitForMic})
   assert.equal(requests(), 1)
   assert.equal(stats.vrEntered, 1, 'VR renders while permission is pending')
   off()
@@ -426,7 +513,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   } else visible(action)
   grant()
   await settle()
-  if (action === 'end' || action === 'hidden') {
+  if (action === 'end') {
     off()
   } else {
     // A late grant cannot undo a grip mute or bypass the focus gate.
@@ -451,8 +538,48 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   assert.equal(contexts.size, 0)
 }
 {
+  // A paired phone changes the view without opening the mic twice.
+  const monitor = {active: true, live: true, fit: {mount: 'mic'}}
+  const {page, session, draw, requests, stats, check, view} = await enterVR({onStage: false, monitor})
+  const current = view()
+  assert.deepEqual(Array.from(current.eye), Array.from(page.BloomCam.startCamera(1).eye),
+    'phone mode begins at the mic')
+  monitor.active = monitor.live = false
+  monitor.invalidate()
+  draw()
+  assert.deepEqual(view(), current, 'disconnecting does not move the singer')
+  start(session)
+  end(session)
+  start(session, left)
+  end(session, left)
+  draw()
+  height(page, 1)
+  assert.equal(requests(), 1, 'pairing and controller actions use the same mic')
+  assert.deepEqual(stats, {vrEntered: 1, micEnabled: 1, vrWithMic: 1})
+  check(false)
+  emit(session, 'end')
+}
+{
+  let stops = 0
+  const monitor = {active: false, live: false, stop() { stops++ }}
+  const {session} = await enterVR({onStage: false, monitor})
+  emit(session, 'end')
+  assert.equal(stops, 1, 'exit also clears a pending pairing')
+}
+{
+  const desktop = page => {
+    emit(page, 'keydown', {code: 'KeyG'})
+    emit(page, 'keydown', {code: 'KeyG', repeat: true})
+    emit(page, 'keyup', {code: 'KeyG'})
+    height(page, 1)
+  }
+  const {page, session} = await enterVR({onStage: false, desktop})
+  height(page, 1)
+  emit(session, 'end')
+}
+{
   // Sharing a phone leaves the grip dedicated to height.
-  const monitor = {active: true, live: true}
+  const monitor = {active: true, live: true, fit: {mount: 'mic'}}
   const {page, session, draw, check, visible} = await enterVR({monitor})
   const grip = {pressed: true, value: 1}, stick = {pressed: false, value: 0}
   const pad = {handedness: 'left', gamepad: {
@@ -483,8 +610,11 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   height(page, 2)
   press(grip, false)
   end(session, pad)
-  press(grip, true) // Button-only fallback.
-  press(grip, false)
+  for (const step of [3, 4, 0]) {
+    press(grip, true) // Button-only fallback.
+    press(grip, false)
+    height(page, step)
+  }
   press(stick, true)
   press(stick, false)
   height(page, 0)
@@ -514,13 +644,14 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   assert.deepEqual(events.splice(0), ['visible-blurred', 'tick', 'tick', 'visible', 'tick'])
   visible('visible-blurred')
   visible('hidden')
-  stopped() // Hidden XR ends the mic but leaves sharing under the mirror's control.
+  check(false) // Hidden XR silences the mic until tracked again.
   draw()
   visible('visible')
   assert.deepEqual(events.splice(0), ['visible-blurred', 'hidden', 'visible'])
   draw()
-  stopped()
+  check(true)
   emit(session, 'end')
+  stopped()
   assert.deepEqual(events, ['tick', 'stop'])
 }
 for (const [source, event] of [['session', 'end'], ['page', 'pagehide'], ['track', 'ended']]) {

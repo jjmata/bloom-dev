@@ -293,7 +293,7 @@ function star(p,size,color,strength=1,twinkle=0){
 function indicator(a,b,r){
  tube(a,b,r,0xffffff,24,9);
 }
-// Prepare all three positions at load time to keep mesh generation out of XR frames.
+// Prepare every stand height at load time to keep mesh generation out of XR frames.
 const stands=BloomCam.mic.drops.map(drop=>{
  buildMicStand({tube,indicator},drop);
  return flush();

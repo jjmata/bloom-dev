@@ -41,7 +41,7 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   page.window = page
   const context = createContext(page)
   for (const script of scripts) script.runInContext(context)
-  const desk = page.BloomDesk.makeDesk({$, freeze() {}, redraw() {}, go() { desk.atMic(true) }})
+  const desk = page.BloomDesk.makeDesk({$, freeze() {}, redraw() {}, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
   function draw() {
     const count = draws.length
@@ -127,7 +127,9 @@ const late = stream()
 stale.onVideo(late)
 stale.onEnd('timeout')
 assert(late.track.readyState === 'ended' && monitor.source === video)
+assert(!ui.perform, 'the pairing preview only positions the camera')
 ui.toMic.onclick()
+assert.equal(ui.perform, true, 'Go to mic starts the desktop performance')
 assert(!desk.shown && monitor.live)
 Object.assign(video, {videoWidth:1170, videoHeight:2532, readyState:4})
 video.onresize()

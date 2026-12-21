@@ -51,7 +51,7 @@ function step(pos,dx,dz){
 }
 // The stand, phone and PA share one setting. Leave the viewer's height alone.
 const mic={
- z:-9.16,slope:.35,ball:.105,drops:[0,.3048,.6096],level:0,
+ z:-9.16,slope:.35,ball:.105,drops:[0,.1524,.3048,.4572,.6096],level:0,
  get drop(){return this.drops[this.level]},
  cycleHeight(){
   this.level=(this.level+1)%this.drops.length;

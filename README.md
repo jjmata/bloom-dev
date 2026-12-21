@@ -7,13 +7,13 @@ Walk through a crescent of flowers, step up to the mic and look out over a full 
 ## Try it
 
 1. Download [index.html](https://github.com/jjmata/bloom/raw/refs/heads/main/index.html) and open the saved file in your browser. The stage runs offline.
-2. Press **2** to stand at the mic. Use **[** and **]** to step through the sample lines on the monitor.
+2. Start at low volume. Press **2** to stand at the mic and allow microphone access if asked. Use **[** and **]** to step through the sample lines on the monitor.
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
-4. Put on headphones and start at low volume. Select **Mic → Enable mic**, allow access and walk closer to the stand. Adjust the PA level and echo to taste. Bloom monitors your voice locally without recording or uploading it.
+4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Bloom never records or uploads it.
 
 **Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and use your own cues or mirror the player tab. The player requires an internet connection and may offer only a preview.
 
-## Spotify and the Quest mic
+## Stage microphone
 
 Open **Mic → Echo delay** before entering VR. Start at **0 ms** for direct voice only, then try **6 ms** (the default) for a smaller room. **22 ms** restores the original arena timing. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
 
@@ -21,13 +21,13 @@ Bloom adjusts the direct voice level without buffering it for compressor look-ah
 
 On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
 
-On bloom-dev, choose **Enter VR + mic**. Bloom requests microphone access when the first visible VR frame renders. Allow access if prompted. The stage still works without permission. If the headset doesn't show the prompt in VR, exit and use **Mic → Enable mic** before entering again. A mic you already enabled is reused, including its mute setting.
+Enter VR or choose **On stage**, **Runway** or **Desk → Go to mic** to start singing. The mic starts automatically. Allow browser access if prompted. If access is blocked, you can still explore the stage. Check site permissions and select **On stage** to retry. Opening **Mic** only shows the mixer.
 
-Squeeze the **left middle-finger grip** to adjust the stand. The first squeeze lowers it one foot, the second lowers it another foot and the third returns it to full height. The phone, LED ring and microphone pickup move together. The setting lasts until you reload the stage.
+The **left grip** cycles through five heights. The stand starts at full height and drops 6 inches (15.24 cm) per squeeze, down to 24 inches below the top. The fifth squeeze returns it to full height. The phone, LED ring and voice pickup move together.
 
-While Bloom has focus, squeeze and release the **right middle-finger grip** once to mute both the mic track and PA output. Squeeze again to go live. The LED ring on the stand glows green with your voice when live, turns red when muted and goes dark when the mic is off. The grip never requests microphone access. The right index trigger still changes lighting.
+Squeeze the **right grip** to mute or unmute. On desktop use **Mute** beside the mic settings or press **Shift + V**. The LED ring glows green when live and red when muted. Changing the mix, adjusting the stand and entering VR with a desktop mic preserve your mute choice. Bloom silences the mic when the page or headset is hidden or tracking is lost. It resumes when you return unless you muted it. Exiting VR releases the mic.
 
-Manual mute survives focus and tracking interruptions. Bloom temporarily silences a live mic during these interruptions. When the headset fully hides Bloom, the mic shuts off immediately. Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends both. Open **?** after VR to see mute toggles and a local report of shared video frames. If Quest stops sending the picture when you hide a window, try **Mirror phone** instead.
+Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends sharing. Open **?** after VR to see mute toggles and a local report of shared video frames. If Quest stops sending the picture when you hide a window, try **Mirror phone** instead.
 
 ## Lead the crowd
 
@@ -94,9 +94,9 @@ Downloads, local previews and forks skip the tag. If you move the public site, u
 | Change lighting | L | Right trigger |
 | Previous or next line | [ or ] | Right stick up or down |
 | Cycle mic height | G | Left middle-finger grip |
-| Microphone | V opens settings or turns off an active mic | Right middle-finger grip toggles mute |
+| Microphone | V opens settings, Shift + V toggles mute | Right middle-finger grip toggles mute |
 
-For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and select **Enter VR + mic** on bloom-dev. The regular desktop stage starts with the mic off. If the button is missing, open **?** for the browser's VR status.
+For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics and select **Enter VR + mic**. If the button is missing, open **?** for the browser’s VR status.
 
 ## Revisions
 

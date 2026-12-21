@@ -40,7 +40,7 @@
   <button class="disc" id="deskBtn" title="Mixing desk (B)" aria-label="Mixing desk" aria-haspopup="dialog" aria-controls="desk"><svg><use href="#controlsIcon"/></svg><span>Desk</span></button>
   <div id="voiceGroup">
    <button id="voice" title="Stage mic (V)" aria-haspopup="dialog" aria-controls="mix"><svg><use href="#micIcon"/></svg><span id="micName">Mic</span><span id="micMini" hidden><i id="miniFill"></i></span><span id="micRange"></span></button>
-   <button id="micCut" hidden title="Turn off mic (V)" aria-label="Turn off microphone"><svg><path d="M12 2v10M6.6 5.1a9 9 0 1 0 10.8 0"/></svg></button>
+   <button id="micMute" hidden aria-label="Mute microphone" title="Mute microphone (Shift+V)">Mute</button>
   </div>
   <button id="audio" class="disc" aria-label="Enable audience sound" aria-pressed="false" title="Enable audience sound (M)"><svg><use href="#soundOff"/></svg></button>
   <button id="help" class="disc" aria-label="Stage controls" title="Stage controls (?)"><svg><use href="#helpIcon"/></svg></button>
@@ -59,8 +59,8 @@
  </div>
  <div id="views" role="group" aria-label="Camera position">
   <button aria-pressed="true" title="Balcony (1)"><svg><use href="#eyeIcon"/></svg>Balcony</button>
-  <button aria-pressed="false" title="At the microphone (2)"><svg><use href="#micIcon"/></svg>On stage</button>
-  <button aria-pressed="false" title="Walk the runway (3)"><svg><use href="#walkIcon"/></svg>Runway</button>
+  <button aria-pressed="false" title="Go on stage with microphone (2)"><svg><use href="#micIcon"/></svg>On stage</button>
+  <button aria-pressed="false" title="Walk the runway with microphone (3)"><svg><use href="#walkIcon"/></svg>Runway</button>
   <button aria-pressed="false" title="Overhead view (4)"><svg><use href="#planIcon"/></svg>Overhead</button>
  </div>
  <div id="cueBar" hidden role="group" aria-label="Stage monitor"><button id="cuePrev" aria-label="Previous lyric" title="Previous line ([)">‹</button><span id="cueCount"></span><button id="cueNext" aria-label="Next lyric" title="Next line (])">›</button></div>
@@ -114,7 +114,7 @@
    </div>
    <div id="playerHost" hidden></div>
    <button id="deskMirror" hidden>Tab mirror</button>
-   <p id="playNote">Play your song in the music app, then return to Bloom. The mic starts when you enter VR. On desktop, select Mic to enable it.</p>
+   <p id="playNote">Play the song in your music app, then enter VR or select Go to mic. The mic starts automatically.</p>
   </div>
  </section>
  <section id="lyricView" hidden>
@@ -151,7 +151,7 @@
     <h3>Your phone is on stage</h3>
     <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
     <p>The screen is clipped just below the mic. Use the left grip to adjust its height.</p>
-    <p id="phoneMicNote">The mic starts when you enter VR. Exiting VR ends sharing.</p>
+    <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
   <div id="phoneControls">
@@ -174,7 +174,7 @@
 </dialog>
 <dialog id="mix" aria-labelledby="mixTitle">
  <div class="row"><h2 id="mixTitle">Stage mic</h2><button id="mixClose" aria-label="Close sound controls" class="disc">×</button></div>
- <p>Use headphones and start with the volume low. Your voice plays back on this device. Bloom never records or uploads your voice.</p>
+ <p>Start at low volume. Your voice plays through this device and stays here.</p>
  <div class="mixStrip">
   <div class="row"><span><i id="mixLight"></i>Vocal output</span><span id="micDistance">Off</span></div>
   <div id="meter"><i id="meterFill"></i></div>
@@ -186,9 +186,8 @@
  <label for="echoDelay" class="row">Echo delay <output id="echoDelayVal">6 ms</output></label>
  <input id="echoDelay" type="range" min="0" max="22" step="1" value="6" aria-describedby="echoHint">
  <p id="echoHint">Time to the first reflection. Set to 0 for direct voice only. Your device may still add delay.</p>
- <div class="actions"><button id="micMute" hidden>Mute</button><button id="micToggle">Enable mic</button></div>
- <p id="micState" role="status">Enable the mic here or enter VR to start it automatically.</p>
- <p class="xrMic">On Quest, allow mic access when prompted. Squeeze the left grip to lower the mic one foot at a time. The third squeeze returns it to full height. Use the right grip to mute or unmute.</p>
+ <p id="micState" role="status">The mic starts when you enter VR or step on stage.</p>
+ <p class="xrMic">On Quest, squeeze the right grip to mute or unmute. The left grip cycles through five heights, six inches apart.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
@@ -201,9 +200,9 @@
  <p id="focusReport" hidden></p>
  <p id="mirrorReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle mic height (high, middle, low)</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
- <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers.</p>
+ <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers. Both start the mic automatically.</p>
  <dl>
  <dt>Walk</dt><dd>W A S D</dd>
  <dt>Look around</dt><dd>Drag or arrow keys</dd>
@@ -213,7 +212,8 @@
  <dt>Pause the lights</dt><dd>Space</dd>
  <dt>Mixing desk</dt><dd>B</dd><dt class="lyricKey">Previous / next line</dt><dd class="lyricKey">[ &nbsp; ]</dd>
  <dt>Cycle mic height</dt><dd>G</dd>
- <dt>Mic settings / turn off</dt><dd>V</dd>
+ <dt>Mic settings</dt><dd>V</dd>
+ <dt>Mute or unmute mic</dt><dd>Shift + V</dd>
  <dt>Audience sound</dt><dd>M</dd>
  <dt>Hide controls</dt><dd>H</dd>
  </dl>

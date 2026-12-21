@@ -126,7 +126,7 @@ for (const [width, height] of [[.084, .18], [.18, .084]]) {
   const edge = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
   assert(Math.abs(edge(glass[0], glass[1]) - height) < 1e-5)
   assert(Math.abs(edge(glass[1], glass[2]) - width) < 1e-5)
-  for (const drop of [.3048, .6096, 0]) {
+  for (const drop of [.1524, .3048, .4572, .6096, 0]) {
     page.BloomCam.mic.cycleHeight()
     pair(picture, null, phone)
     assert.equal(standDrop, drop, 'the mount moves without replacing the phone video')
