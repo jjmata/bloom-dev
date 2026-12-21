@@ -11,6 +11,7 @@ const scripts = ['mirror.js','monitor.js','phone.js','desk.js'].map(filename => 
 
 function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   const ui = {}, links = [], imports = [], draws = []
+  let now = 0, rejectUpload = false
   function element() {
     return Object.assign(new EventTarget(), {
       classList: {toggle() {}}, setAttribute(name, value) { this[name] = value },
@@ -26,10 +27,11 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   }
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
+  $('mirrorReport').hidden = true
   $('phoneQr').dataset = {url: qrUrl}
   const page = Object.assign(new EventTarget(), {
     URL, location: new URL(url), isSecureContext: secure, navigator: {},
-    performance, clearTimeout, setTimeout, RTCPeerConnection: class {},
+    performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: class {},
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
     BloomPhoneLink(callbacks) {
@@ -37,20 +39,28 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
       links.push(link)
       return link
     },
-    createCueScreen: () => ({render(vp, eye, source, fit) { draws.push({source, fit}) }})
+    createCueScreen: () => ({
+      render(vp, eye, source, fit, onUpload) {
+        draws.push({source, fit})
+        if (rejectUpload) return false
+        if (fit && source?.readyState >= 2) onUpload?.(source)
+        return true
+      }
+    })
   })
   page.window = page
   const context = createContext(page)
   for (const script of scripts) script.runInContext(context)
   const desk = page.BloomDesk.makeDesk({$, freeze() {}, redraw() {}, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
-  function draw() {
+  function draw({failUpload = false} = {}) {
+    rejectUpload = failUpload
     const count = draws.length
     desk.paint({createShader() {}}, [], [])
     assert.equal(draws.length, count + 1, 'exactly one display per view')
     return draws.at(-1)
   }
-  return {ui, page, monitor: page.BloomMonitor, desk, links, imports, draw}
+  return {ui, page, monitor: page.BloomMonitor, desk, links, imports, draw, advance(ms) { now += ms }}
 }
 
 function stream(extra = []) {
@@ -88,6 +98,65 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
   desk.open()
   assert(!ui.listenView.hidden && ui.phoneView.hidden, 'reopening respects the last manual selection')
 }
+
+async function matchedStage() {
+  const s = stage('https://jjmata.github.io/bloom-dev/')
+  s.desk.open()
+  await s.ui.phoneAction.onclick()
+  const link = s.links.at(-1)
+  link.onCode('861473')
+  link.onMatch('9264')
+  return {...s, link}
+}
+
+// A matched phone may still be waiting for the screen picker when the singer enters VR.
+for (const action of ['cancel', 'exit', 'video']) {
+  const {ui, desk, link, monitor, draw} = await matchedStage()
+  if (action === 'cancel') await ui.phoneAction.onclick()
+  else {
+    ui.toMic.onclick()
+    assert(!desk.shown && !link.closed, 'Go to mic preserves the matched connection')
+    monitor.xrState('visible')
+    if (action === 'exit') monitor.stop()
+  }
+  const input = stream()
+  link.onVideo(input)
+  if (action === 'video') {
+    assert(monitor.live && !link.closed && monitor.source.srcObject === input)
+    assert.equal(draw().fit.mount, 'mic')
+    monitor.stop()
+  }
+  assert(link.closed && !monitor.active && !monitor.phone.pending, action)
+  assert.equal(input.track.readyState, 'ended', 'late video cannot revive a canceled pairing')
+}
+
+{
+  const {ui, link, monitor, draw, advance} = await matchedStage()
+  ui.cueText.value = 'Private lyric'
+  ui.cueText.oninput()
+  const input = stream()
+  link.onVideo(input)
+  const video = monitor.source
+  Object.assign(video, {videoWidth: 720, videoHeight: 1600, readyState: 4, currentTime: 1})
+  video.dispatchEvent(new Event('loadeddata'))
+  ui.toMic.onclick()
+  assert.equal(draw().source, video)
+  monitor.xrState('visible')
+  video.currentTime += .1
+  monitor.tick()
+  assert.equal(draw({failUpload:true}).source, video)
+  assert(monitor.live && !link.closed && input.track.readyState === 'live', 'one failed XR upload preserves pairing')
+  advance(1000)
+  video.currentTime += 1
+  monitor.tick()
+  assert.equal(draw().source, video, 'retry the same video without re-pairing')
+  assert(video.srcObject === input && !link.closed)
+  monitor.stop()
+  assert(link.closed && !ui.mirrorReport.hidden)
+  assert.match(ui.mirrorReport.textContent, /Phone mirror/)
+  assert.doesNotMatch(ui.mirrorReport.textContent, /Private lyric|861\s?473|9264/)
+}
+
 const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/bloom-dev/')
 desk.open()
 ui.showCues.onclick()
@@ -182,4 +251,4 @@ links.at(-1).onVideo(stream())
 assert.equal(draw().fit.mount, 'mic', 'phone display is independent of the floor screen preference')
 monitor.stop()
 assert(!desk.enabled && !ui.screenOn.checked && ui.cueBar.hidden)
-console.log('Passed hosted Phone tab, pairing, cancellation, rotation, cue preservation and disconnect checks')
+console.log('Passed hosted Phone tab, pairing, XR handoff, upload recovery, cancellation, rotation and disconnect checks')

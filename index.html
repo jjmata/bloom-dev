@@ -674,7 +674,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 // The XR render loop can outlive the browser's 2D video presentation loop.
 window.createMirrorFeed = function(config) {
   'use strict';
-  const {monitor,track,video,finish,report}=config;
+  const {monitor,track,video,finish,report,phone}=config;
   const now = () => performance.now();
   const waiting = {videoWidth:0,videoHeight:0,readyState:0};
   const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0});
@@ -683,6 +683,7 @@ window.createMirrorFeed = function(config) {
   let closed=false, silent=!!track.muted, frame=null, reader=null, grabber=null;
   let lastFrame=0, lastPlay=-Infinity, lastGrab=-Infinity, grabbing=false, failures=0;
   let videoBad=false, playing=false, epoch=0;
+  let retryAt=0, retryDelay=250, uploadErrors=0, previewErrors=0, rejectedFrames=0;
   const methods=new Set();
   const sourceKind=track.getSettings?.().displaySurface;
   function count(t){
@@ -711,23 +712,40 @@ window.createMirrorFeed = function(config) {
     track.removeEventListener('unmute',onUnmute);
     video.onerror=null;
     monitor.source=null;
-    if(state){
-      const source=({browser:'Tab',window:'Window'})[sourceKind]||'Video';
+    if(state||phone){
+      const source=phone?'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
+      if(phone)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
       lines.push('Mute events '+events+' · Hidden '+hidden+' · '+reason);
       report(lines.join('\n'));
     }
+  }
+  // The WebRTC connection owns the phone stream. A failed video element
+  // or texture upload during XR setup should only interrupt that display path.
+  function deferPreview(){
+    if(!frame)monitor.source=waiting;
+    if(retryAt)return;
+    retryAt=now()+retryDelay;
+    retryDelay=Math.min(2000,retryDelay*2);
+  }
+  function previewError(){
+    videoBad=true;
+    if(phone){previewErrors++;deferPreview()}
+    else if(!reader&&!grabber)finish('Video unavailable');
   }
   function resume(){
     if(closed||silent||state==='hidden'||videoBad||playing)return;
     lastPlay=now();playing=true;
     try{
       Promise.resolve(video.play()).catch(e=>{
-        if(!state&&!closed&&!silent&&e.name!=='AbortError')finish('Video unavailable');
+        if(!closed&&!silent&&e.name!=='AbortError'){
+          if(phone)previewError();
+          else if(!state)finish('Video unavailable');
+        }
       }).finally(()=>{playing=false});
-    }catch{playing=false;videoBad=true}
+    }catch{playing=false;previewError()}
   }
   function onMute(){
     count(now());silent=true;events++;
@@ -736,7 +754,7 @@ window.createMirrorFeed = function(config) {
   }
   function onUnmute(){
     count(now());silent=false;
-    if(state!=='hidden'){monitor.source=frame||video;resume()}
+    if(state!=='hidden'){monitor.source=frame||(retryAt?waiting:video);resume()}
   }
   function present(next,kind){
     if(closed||silent||track.muted||state==='hidden'){next.close();return}
@@ -793,19 +811,35 @@ window.createMirrorFeed = function(config) {
     }finally{grabbing=false}
   }
   function preview(){
-    if(videoBad){finish('Video unavailable');return}
+    if(videoBad&&!phone){finish('Video unavailable');return}
     if(frame){frame.close();frame=null}
-    monitor.source=video;
+    monitor.source=retryAt?waiting:video;
     methods.add('preview');
     if(video.paused)resume();
   }
   function tick(){
-    if(closed||!bucket)return;
+    if(closed||state==='hidden'||(!bucket&&!retryAt))return;
     const t=now();
-    count(t);bucket.ticks++;
+    if(bucket){count(t);bucket.ticks++}
     if(track.readyState==='ended'){finish('Source ended');return}
     if(!!track.muted!==silent){if(track.muted)onMute();else onUnmute()}
     if(silent)return;
+    if(retryAt&&t>=retryAt){
+      retryAt=0;
+      if(videoBad){
+        // Rebind the same authorized stream. Never reopen a picker or
+        // replace a working direct frame with the hidden 2D preview.
+        videoBad=false;
+        try{
+          const stream=video.srcObject;
+          video.srcObject=null;
+          video.srcObject=stream;
+          resume();
+        }catch{previewError()}
+      }
+      if(!frame&&!retryAt)monitor.source=video;
+    }
+    if(!bucket)return;
     if(video.paused&&t-lastPlay>1200)resume();
     if(reader&&t-lastFrame<1250)return;
     if(grabber){
@@ -814,7 +848,7 @@ window.createMirrorFeed = function(config) {
       if(!grabbing||t-lastGrab<1400)return;
       grabber=null;epoch++;
     }
-    if(videoBad||(frame&&video.readyState>=2&&!video.paused))preview();
+    if(!retryAt&&(videoBad||(frame&&video.readyState>=2&&!video.paused)))preview();
   }
   function xrState(next){
     if(closed||state===next)return;
@@ -834,28 +868,39 @@ window.createMirrorFeed = function(config) {
       monitor.source=waiting;
       hiddenTimer=setTimeout(()=>{if(!closed&&state==='hidden')finish('Hidden timeout')},15000);
     }else if(!silent){
-      monitor.source=frame||video;
+      monitor.source=frame||(retryAt?waiting:video);
       if(video.paused)resume();
     }
   }
   function failed(){
     if(closed)return;
+    uploadErrors++;
     if(frame){
       // A rejected VideoFrame may still work through ImageBitmap or video.
-      if('displayWidth' in frame)cancelReader();
-      else{grabber=null;epoch++}
+      if('displayWidth' in frame){
+        // Give the next decoded phone frame a chance before retiring the
+        // direct reader. The preview can take over if no frame arrives.
+        if(phone&&++rejectedFrames<3){
+          frame.close();frame=null;deferPreview();return;
+        }
+        cancelReader();
+      }else{grabber=null;epoch++}
       preview();
-    }else finish('Upload failed');
+    }else if(phone)deferPreview();
+    else finish('Upload failed');
   }
   track.addEventListener('mute',onMute);
   track.addEventListener('unmute',onUnmute);
-  video.onerror=()=>{
-    videoBad=true;
-    if(!reader&&!grabber)finish('Video unavailable');
-  };
+  video.onerror=previewError;
   monitor.source=silent?waiting:video;
   resume();
-  return {tick,xrState,failed,close,onUpload(){if(bucket&&!closed)bucket.uploads++}};
+  function onUpload(){
+    if(closed)return;
+    if(bucket)bucket.uploads++;
+    if(monitor.source===video)retryDelay=250;
+    if(frame&&'displayWidth' in frame)rejectedFrames=0;
+  }
+  return {tick,xrState,failed,close,onUpload};
 };
 
 </script><script>
@@ -886,7 +931,8 @@ window.createMirrorFeed = function(config) {
         track.addEventListener('ended', () => finish('Source ended'), {once:true});
         video.onresize = () => this.fitVideo();
         video.srcObject = stream;
-        slot.feed = window.createMirrorFeed({monitor, track, video, finish, report: text => owner.report?.(text)});
+        slot.feed = window.createMirrorFeed({monitor, track, video, finish,
+          phone: owner === this.phone, report: text => owner.report?.(text)});
         if (current !== slot) { slot.feed.close('Canceled'); return }
         if (xrState) slot.feed.xrState(xrState);
         this.changed?.();
@@ -942,18 +988,25 @@ window.createMirrorFeed = function(config) {
   target.href = address.href;
   target.textContent = address.host + address.pathname;
   $('showPhone').hidden = false;
-  let link = null, pairing = false, generation = 0;
+  let link = null, pairing = false, matched = false, generation = 0;
+  const report = $('mirrorReport');
   const portrait = {mount:'mic', width:.084, height:.18};
   const owner = monitor.phone = {
     fit: portrait, rotated: {mount:'mic', width:portrait.height, height:portrait.width}, preview,
     get pending() { return pairing },
+    get matched() { return matched },
+    report(text) { report.textContent = text; report.hidden = false },
     ended(reason) {
-      const error = ['Upload failed','Video unavailable','Hidden timeout'].includes(reason);
-      reset(error ? 'Video interrupted. Get a new code to reconnect.' :
-        reason === 'Stopped' ? '' : 'Phone disconnected. Get a new code to reconnect.');
+      const messages = {
+        'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
+        'Source ended': 'The phone video track ended.',
+        'Video unavailable': 'The phone preview could not play.',
+        'Upload failed': 'The stage could not display the phone video.'
+      };
+      reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
     }
   };
-  function show(action, message, title='', value='', matched=false) {
+  function show(action, message, title='', value='') {
     const live = monitor.owner === owner;
     button.textContent = action;
     status.textContent = message;
@@ -974,7 +1027,7 @@ window.createMirrorFeed = function(config) {
   }
   function reset(message='') {
     generation++;
-    pairing = false;
+    pairing = matched = false;
     link?.close(); link = null;
     show('Get pairing code', message || 'Pairing codes are valid for three minutes.');
   }
@@ -985,6 +1038,7 @@ window.createMirrorFeed = function(config) {
     if (monitor.active) return;
     const id = ++generation;
     pairing = true;
+    report.hidden = true;
     show('Cancel','Connecting to the pairing service…');
     try {
       await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js')]);
@@ -996,11 +1050,12 @@ window.createMirrorFeed = function(config) {
         },
         onMatch(match) {
           if (generation !== id) return;
-          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match, true);
+          matched = true;
+          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
         },
         onVideo(stream) {
           if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
-          pairing = false;
+          pairing = matched = false;
           const video = monitor.attach(stream, owner);
           if (!video || generation !== id) return;
           show('Stop mirroring','Waiting for the first picture…');
@@ -2278,7 +2333,9 @@ window.createCueScreen=function(gl){
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
  function upload(source,fit,onUpload){
-   if(source&&source===rejected)return false;
+   // A new frame can arrive on the same video element after an XR transition.
+   // Only immutable frames and bitmaps are permanently rejected.
+   if(source&&source===rejected&&!('videoWidth' in source))return false;
    rejected=null;
    let nextKind='',w=0,h=0,nextStamp=-1;
    if(fit&&source){
@@ -2831,15 +2888,19 @@ window.createCueScreen=function(gl){
    }
    if(mode==='lyricView')repaint();
   }
+  // Go to mic can beat the phone's screen picker. Keep a matched link
+  // through both close() and the later native dialog close event.
+  let takingPhone=false;
   function leave(){
    eject();
-   monitor?.cancelPending?.();
+   if(!takingPhone)monitor?.cancelPending?.();
    redraw();
   }
   function close(){
    leave();if(desk.open)desk.close();
   }
   function open(){
+   takingPhone=false;
    freeze();
    if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
    switchMode(mode);desk.showModal();
@@ -2850,7 +2911,7 @@ window.createCueScreen=function(gl){
    on.disabled=!!monitor?.active;
    $('mirrorNotice').hidden=!monitor?.active;
    $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live)go();
+   if(monitor?.live&&!(takingPhone&&monitor.owner===monitor.phone))go();
    repaint();
   }
   if(monitor)monitor.changed=displayChanged;
@@ -2861,7 +2922,10 @@ window.createCueScreen=function(gl){
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
-  $('toMic').onclick=()=>{close();go(true)};
+  $('toMic').onclick=()=>{
+   takingPhone=!!monitor?.phone?.matched;
+   close();go(true);
+  };
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
   $('cueNext').onclick=$('previewNext').onclick=()=>step(1);
@@ -3524,6 +3588,7 @@ let pageFrame=0;
 function update(now){
  if(session)return;
  pageFrame=requestAnimationFrame(update);
+ if(monitor?.live&&!document.hidden)monitor.tick?.();
  if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));

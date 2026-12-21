@@ -25,7 +25,8 @@
         track.addEventListener('ended', () => finish('Source ended'), {once:true});
         video.onresize = () => this.fitVideo();
         video.srcObject = stream;
-        slot.feed = window.createMirrorFeed({monitor, track, video, finish, report: text => owner.report?.(text)});
+        slot.feed = window.createMirrorFeed({monitor, track, video, finish,
+          phone: owner === this.phone, report: text => owner.report?.(text)});
         if (current !== slot) { slot.feed.close('Canceled'); return }
         if (xrState) slot.feed.xrState(xrState);
         this.changed?.();

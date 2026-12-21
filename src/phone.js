@@ -13,18 +13,25 @@
   target.href = address.href;
   target.textContent = address.host + address.pathname;
   $('showPhone').hidden = false;
-  let link = null, pairing = false, generation = 0;
+  let link = null, pairing = false, matched = false, generation = 0;
+  const report = $('mirrorReport');
   const portrait = {mount:'mic', width:.084, height:.18};
   const owner = monitor.phone = {
     fit: portrait, rotated: {mount:'mic', width:portrait.height, height:portrait.width}, preview,
     get pending() { return pairing },
+    get matched() { return matched },
+    report(text) { report.textContent = text; report.hidden = false },
     ended(reason) {
-      const error = ['Upload failed','Video unavailable','Hidden timeout'].includes(reason);
-      reset(error ? 'Video interrupted. Get a new code to reconnect.' :
-        reason === 'Stopped' ? '' : 'Phone disconnected. Get a new code to reconnect.');
+      const messages = {
+        'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
+        'Source ended': 'The phone video track ended.',
+        'Video unavailable': 'The phone preview could not play.',
+        'Upload failed': 'The stage could not display the phone video.'
+      };
+      reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
     }
   };
-  function show(action, message, title='', value='', matched=false) {
+  function show(action, message, title='', value='') {
     const live = monitor.owner === owner;
     button.textContent = action;
     status.textContent = message;
@@ -45,7 +52,7 @@
   }
   function reset(message='') {
     generation++;
-    pairing = false;
+    pairing = matched = false;
     link?.close(); link = null;
     show('Get pairing code', message || 'Pairing codes are valid for three minutes.');
   }
@@ -56,6 +63,7 @@
     if (monitor.active) return;
     const id = ++generation;
     pairing = true;
+    report.hidden = true;
     show('Cancel','Connecting to the pairing service…');
     try {
       await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js')]);
@@ -67,11 +75,12 @@
         },
         onMatch(match) {
           if (generation !== id) return;
-          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match, true);
+          matched = true;
+          show('Disconnect','If the numbers match, tap Share screen on your phone.', 'Match number', match);
         },
         onVideo(stream) {
           if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
-          pairing = false;
+          pairing = matched = false;
           const video = monitor.attach(stream, owner);
           if (!video || generation !== id) return;
           show('Stop mirroring','Waiting for the first picture…');

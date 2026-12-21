@@ -144,15 +144,19 @@
    }
    if(mode==='lyricView')repaint();
   }
+  // Go to mic can beat the phone's screen picker. Keep a matched link
+  // through both close() and the later native dialog close event.
+  let takingPhone=false;
   function leave(){
    eject();
-   monitor?.cancelPending?.();
+   if(!takingPhone)monitor?.cancelPending?.();
    redraw();
   }
   function close(){
    leave();if(desk.open)desk.close();
   }
   function open(){
+   takingPhone=false;
    freeze();
    if(monitor?.owner===monitor?.phone&&monitor?.live)mode='phoneView';
    switchMode(mode);desk.showModal();
@@ -163,7 +167,7 @@
    on.disabled=!!monitor?.active;
    $('mirrorNotice').hidden=!monitor?.active;
    $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live)go();
+   if(monitor?.live&&!(takingPhone&&monitor.owner===monitor.phone))go();
    repaint();
   }
   if(monitor)monitor.changed=displayChanged;
@@ -174,7 +178,10 @@
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
-  $('toMic').onclick=()=>{close();go(true)};
+  $('toMic').onclick=()=>{
+   takingPhone=!!monitor?.phone?.matched;
+   close();go(true);
+  };
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
   $('cueNext').onclick=$('previewNext').onclick=()=>step(1);

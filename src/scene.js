@@ -834,7 +834,9 @@ window.createCueScreen=function(gl){
  }
  blank();gl.activeTexture(gl.TEXTURE0+3);
  function upload(source,fit,onUpload){
-   if(source&&source===rejected)return false;
+   // A new frame can arrive on the same video element after an XR transition.
+   // Only immutable frames and bitmaps are permanently rejected.
+   if(source&&source===rejected&&!('videoWidth' in source))return false;
    rejected=null;
    let nextKind='',w=0,h=0,nextStamp=-1;
    if(fit&&source){

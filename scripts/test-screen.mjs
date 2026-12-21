@@ -92,6 +92,11 @@ pair(frame, 'allocate')
 pair({...frame, invalid: true}, null, fit, false)
 pair({...bitmap, throws: true}, null, fit, false)
 pair({...frame, displayWidth: 5000}, null, fit, false)
+video.throws = true
+pair(video, null, fit, false)
+video.throws = false
+video.currentTime++
+// A failed upload at VR entry must not permanently blacklist the video element.
 pair(video, 'allocate')
 const card = {width: 1280, height: 640}
 pair(card, 'allocate', null)

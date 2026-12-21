@@ -63,6 +63,10 @@ Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask 
 
 The QR code contains only the pairing page address. Bloom starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://jjmata.github.io/bloom-dev/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
 
+Once the four digits match, **Go to mic** keeps the phone connected even if Safari is still starting the video. Bloom retries interrupted video frames during VR entry. Stopping the share, exiting VR or leaving VR fully hidden for 15 seconds ends the connection.
+
+If the phone disappears, exit VR and open **? → Phone mirror** before starting a new pairing. The local report shows video uploads, preview errors, visibility changes and why the feed ended. It contains no pairing codes, images or lyrics.
+
 Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails, check that the Wi-Fi allows direct connections between devices and start with a fresh code.
 
 The phone requests screen video only. Bloom does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Bloom disconnects from PeerJS Cloud and negotiates the video over the paired channel. Bloom uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.

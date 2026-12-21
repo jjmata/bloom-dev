@@ -10,7 +10,7 @@ function image(bitmap = false) {
     close() { assert(!this.closed); this.closed = true }
   }
 }
-function open({direct = true, snapshots = false} = {}) {
+function open({direct = true, snapshots = false, phone = false} = {}) {
   const track = Object.assign(new EventTarget(), {
     readyState:'live', muted:false, enabled:true, getSettings: () => ({displaySurface:'browser'})
   })
@@ -44,7 +44,7 @@ function open({direct = true, snapshots = false} = {}) {
   script.runInNewContext(window)
   const reports = []
   const feed = window.createMirrorFeed({
-    monitor, track, video, report: text => reports.push(text), finish: msg => feed.close(msg)
+    monitor, track, video, phone, report: text => reports.push(text), finish: msg => feed.close(msg)
   })
   return {monitor, track, video, feed, reports, get cancelled(){return cancelled}, get grabs(){return grabs},
     async send(frame) { deliver({value:frame}); await settle() },
@@ -52,6 +52,52 @@ function open({direct = true, snapshots = false} = {}) {
     advance(ms=20) { time+=ms; if (timer?.at<=time) timer.fn(); feed.tick() },
     mute(value) { track.muted = value; track.dispatchEvent(new Event(value?'mute':'unmute')) }
   }
+}
+{
+  // A bad HTML video upload must not cut off a phone before the first
+  // direct frame arrives. One rejected direct frame must also be recoverable.
+  const s = open({phone:true})
+  s.feed.xrState('visible')
+  s.feed.failed()
+  assert.equal(s.monitor.source.readyState, 0)
+  const bad = image(), fresh = image()
+  await s.send(bad)
+  s.feed.failed()
+  assert(bad.closed && !s.cancelled)
+  await s.send(fresh)
+  s.feed.onUpload()
+  s.video.onerror()
+  s.advance(550)
+  assert.equal(s.monitor.source, fresh, 'a preview retry cannot displace direct video')
+  assert.equal(s.reports.length, 0)
+  s.feed.close('Stopped')
+  assert(fresh.closed && s.cancelled)
+  assert.match(s.reports[0], /Failed uploads 2 · Preview errors 1/)
+}
+{
+  const s = open({phone:true, direct:false})
+  const stream = s.video.srcObject = {}
+  await settle()
+  s.video.onerror()
+  s.advance(249)
+  assert.notEqual(s.monitor.source, s.video)
+  s.advance(1)
+  assert.equal(s.monitor.source, s.video)
+  assert.equal(s.video.srcObject, stream)
+  assert.equal(s.video.plays, 2)
+  s.feed.xrState('visible')
+  s.feed.failed()
+  s.feed.xrState('hidden')
+  s.advance(600)
+  assert(!s.track.enabled && s.monitor.source !== s.video)
+  s.feed.xrState('visible')
+  s.advance()
+  assert.equal(s.monitor.source, s.video)
+  s.feed.failed()
+  s.track.readyState = 'ended'
+  s.advance()
+  assert(!s.monitor.source)
+  assert.match(s.reports[0], /Source ended/)
 }
 {
   const s = open(), {feed, monitor, video, reports} = s

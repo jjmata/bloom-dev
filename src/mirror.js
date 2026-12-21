@@ -2,7 +2,7 @@
 // The XR render loop can outlive the browser's 2D video presentation loop.
 window.createMirrorFeed = function(config) {
   'use strict';
-  const {monitor,track,video,finish,report}=config;
+  const {monitor,track,video,finish,report,phone}=config;
   const now = () => performance.now();
   const waiting = {videoWidth:0,videoHeight:0,readyState:0};
   const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0});
@@ -11,6 +11,7 @@ window.createMirrorFeed = function(config) {
   let closed=false, silent=!!track.muted, frame=null, reader=null, grabber=null;
   let lastFrame=0, lastPlay=-Infinity, lastGrab=-Infinity, grabbing=false, failures=0;
   let videoBad=false, playing=false, epoch=0;
+  let retryAt=0, retryDelay=250, uploadErrors=0, previewErrors=0, rejectedFrames=0;
   const methods=new Set();
   const sourceKind=track.getSettings?.().displaySurface;
   function count(t){
@@ -39,23 +40,40 @@ window.createMirrorFeed = function(config) {
     track.removeEventListener('unmute',onUnmute);
     video.onerror=null;
     monitor.source=null;
-    if(state){
-      const source=({browser:'Tab',window:'Window'})[sourceKind]||'Video';
+    if(state||phone){
+      const source=phone?'Phone':({browser:'Tab',window:'Window'})[sourceKind]||'Video';
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
+      if(phone)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
       lines.push('Mute events '+events+' · Hidden '+hidden+' · '+reason);
       report(lines.join('\n'));
     }
+  }
+  // The WebRTC connection owns the phone stream. A failed video element
+  // or texture upload during XR setup should only interrupt that display path.
+  function deferPreview(){
+    if(!frame)monitor.source=waiting;
+    if(retryAt)return;
+    retryAt=now()+retryDelay;
+    retryDelay=Math.min(2000,retryDelay*2);
+  }
+  function previewError(){
+    videoBad=true;
+    if(phone){previewErrors++;deferPreview()}
+    else if(!reader&&!grabber)finish('Video unavailable');
   }
   function resume(){
     if(closed||silent||state==='hidden'||videoBad||playing)return;
     lastPlay=now();playing=true;
     try{
       Promise.resolve(video.play()).catch(e=>{
-        if(!state&&!closed&&!silent&&e.name!=='AbortError')finish('Video unavailable');
+        if(!closed&&!silent&&e.name!=='AbortError'){
+          if(phone)previewError();
+          else if(!state)finish('Video unavailable');
+        }
       }).finally(()=>{playing=false});
-    }catch{playing=false;videoBad=true}
+    }catch{playing=false;previewError()}
   }
   function onMute(){
     count(now());silent=true;events++;
@@ -64,7 +82,7 @@ window.createMirrorFeed = function(config) {
   }
   function onUnmute(){
     count(now());silent=false;
-    if(state!=='hidden'){monitor.source=frame||video;resume()}
+    if(state!=='hidden'){monitor.source=frame||(retryAt?waiting:video);resume()}
   }
   function present(next,kind){
     if(closed||silent||track.muted||state==='hidden'){next.close();return}
@@ -121,19 +139,35 @@ window.createMirrorFeed = function(config) {
     }finally{grabbing=false}
   }
   function preview(){
-    if(videoBad){finish('Video unavailable');return}
+    if(videoBad&&!phone){finish('Video unavailable');return}
     if(frame){frame.close();frame=null}
-    monitor.source=video;
+    monitor.source=retryAt?waiting:video;
     methods.add('preview');
     if(video.paused)resume();
   }
   function tick(){
-    if(closed||!bucket)return;
+    if(closed||state==='hidden'||(!bucket&&!retryAt))return;
     const t=now();
-    count(t);bucket.ticks++;
+    if(bucket){count(t);bucket.ticks++}
     if(track.readyState==='ended'){finish('Source ended');return}
     if(!!track.muted!==silent){if(track.muted)onMute();else onUnmute()}
     if(silent)return;
+    if(retryAt&&t>=retryAt){
+      retryAt=0;
+      if(videoBad){
+        // Rebind the same authorized stream. Never reopen a picker or
+        // replace a working direct frame with the hidden 2D preview.
+        videoBad=false;
+        try{
+          const stream=video.srcObject;
+          video.srcObject=null;
+          video.srcObject=stream;
+          resume();
+        }catch{previewError()}
+      }
+      if(!frame&&!retryAt)monitor.source=video;
+    }
+    if(!bucket)return;
     if(video.paused&&t-lastPlay>1200)resume();
     if(reader&&t-lastFrame<1250)return;
     if(grabber){
@@ -142,7 +176,7 @@ window.createMirrorFeed = function(config) {
       if(!grabbing||t-lastGrab<1400)return;
       grabber=null;epoch++;
     }
-    if(videoBad||(frame&&video.readyState>=2&&!video.paused))preview();
+    if(!retryAt&&(videoBad||(frame&&video.readyState>=2&&!video.paused)))preview();
   }
   function xrState(next){
     if(closed||state===next)return;
@@ -162,26 +196,37 @@ window.createMirrorFeed = function(config) {
       monitor.source=waiting;
       hiddenTimer=setTimeout(()=>{if(!closed&&state==='hidden')finish('Hidden timeout')},15000);
     }else if(!silent){
-      monitor.source=frame||video;
+      monitor.source=frame||(retryAt?waiting:video);
       if(video.paused)resume();
     }
   }
   function failed(){
     if(closed)return;
+    uploadErrors++;
     if(frame){
       // A rejected VideoFrame may still work through ImageBitmap or video.
-      if('displayWidth' in frame)cancelReader();
-      else{grabber=null;epoch++}
+      if('displayWidth' in frame){
+        // Give the next decoded phone frame a chance before retiring the
+        // direct reader. The preview can take over if no frame arrives.
+        if(phone&&++rejectedFrames<3){
+          frame.close();frame=null;deferPreview();return;
+        }
+        cancelReader();
+      }else{grabber=null;epoch++}
       preview();
-    }else finish('Upload failed');
+    }else if(phone)deferPreview();
+    else finish('Upload failed');
   }
   track.addEventListener('mute',onMute);
   track.addEventListener('unmute',onUnmute);
-  video.onerror=()=>{
-    videoBad=true;
-    if(!reader&&!grabber)finish('Video unavailable');
-  };
+  video.onerror=previewError;
   monitor.source=silent?waiting:video;
   resume();
-  return {tick,xrState,failed,close,onUpload(){if(bucket&&!closed)bucket.uploads++}};
+  function onUpload(){
+    if(closed)return;
+    if(bucket)bucket.uploads++;
+    if(monitor.source===video)retryDelay=250;
+    if(frame&&'displayWidth' in frame)rejectedFrames=0;
+  }
+  return {tick,xrState,failed,close,onUpload};
 };
