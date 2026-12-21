@@ -9,7 +9,7 @@
   const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
   const supported = typeof devices?.getDisplayMedia === 'function';
   const dedicated = monitor.dedicated = tests.share;
-  if (dedicated) $('showPhone').hidden = $('showCamera').hidden = $('showCues').hidden = true;
+  if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
   const owner = {

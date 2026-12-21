@@ -73,8 +73,8 @@ The phone requests screen video only. Bloom does not request the phone mic, reco
 
 ### Add a second phone as a stage camera
 
-1. Pair the lyrics phone first and check the moving preview. Leave Spotify open on that phone. Before entering VR, switch to **Desk → Camera** on [bloom-dev](https://jjmata.github.io/bloom-dev/).
-2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/bloom-dev/camera/) or scan the Camera tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Camera codes are separate.
+1. Pair the lyrics phone first and check the moving preview. Leave Spotify open on that phone. Before entering VR, switch to **Desk → Videowall** on [bloom-dev](https://jjmata.github.io/bloom-dev/).
+2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/bloom-dev/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
 3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
 4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Bloom skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
 

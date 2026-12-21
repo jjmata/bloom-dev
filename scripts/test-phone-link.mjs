@@ -106,7 +106,7 @@ async function pair(role) {
   await settle()
   const camera = open(screen.code,'camera')
   await settle()
-  assert(camera.ends.length && !screen.match, 'a camera code must come from Camera')
+  assert(camera.ends.length && !screen.match, 'a camera code must come from Videowall')
   screen.link.close()
 }
 {

@@ -131,7 +131,7 @@ window.BloomPhoneLink = function({role='phone', code, onCode, onMatch, onVideo, 
   });
   peer.on('call', call => call.close());
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') end(camera ? 'Check the code on the Camera tab or get a new one.' : 'No stage found. Check the code or get a fresh one.');
+    if (err.type === 'peer-unavailable') end(camera ? 'Check the code on the Videowall tab or get a new one.' : 'No stage found. Check the code or get a fresh one.');
     else if (err.type === 'unavailable-id') end('Code already in use. Try again for a new code.');
     else if (!channel?.open) end('Pairing failed. Check your network and try again.');
   });

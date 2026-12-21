@@ -76,6 +76,7 @@ const cameraUrl = markup.match(/<img id="cameraQr"[^>]*data-url="([^"]+)"[^>]*sr
 assert.equal(cameraUrl, 'https://jjmata.github.io/bloom-dev/camera/')
 assert.equal(qrUrl, 'https://jjmata.github.io/bloom-dev/phone/')
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
+assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
   ['showPhone', 'showCamera', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
 

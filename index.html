@@ -403,7 +403,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </header>
  <div id="deskModes" role="group" aria-label="Desk view">
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
-  <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Camera</button>
+  <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Videowall</button>
   <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
@@ -464,7 +464,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Camera</strong>.</p>
+    <p>Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
@@ -1149,7 +1149,7 @@ window.createMirrorFeed = function(config) {
   const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
   const supported = typeof devices?.getDisplayMedia === 'function';
   const dedicated = monitor.dedicated = tests.share;
-  if (dedicated) $('showPhone').hidden = $('showCamera').hidden = $('showCues').hidden = true;
+  if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
   const owner = {
